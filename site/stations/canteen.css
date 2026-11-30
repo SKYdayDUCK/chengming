@@ -1,0 +1,530 @@
+﻿.dining-terminal {
+  --d-ink:#293d34;
+  --d-muted:#52675b;
+  --d-line:#a8baad;
+  --d-accent:#2c5b48;
+  --d-accent-text:#fffef7;
+  --d-paper:#f7f7ee;
+  --d-nav:#e5ece0;
+  --d-side:#e9eee4;
+  --d-button:#fdfcf5;
+  --d-warning:#852f27;
+  --d-warning-paper:#faeae2;
+  display:grid;
+  grid-template-columns:minmax(96px,.47fr) minmax(220px,1.38fr) minmax(200px,1fr);
+  color:var(--d-ink);
+  background:var(--d-paper);
+  border:1px solid var(--d-line);
+  font-family:var(--sans,system-ui);
+}
+.dining-terminal * {box-sizing:border-box}
+.dining-terminal :is(h2,h3,p) {margin:0;color:inherit}
+.dining-terminal :is(h2,h3) {font-weight:680;letter-spacing:-.04em}
+.dining-terminal h2 {font-size:clamp(27px,3.15vw,48px);line-height:1.14}
+.dining-terminal h3 {font-size:19px;line-height:1.3}
+.dining-terminal :where(small,.dining-line,.dining-levels button b,.dining-landing,.dining-scale span) {
+  font:550 12px/1.55 var(--mono,monospace);
+  letter-spacing:.04em;
+}
+.dining-levels {
+  display:grid;
+  align-content:start;
+  min-width:0;
+  padding:19px 0;
+  background:var(--d-nav);
+  border-inline-end:1px solid var(--d-line);
+}
+.dining-levels > small {padding:0 13px 13px;color:var(--d-muted)}
+.dining-levels button {
+  width:100%;
+  cursor:pointer;
+  text-align:left;
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px 9px;
+  align-items:baseline;
+  justify-content:space-between;
+  padding:11px 12px;
+  border:0;
+  border-block-start:1px solid var(--d-line);
+  background:transparent;
+  color:inherit;
+}
+.dining-levels button[aria-pressed="true"] {background:var(--d-accent);color:var(--d-accent-text)}
+.dining-levels button b {font-size:18px}
+.dining-levels button span {font:12px/1.4 var(--sans,system-ui)}
+.dining-service {min-width:0;padding:clamp(16px,2.35vw,34px)}
+.dining-header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  padding:0 0 17px;
+  border-block-end:2px solid var(--d-ink);
+}
+.dining-header small {display:block;color:var(--d-muted);margin-block-end:5px}
+.dining-landing {font-size:32px;line-height:1}
+.dining-slip > .facility-tool {position:static;display:block;border:0;border-radius:0;margin:17px 0;background:none;color:inherit;padding:0}
+.dining-slip .tool-line {display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dining-slip .tool-line span {font-size:12px;color:inherit}
+.dining-slip .facility-tool p,.dining-menu {color:inherit;font:16px/1.9 var(--sans,system-ui);margin:10px 0}
+.dining-slip-closed {visibility:hidden}
+.dining-line {display:flex;gap:6px;align-items:center;margin:18px 0 0;white-space:nowrap}
+.dining-line i {font-style:normal;color:var(--d-muted)}
+.dining-line b {height:1px;background:var(--d-line);min-width:6px;flex:1}
+
+.dining-side {min-width:0;background:var(--d-side);border-inline-start:1px solid var(--d-line)}
+.dining-scale {
+  min-width:0;
+  padding:clamp(16px,2vw,26px);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:12px;
+}
+.dining-terminal:not(.dining-staff) .dining-scale {height:100%}
+.dining-pole {
+  max-width:270px;
+  width:95%;
+  margin:0 auto;
+  background:#2b3832;
+  border:4px solid #657168;
+  border-radius:5px;
+  box-shadow:inset 0 0 12px #1d2c22;
+  color:#c7f3ad;
+  text-align:right;
+  padding:7px 12px;
+}
+.dining-pole small {display:block;text-align:left;font-size:11px;color:#b0cdac}
+.dining-weight {font:550 clamp(30px,4vw,53px)/1.04 var(--mono,monospace);font-variant-numeric:tabular-nums}
+.dining-pan {
+  position:relative;
+  margin:0 auto;
+  width:77%;
+  height:29px;
+  border-bottom:3px solid #939c8b;
+  background:linear-gradient(172deg,#c7d1c0,#f9faf5 52%,#b7c3af);
+  border-radius:45% 45% 15% 15%;
+  box-shadow:0 4px 0 #717c6e;
+  transform:perspective(180px) rotateX(18deg);
+}
+.dining-pan i {
+  position:absolute;
+  inset:0 10% 5px;
+  border-radius:60%;
+  background:radial-gradient(ellipse,#e0e1d6 44%,#f6f5ec 67%,#abb8a5 70%);
+  border:1px solid #d0d8c8;
+  opacity:0;
+  transition:opacity .2s;
+}
+.dining-loaded .dining-pan i {opacity:1}
+.dining-scale-keys {display:flex;gap:6px;flex-wrap:wrap}
+.dining-scale-keys button {
+  background:var(--d-button);
+  border:1px solid var(--d-line);
+  border-radius:2px;
+  padding:7px 9px;
+  min-height:34px;
+  color:inherit;
+  font:550 12px/1.4 var(--sans,system-ui);
+  cursor:pointer;
+}
+.dining-inspection {display:block;min-block-size:3.4em;color:var(--d-muted);font:13px/1.63 var(--sans,system-ui)}
+
+.dining-staff {
+  grid-template-columns:minmax(118px,.23fr) minmax(0,1fr) minmax(210px,.46fr);
+  border-radius:5px;
+  box-shadow:0 9px 25px #10291e12;
+}
+.dining-staff .dining-window {
+  min-inline-size:69px;
+  display:grid;
+  justify-items:center;
+  gap:5px;
+  padding:7px 9px 6px;
+  border:1px solid var(--d-line);
+  background:var(--d-nav);
+}
+.dining-staff .dining-landing {font-size:28px}
+.dining-window-state {color:var(--d-muted);font:650 12px/1.1 var(--sans,system-ui)}
+.dining-window-open .dining-window-state {color:var(--d-accent)}
+.dining-access {
+  min-block-size:3.55rem;
+  display:flex;
+  align-items:center;
+  margin-block:7px!important;
+  padding:4px 9px;
+  background:var(--d-nav);
+  border-inline-start:3px solid transparent;
+  color:var(--d-muted)!important;
+  font-size:13px;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.dining-access-warning {border-inline-start-color:var(--d-warning);background:var(--d-warning-paper);color:var(--d-warning)!important}
+.dining-access > .cm-text-stack {width:100%}
+.dining-progress {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:1px;
+  margin:0 0 19px;
+  padding:1px;
+  list-style:none;
+  background:var(--d-line);
+}
+.dining-progress li {
+  min-width:0;
+  display:flex;
+  gap:7px;
+  align-items:flex-start;
+  padding:8px 9px;
+  background:var(--d-paper);
+  color:var(--d-muted);
+  font-size:12px;
+  line-height:1.45;
+}
+.dining-progress b {font:650 12px/1.45 var(--mono,monospace);font-variant-numeric:tabular-nums}
+.dining-progress [aria-current="step"] {background:var(--d-accent);color:var(--d-accent-text)}
+.dining-progress .dining-step-complete {background:var(--d-nav)}
+.dining-phase h3,.dining-gate h3 {font-size:clamp(21px,2.1vw,29px)}
+.dining-phase .dining-caption {margin-block:6px 14px;color:var(--d-muted);font-size:14px;line-height:1.5}
+.dining-choices,.dining-checks {
+  display:grid;
+  gap:7px;
+  margin:0;
+  padding:0;
+  list-style:none;
+}
+.dining-choices {grid-template-columns:repeat(2,minmax(0,1fr))}
+.dining-choices li,.dining-checks li {min-width:0}
+.dining-choices button,.dining-piece {
+  width:100%;
+  min-width:0;
+  min-height:46px;
+  border:1px solid var(--d-line);
+  border-radius:2px;
+  background:var(--d-button);
+  color:var(--d-ink);
+  text-align:left;
+  font:620 14px/1.45 var(--sans,system-ui);
+  cursor:pointer;
+  transition:background-color .16s,border-color .16s;
+}
+.dining-choices button {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 2.3em;
+  align-items:center;
+  gap:3px;
+  padding:7px 9px;
+}
+.dining-choices button:disabled,.dining-primary:disabled,.dining-scale-keys button:disabled {cursor:default;opacity:.58}
+.dining-choice-name,.dining-piece span {min-width:0;overflow-wrap:anywhere}
+.dining-choice-quantity {
+  justify-self:end;
+  white-space:nowrap;
+  color:var(--d-accent);
+  font:680 12px/1.45 var(--mono,monospace);
+  font-variant-numeric:tabular-nums;
+}
+.dining-checks {grid-template-columns:repeat(3,minmax(0,1fr))}
+.dining-piece {
+  display:grid;
+  align-content:center;
+  gap:2px;
+  height:100%;
+  min-height:62px;
+  padding:8px 10px;
+}
+.dining-piece small {color:var(--d-muted);font-size:11px;font-variant-numeric:tabular-nums}
+.dining-piece[aria-pressed="true"] {box-shadow:inset 0 0 0 2px var(--d-accent)}
+.dining-piece-problem {
+  position:relative;
+  padding-inline-end:24px;
+  border-color:var(--d-warning);
+  color:#fff5ea;
+  background:#652f36;
+}
+.dining-piece-problem small {color:#f6d6cb}
+.dining-piece-problem::after {
+  content:"";
+  position:absolute;
+  inset:0 0 0 auto;
+  width:13px;
+  border-inline-start:1px solid #df9a94;
+  background:repeating-linear-gradient(140deg,#c47872 0 2px,#652f36 2px 6px);
+  pointer-events:none;
+}
+.dining-piece-problem[aria-pressed="true"] {box-shadow:inset 0 0 0 2px #ffb4a4}
+.dining-portion-actions {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-start;
+  gap:6px 8px;
+  min-height:45px;
+  margin-block-start:8px;
+}
+.dining-discard,.dining-report {
+  min-height:41px;
+  padding:8px 15px;
+  border:1px solid var(--d-line);
+  border-radius:1px;
+  background:var(--d-button);
+  color:var(--d-ink);
+  font:700 14px/1.3 var(--sans,system-ui);
+  letter-spacing:.2em;
+  cursor:pointer;
+}
+.dining-report {
+  border-color:#a94a48;
+  background:#632b30;
+  color:#fff5ea;
+  box-shadow:inset 0 0 0 2px #411b22;
+}
+.dining-phase-actions {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px 12px;
+  margin-block-start:14px;
+  padding-block-start:13px;
+  border-block-start:1px dashed var(--d-line);
+}
+.dining-primary,.dining-back,.dining-tool,.dining-terminal .dining-exit {
+  min-height:41px;
+  display:inline-flex;
+  align-items:center;
+  padding:8px 12px;
+  font:650 13px/1.35 var(--sans,system-ui);
+  cursor:pointer;
+}
+.dining-primary {
+  color:var(--d-accent-text);
+  background:var(--d-accent);
+  border:1px solid var(--d-accent);
+  border-radius:2px;
+}
+.dining-back,.dining-terminal .dining-exit {
+  padding-inline:0;
+  color:var(--d-muted);
+  background:transparent;
+  border:0;
+  text-decoration:underline;
+  text-underline-offset:.25em;
+}
+.dining-terminal :is(button,a):focus-visible {outline:3px solid var(--d-accent);outline-offset:3px}
+.dining-terminal .dining-levels button:focus-visible {outline-offset:-3px;outline-color:currentColor}
+
+.dining-ticket {
+  margin:clamp(13px,1.5vw,20px) clamp(10px,1.2vw,17px) 0;
+  padding:14px 13px 9px;
+  background:var(--d-paper);
+  border:1px solid var(--d-line);
+  border-block-start:3px solid var(--d-accent);
+  box-shadow:0 3px 4px #0f211113;
+}
+.dining-ticket-head,.dining-ticket-bottom {display:flex;justify-content:space-between;align-items:center;gap:5px}
+.dining-ticket-head {padding-block-end:7px}
+.dining-ticket-head h3 {font-size:16px;white-space:nowrap}
+.dining-count,.dining-net {font:660 13px/1.3 var(--mono,monospace);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dining-ticket-lines {
+  height:115px;
+  margin:0;
+  padding:0;
+  list-style:none;
+  overflow:auto;
+  scrollbar-gutter:stable;
+}
+.dining-ticket-lines li {
+  min-height:30px;
+  display:grid;
+  grid-template-columns:2ch minmax(0,1fr) auto;
+  gap:7px;
+  align-items:center;
+  padding:4px 4px 4px 0;
+  color:var(--d-ink);
+  border-block-start:1px dashed var(--d-line);
+  font-size:13px;
+}
+.dining-ticket-lines small {color:var(--d-muted);font-size:11px}
+.dining-ticket-lines span {min-width:0;overflow-wrap:anywhere}
+.dining-ticket-lines .dining-ticket-empty {display:block;color:var(--d-muted)}
+.dining-ticket-lines button {
+  min-inline-size:25px;
+  min-block-size:25px;
+  color:var(--d-ink);
+  background:var(--d-button);
+  border:1px solid var(--d-line);
+  border-radius:2px;
+  cursor:pointer;
+  font:550 14px/1 var(--mono,monospace);
+}
+.dining-ticket-lines button:focus-visible {outline-offset:-2px}
+.dining-ticket-bottom {border-block-start:1px dashed var(--d-line);padding-block-start:8px;font-size:12px}
+.dining-feedback {min-height:2em;padding-block-start:5px;color:var(--d-muted)!important;font-size:12px;line-height:1.4}
+[data-dining-step="1"] .dining-phase-actions {margin-block-start:6px}
+.dining-abandon {flex:0 0 auto;text-align:left}
+.dining-tool {
+  justify-content:center;
+  padding:6px 10px;
+  color:var(--d-ink);
+  background:var(--d-button);
+  border:1px solid var(--d-line);
+  border-radius:2px;
+  text-align:left;
+}
+.dining-inspected {
+  color:var(--d-muted)!important;
+  font-size:.84rem;
+  line-height:1.55;
+}
+.dining-inspected:empty,.dining-countdown:empty {display:none}
+.dining-inspected:not(:empty) {margin-block:0 10px}
+.dining-floor-gate,.dining-archive,.dining-seating,.dining-withdrawn {
+  margin-block-start:13px;
+  padding-block:12px;
+  border-block-start:1px dashed var(--d-line);
+}
+.dining-tables {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:4px;
+  margin:8px 0;
+  padding:0;
+  list-style:none;
+}
+.dining-tables li {
+  display:grid;
+  align-content:center;
+  min-height:49px;
+  padding:4px 2px;
+  border:1px solid var(--d-line);
+  background:var(--d-button);
+  color:var(--d-muted);
+  font-size:.75rem;
+  text-align:center;
+}
+.dining-tables li:first-child {color:var(--d-warning);background:var(--d-warning-paper)}
+.dining-tables li:last-child {color:var(--d-accent);border-color:var(--d-accent)}
+.dining-countdown,.dining-withdrawn p {margin-block:5px!important;font-size:.9rem}
+.dining-scene-actions {display:flex;gap:6px;flex-wrap:wrap}
+.dining-gate-copy {margin-block:9px 16px!important;color:var(--d-muted)!important;font-size:14px;line-height:1.55}
+.dining-schedule {
+  max-width:360px;
+  display:grid;
+  margin:0 0 8px;
+  padding:0;
+  list-style:none;
+  border-block-start:1px dashed var(--d-line);
+}
+.dining-schedule li {
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  padding:8px 0;
+  border-block-end:1px dashed var(--d-line);
+  font-size:14px;
+}
+.dining-schedule b {font:600 13px/1.6 var(--mono,monospace);white-space:nowrap}
+.dining-receipt {
+  position:relative;
+  max-width:530px;
+  margin-block-start:14px;
+  background:var(--d-button);
+  border:1px solid var(--d-line);
+  border-block-end:3px double var(--d-line);
+  padding:12px 15px;
+}
+.dining-receipt-status {
+  display:inline-block;
+  padding:4px 9px;
+  border:1px solid var(--d-accent);
+  color:var(--d-accent)!important;
+  font-size:14px;
+  font-weight:680;
+}
+.dining-receipt-meta {
+  margin-block:9px!important;
+  color:var(--d-muted)!important;
+  font:550 13px/1.4 var(--mono,monospace);
+}
+.dining-receipt-lines {margin:0;padding:0;list-style:none;border-block-start:1px dashed var(--d-line)}
+.dining-receipt-lines li {
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  padding:5px 0;
+  border-block-end:1px dashed var(--d-line);
+  font:550 13px/1.5 var(--mono,monospace);
+}
+.dining-receipt-lines li span:last-child {white-space:nowrap}
+.dining-receipt-total {padding-block-start:9px;text-align:right;font:650 13px/1.4 var(--mono,monospace)}
+.dining-receipt-benefit {margin-block-start:10px!important;color:var(--d-accent)!important;font-size:.84rem}
+.dining-terminal [hidden] {display:none!important}
+
+.after-hours .dining-terminal {
+  --d-ink:#e2eae0;
+  --d-muted:#b3c3b7;
+  --d-line:#526a60;
+  --d-accent:#c7dece;
+  --d-accent-text:#1c342b;
+  --d-paper:#263533;
+  --d-nav:#2c3d38;
+  --d-side:#202f2e;
+  --d-button:#31423d;
+  --d-warning:#ffd0c4;
+  --d-warning-paper:#592e31;
+}
+@media (hover:hover) {
+  .dining-levels button:hover:not([aria-pressed="true"]),
+  .dining-terminal :is(.dining-choices button,.dining-piece:not(.dining-piece-problem),.dining-scale-keys button,.dining-discard):hover:not(:disabled) {
+    background:var(--d-nav);
+    border-color:var(--d-muted);
+  }
+  .dining-primary:hover:not(:disabled) {filter:brightness(.92)}
+  .dining-report:hover {background:#7b363a}
+  .dining-tool:hover {background:var(--d-nav);border-color:var(--d-muted)}
+}
+@media (max-width:1040px) {
+  .dining-staff {grid-template-columns:minmax(91px,.22fr) minmax(0,1fr) minmax(185px,.45fr)}
+  .dining-levels button {padding-inline:10px}
+  .dining-staff .dining-levels button {display:grid;gap:1px;line-height:1.1}
+  .dining-progress li {display:grid;gap:1px}
+}
+@media (max-width:730px) {
+  .dining-terminal {grid-template-columns:minmax(0,1fr)}
+  .dining-levels {display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:4px;padding:8px;border:0;border-block-end:1px solid var(--d-line)}
+  .dining-levels > small {display:none}
+  .dining-levels button,.dining-staff .dining-levels button {min-height:40px;padding:3px 1px;text-align:center;display:grid;justify-content:center;place-items:center;border:1px solid var(--d-line)}
+  .dining-levels button b {font-size:15px}
+  .dining-levels button span {display:none}
+  .dining-side {border:0;border-block-start:1px solid var(--d-line)}
+  .dining-staff .dining-side {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;padding:9px}
+  .dining-staff:not(.dining-window-open) .dining-side {grid-template-columns:1fr}
+  .dining-ticket {margin:0;padding:10px 8px 6px}
+  .dining-staff .dining-scale {padding:2px 4px 2px 10px;gap:8px}
+  .dining-terminal:not(.dining-staff) .dining-scale {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+  .dining-staff .dining-inspection {min-block-size:0}
+}
+@media (max-width:490px) {
+  .dining-staff {grid-template-columns:minmax(0,1fr)}
+  .dining-staff .dining-side {display:contents}
+  .dining-staff .dining-service {display:contents}
+  .dining-staff .dining-header {margin:13px 13px 0}
+  .dining-access {min-block-size:3.4rem;margin:3px 13px!important}
+  .dining-staff .dining-workflow,.dining-staff .dining-gate {padding:0 13px 13px}
+  .dining-staff :is(.dining-floor-gate,.dining-archive,.dining-seating,.dining-withdrawn) {margin:0 13px}
+  .dining-staff .dining-ticket {grid-row:5;margin:0 13px 10px}
+  .dining-staff[data-step="1"].dining-window-open .dining-workflow {display:contents}
+  .dining-staff[data-step="1"].dining-window-open .dining-progress {margin:0 13px 9px}
+  .dining-staff[data-step="1"].dining-window-open [data-dining-step="1"] {padding:0 13px 12px}
+  .dining-staff[data-step="1"].dining-window-open .dining-ticket {grid-row:6}
+  .dining-staff .dining-scale {padding:12px 13px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;border-block-start:1px solid var(--d-line);background:var(--d-side)}
+  .dining-scale .dining-pan {margin:0 auto}
+  .dining-checks {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dining-progress li {padding:6px 5px}
+  .dining-header {padding-block-end:10px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .dining-terminal * {transition:none!important}
+}

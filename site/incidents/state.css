@@ -1,0 +1,60 @@
+html[data-case-pollution]::after {
+  position: fixed;
+  z-index: 6;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  box-shadow: inset 0 0 clamp(22px, 7vw, 94px) rgba(35, 18, 33, 0.19);
+  background-image: radial-gradient(circle, rgba(35, 18, 33, .18) .5px, transparent .8px);
+  background-size: 5px 7px;
+  mask-image: radial-gradient(ellipse at center, transparent 53%, rgba(0, 0, 0, .6) 100%);
+}
+
+html[data-case-pollution="tracking"]::after {
+  box-shadow: inset 0 0 clamp(26px, 9vw, 107px) rgba(34, 23, 47, 0.31);
+}
+
+.account-strip #casePollution {
+  font-size: clamp(.9rem, 1.55vw, 1.3rem);
+}
+
+#caseActivityRows {
+  display: grid;
+  gap: 9px;
+  list-style: none;
+  padding-left: 0;
+}
+
+#caseActivityRows li {
+  padding: 6px 0;
+}
+
+#caseActivityRows small {
+  display: block;
+  color: var(--subtype);
+}
+
+@media (min-width: 1001px) {
+  .staff-edition .account-strip dl {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .staff-edition .account-strip dl > div {
+    padding-inline: clamp(14px, 2vw, 28px);
+  }
+}
+
+@media (min-width: 681px) and (max-width: 1000px) {
+  .staff-edition .account-strip dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 12px;
+  }
+  .staff-edition .account-strip dl > :nth-child(3) {
+    border-right: 0;
+  }
+}
+
+@media (max-width: 680px) {
+  .staff-edition .account-strip dl > :nth-child(2n) {
+    border-right: 0;
+  }
+}

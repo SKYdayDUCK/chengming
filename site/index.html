@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>澄明科技 | 智慧空间与全天候办公生态</title>
+<meta name="description" content="澄明科技专注超大规模分布式空间架构、澄明 OS 与智慧楼宇解决方案。">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="extensions.css">
+<link rel="stylesheet" href="portal-instruments.css"><link rel="stylesheet" href="pointer-field.css"><link rel="stylesheet" href="incidents/runtime.css">
+<link rel="stylesheet" href="incidents/scene.css">
+<link rel="stylesheet" href="incidents/state.css">
+</head>
+<body class="locked">
+
+<!-- SVG 滤镜：后期扭曲 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="warp" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence id="turb" type="fractalNoise" baseFrequency="0.008 0.06" numOctaves="2" seed="2"/>
+    <feDisplacementMap id="disp" in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<!-- 全局固定层 -->
+<canvas id="orb"></canvas>
+<div id="aurora"><i></i><i></i><i></i></div>
+<div id="vignette"></div>
+<div id="flashlight"></div>
+<canvas id="grain"></canvas>
+<div id="scanlines"></div>
+<div id="progress"><i></i></div>
+<div id="ring"></div>
+<svg id="ghost" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2l7.5 19 2.6-7.7L21 10.6z" fill="#000" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+
+<!-- 进入页 -->
+<div id="gate">
+  <div class="gate-inner">
+    <div class="logo-orb big"></div>
+    <p class="gate-eyebrow">CHENGMING TECHNOLOGY · 2026 CORPORATE PORTAL</p>
+    <h1 class="gate-title" id="gateTitle">澄明科技</h1>
+    <p class="gate-sub" id="gateSub">智慧楼宇与办公空间管理系统</p>
+    <div class="gate-btns">
+      <button class="btn primary" id="enterSound">开启环境声效 · 进入官网</button>
+      <button class="btn ghost" id="enterMute">静音访问</button>
+    </div>
+    <p class="gate-fine">建议使用桌面端及耳机浏览，以体验完整动态交互与空间声景</p>
+  </div>
+</div>
+
+<!-- 导航 -->
+<header id="nav">
+  <a class="brand" href="#hero" aria-label="返回澄明科技首页">
+    <span class="logo-orb"></span>
+    <span class="brand-name" data-alt="澄明内网" data-t="0.55">澄明科技</span>
+  </a>
+  <details class="mobile-nav home-menu"><summary aria-label="展开移动导航" aria-controls="homeSections">☰</summary></details>
+  <nav class="links" id="homeSections" aria-label="主站导航栏">
+    <a href="showroom.html#overview">公司介绍</a>
+    <a href="#products" data-alt="底层架构" data-t="0.7">核心架构</a>
+    <a href="#manifesto" data-alt="合规体系" data-t="0.7">企业理念</a>
+    <a href="#people" data-alt="在册名录" data-t="0.62">员工访谈</a>
+    <a class="cm-visit-nav" href="#rules">来访须知</a>
+    <a href="#rules" data-alt="员工守则" data-t="0.4">员工守则</a>
+    <a href="#careers" data-alt="编制办理" data-t="0.5">人才招聘</a>
+  </nav>
+  <div class="nav-right"><span id="navInstrument" aria-label="工位照度"><i aria-hidden="true"></i><output>420</output> lx</span>
+    <span class="pill live"><b class="dot"></b>在册员工 <span id="headcount">12,483</span></span>
+    <button class="pill" id="soundBtn" aria-label="切换页面环境声效">♪ <span id="soundLabel">声效开</span></button>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ========== 1. HERO ========== -->
+<section id="hero" data-c="0" data-orb="1" data-dark="0">
+  <div class="hero-copy">
+    <p class="eyebrow reveal">澄明 OS 8.7 版本现已上线 →</p>
+    <h1 class="hero-title" data-alt="员工编制已生效。<br>当前工号已纳入考勤管理。" data-t="0.8">澄明 OS 8.7<br>企业空间管理平台</h1>
+    <p class="hero-sub reveal" data-alt="未完成五方实体签字与工牌注销前，请勿尝试脱离大楼管控范围。" data-t="0.8">集成楼宇照明控制、门禁考勤、工位传感与园区配套服务。<br>现已全面部署于上海澄明中心 87 层总部大厦。</p>
+    <div class="hero-cta reveal">
+      <a class="btn ghost cm-mobile-profile" href="showroom.html#overview">公司介绍</a>
+      <a class="btn primary" href="#products">查看产品与硬件</a>
+      <a class="btn ghost" href="#careers">加入澄明 ↗</a>
+    </div>
+  </div>
+  <div class="float-cards" aria-hidden="true">
+    <div class="fcard f1"><small>总部日均有效专注</small><b>9h 42m</b><span class="up">↑ 18%</span></div>
+    <div class="fcard f2"><small>空间光环境</small><b>恒定 5200K · ON</b><span class="bar"><i></i></span></div>
+    <div class="fcard f3"><small>园区设施满意度</small><b>99.8%</b><span class="muted">样本覆盖全体在册员工</span></div>
+  </div>
+  <div class="scroll-hint"><span></span>向下浏览</div>
+</section>
+
+<!-- ========== 2. 合作伙伴 ========== -->
+<section id="logos" data-c="0" data-orb="0.35">
+  <p class="center small muted">服务超过 3,000 家企业与机构客户</p>
+  <div class="marquee"><div class="track">
+    <span>星衡资本</span><span>NOVA LABS</span><span>北辰云</span><span>青岚集团</span><span>ORBIT</span><span>万象智能</span><span>远山医疗</span><span>云栖数科</span><span>HALCYON</span><span>白鹭航运</span>
+    <span>星衡资本</span><span>NOVA LABS</span><span>北辰云</span><span>青岚集团</span><span>ORBIT</span><span>万象智能</span><span>远山医疗</span><span>云栖数科</span><span>HALCYON</span><span>白鹭航运</span>
+  </div></div>
+</section>
+
+<!-- 公开参观 · 产品体验馆 -->
+<section class="cm-add day-edition" id="optics" data-c="0" data-orb="0.15">
+<div class="edition-art"><img src="assets/optics.webp" loading="lazy" alt="澄明光学三环透明传感核心渲染图"></div>
+<div class="edition-copy"><p class="eyebrow">澄明光学实验室 · CM OPTICS</p><h2>分区采光与<span class="grad">桌面照度自动调节</span></h2>
+<p class="lead">通过部署在窗边与内侧工位的光感传感器，系统实时监测自然光变化并单独调节各区灯具输出，将桌面工作照度稳定在 420 lx。</p>
+<a class="btn primary" href="showroom.html">进入产品体验馆 ↗</a></div></section>
+<!-- ========== 3. 总部大楼 ========== -->
+<section id="tower" data-c="0.02" data-orb="0.15">
+  <div class="section-head">
+    <p class="eyebrow">上海澄明中心 · CHENGMING TOWER</p>
+    <h2>上海澄明中心</h2>
+    <p class="lead">大厦共 87 层，包含研发办公区、五层员工食堂、六楼运动中心及十五层以上员工公寓，日常办公与住宿均在楼内完成。</p>
+  </div>
+  <div class="tower-frame" id="towerFrame">
+    <img src="assets/hero-building.jpg" alt="上海澄明中心总部大厦日景" id="towerImg">
+    <div class="tower-caption">上海 · 澄明中心 · 2021 年 5 月完成核心架构升级并持续运行至今</div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b data-count="87">87</b><span>层垂直智慧楼宇</span></div>
+    <div class="stat"><b data-count="12483" data-sep="1">12,483</b><span>名总部在册员工</span></div>
+    <div class="stat"><b data-count="99.999" data-digits="3" data-suffix="%">99.999%</b><span>底层设施连续在线率</span></div>
+    <div class="stat"><b data-count="0" data-digits="1" data-suffix="%">0.0%</b><span>核心序列年度主动离职率<sup>*</sup></span></div>
+  </div>
+  <p class="footnote">* 统计口径自 2021 年第二季度起算，不含跨周期调整及完成全流程核销人员。</p>
+</section>
+
+<!-- 对外开放的园区选景 -->
+<section class="cm-add campus-preview" data-c="0.02" data-orb="0.1"><div class="section-head"><p class="eyebrow">园区生活 · CAMPUS LIFE</p><h2>办公环境与园区配套</h2><p class="lead">总部大厦配备开放式办公区、分时段餐厅与可容纳大型会议的东翼礼堂。<br>预约访客可在开放日参观一至二层公共展区。</p></div>
+<div class="public-scenes"><a href="rooms/canteen.html"><img loading="lazy" src="assets/canteen.webp" alt="澄明中心员工食堂日间实景"><small>公共餐饮</small><h3>B1 至 4F 员工餐厅</h3></a><a href="rooms/workstation.html"><img loading="lazy" src="assets/office.jpg" alt="澄明中心开放式研发工区实景"><small>研发工区</small><h3>标准层开放工区</h3></a><a href="rooms/auditorium.html"><img loading="lazy" src="assets/auditorium.webp" alt="澄明中心东翼大礼堂内景"><small>东翼大礼堂</small><h3>1F 东翼大礼堂</h3></a></div><a class="btn ghost" href="campus.html">查看公司参观路线 ↗</a></section>
+<!-- ========== 4. 产品 ========== -->
+<section id="products" data-c="0.06" data-orb="0.12">
+  <div class="section-head">
+    <p class="eyebrow">产品与服务</p>
+    <h2>楼宇硬件与<span class="grad">园区管理系统</span></h2>
+  </div>
+  <div class="bento">
+    <article class="card tilt wide">
+      <div class="card-copy">
+        <span class="chip">澄明 OS 8.7</span>
+        <h3>统一管理门禁、考勤与工位设备</h3>
+        <p>连接楼内门禁闸机、工位传感器、餐饮结算与行政报修终端，自动记录考勤与设备状态，减少人工登记流程。</p>
+      </div>
+      <div class="mock">
+        <div class="mock-top"><i></i><i></i><i></i><span>澄明 OS · 员工终端示意</span></div>
+        <div class="mock-body">
+          <div class="mrow"><span>入楼核验</span><b class="ok">09:00:00 自动</b></div>
+          <div class="mrow"><span>专注时段</span><b class="ok">10:00-10:30 生效中</b></div>
+          <div class="mrow"><span>离席闭目监测</span><b>00:02:59</b></div>
+          <div class="mrow"><span>离楼签退</span><b class="dim" data-alt="无离楼记录" data-t="0.3">——</b></div>
+          <div class="chart"><i style="--h:40%"></i><i style="--h:65%"></i><i style="--h:52%"></i><i style="--h:80%"></i><i style="--h:72%"></i><i style="--h:95%"></i><i style="--h:100%"></i></div>
+        </div>
+      </div>
+    </article>
+    <article class="card tilt">
+      <div class="icon">◐</div>
+      <h3>灵境工位</h3>
+
+      <p class="cm-product-copy" id="cmDeskCopy">桌下与座椅内置压力传感器，入座后自动开启个人常用照明亮度，离席满十五分钟自动锁屏并切入待机。</p>
+    </article>
+    <article class="card tilt">
+      <div class="icon">☀</div>
+      <h3>永昼照明系统</h3>
+      <p>根据室外光线变化自动调节室内灯具色温与亮度，全天维持 5200K 办公照明标准。</p>
+    </article>
+    <article class="card tilt">
+      <div class="icon">⌂</div>
+      <h3>澄明人才公寓</h3>
+      <p>位于大厦十五层以上，乘内部客梯直达各办公层。提供双人间与单人间住宿，每晚 23:30 后实行统一夜间作息管理。</p>
+    </article>
+    <article class="card tilt">
+      <div class="icon">✦</div>
+      <h3>行政共享服务中心</h3>
+
+      <p class="cm-product-copy" id="cmServiceCopy">全天候响应设施报修、资产交接、来访接待与合规确认，所有处理记录实时同步至统一工单档案。</p>
+    </article>
+  </div>
+</section>
+
+<section class="cm-add daybook" data-c="0.07" data-orb="0.1"><div><p class="eyebrow">澄明动态 · NEWSROOM</p><h2>公司动态与园区通知</h2><p class="lead">园区运营升级、空间研发日志与新员工入职指引。</p></div><div class="day-reads"><a href="showroom.html?story=open#journal"><small>11.26　公众开放日</small><b>本月预约参访路线公布，西翼展厅新增早期元件展区</b></a><a href="showroom.html?story=lunch#journal"><small>11.18　园区餐饮</small><b>B1 夜宵档口冬季菜单上线，23:00 至 01:00 仅供应清汤细面和白粥</b></a><a href="staff.html"><small>人才公寓</small><b>2026 届校招及实习生入住办理与门禁开通指南</b></a></div></section>
+<!-- 预约来访与在岗合规入口 -->
+<section id="rules" data-c="0.10" data-orb="0.22">
+  <div class="section-head">
+    <p class="eyebrow cm-current-label" id="cmNoticeLabel">来访须知 · VISITOR GUIDE</p>
+    <h2 class="cm-visit-heading">访客预约与入场须知</h2>
+
+    <h2 data-alt="严守白纸黑字。违规将计入留档。" data-t="0.5">员工行为与合规摘要。</h2>
+
+    <p class="lead cm-current-label" id="cmNoticeLead">总部实行全预约制接待，请凭确认短信于一楼大厅核验换取访客证。</p>
+  </div>
+  <ol class="visit-guide" id="cmNotices">
+    <li><span class="no">01</span><p><a href="rooms/exhibit.html">西翼企业展厅</a><br>一至二层西翼保留有第一代桌面光感元件及总部动态沙盘，参观期间请跟随讲解员动线行进。</p></li>
+    <li><span class="no">02</span><p><a href="rooms/auditorium.html">东翼大礼堂与园区常驻黑猫</a><br>技术分享会于东翼礼堂举办。园区内偶尔可见公司收养的常驻黑猫克劳德，请保持友善距离，切勿惊扰。</p></li>
+  </ol>
+  <a class="cm-handbook-link" href="handbook.html#company">在侧边栏打开员工守则</a>
+
+</section>
+
+<!-- ========== 5. 文化宣言 ========== -->
+<section id="manifesto" data-c="0.14" data-orb="0.12">
+  <div class="mani-grid">
+    <div class="company-file">
+      <div class="company-file-head"><span>澄明科技</span><a href="showroom.html#overview">公司介绍</a></div>
+      <ol class="company-history"><li><time>2014</time><span>澄明科技创立</span></li><li><time>2018</time><span>上海澄明中心启用</span></li><li><time>2021.05</time><span>部署超大规模分布式空间架构</span></li></ol>
+      <template id="floorStill"><img src="assets/office.jpg" alt="澄明科技标准办公层实景"></template>
+    </div>
+    <div class="mani-text">
+      <p class="eyebrow">企业理念</p>
+      <p class="words" id="words">上海澄明中心将研发办公、员工公寓、餐饮及运动设施集中于同一栋建筑内。通过减少跨区通勤与外部环境干扰，为研发与运营团队提供稳定的日常工作条件。</p>
+      <p class="whisper">澄明中心全年无休，欢迎预约来访。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 6. 员工之声 ========== -->
+<section id="people" data-c="0.28" data-orb="0.18">
+  <div class="section-head">
+    <p class="eyebrow" data-alt="员工档案 · 最近活跃记录" data-t="0.4">员工访谈</p>
+    <h2 data-alt="他们在册状态仍为正常。" data-t="0.42">员工工作与住宿体验</h2>
+  </div>
+  <div class="people">
+    <article class="person">
+      <div class="avatar" style="--a:#7aa2ff;--b:#b28cff">许</div>
+      <p class="quote">“前天刚办完入职，领完电脑和工牌就直接搬进了十五楼的双人间。吃住和培训都在一栋楼里，不用每天早晚高峰挤地铁，办公区光线也很稳定。”</p>
+      <p class="who"><b>许栩</b> · P0 研发实习生 · 入职 2 天</p>
+    </article>
+    <article class="person">
+      <div class="avatar" style="--a:#5ee0c6;--b:#5aa8ff">唐</div>
+
+      <p class="quote cm-shift-quote" id="cmDormQuote">“我在公司公寓住了三年，最大的感受是省心。早上坐电梯几分钟就到工位，晚上过了零点整层楼都很安静，作息比以前自己在外面租房规律多了。”</p>
+      <p class="who"><b>唐芮</b> · P5 研发工程师 · 入职 3 年</p>
+    </article>
+    <article class="person odd">
+      <div class="avatar" style="--a:#ffb36b;--b:#ff6b8b">宋</div>
+      <p class="quote">“环境很安静，下午茶一直温着，床铺也舒服。要是行政部的同事看到这条内网留言，麻烦帮我查一下十三楼的门禁，我的实体工牌在外面刷不出记录，我手里没有豁免权。”</p>
+      <p class="quote cm-visit-quote">“我们团队平时负责楼内空间系统的维护，自己写的功能第二天就能在办公区用上。上周刚配合行政核对完各层茶水间的杯具台账，内部反馈响应很快。”</p>
+      <p class="who"><b>宋巡</b> · P6 空间系统架构师 · 在职</p>
+    </article>
+    <article class="person you">
+      <div class="avatar empty">你</div>
+      <p class="quote">“本季度研发、基础设施运维及园区行政岗位持续招人，欢迎投递简历。”</p>
+      <p class="who">2026 届及社招通道 · 持续开放中</p>
+    </article>
+  </div>
+</section>
+
+<!-- ========== 8. 加入我们 ========== -->
+<section id="careers" data-c="0.62" data-orb="0.25">
+  <div class="section-head">
+    <p class="eyebrow" data-alt="岗位分配 · 自动流转" data-t="0.66">人才招聘 · CAREERS</p>
+    <h2 data-alt="你的工号已纳入当期编制。" data-t="0.64">开放职位</h2>
+  </div>
+  <div class="jobs">
+    <div class="job"><div><b>夜间基础架构值守工程师</b><span>23:00-07:00 · 上海 · 全职含公寓</span></div><a class="job-entry" href="#applyForm">查看岗位 →</a></div>
+    <div class="job"><div><b>园区设施与管廊巡检专员</b><span>上海澄明中心 · 驻场全职 · 包住</span></div><a class="job-entry" href="#applyForm">查看岗位 →</a></div>
+    <div class="job"><div><b>非公开层茶歇运维专员</b><span>13F · 内部定向活水 · 免考勤打卡</span></div><a class="job-entry" href="#applyForm">申请转岗 →</a></div>
+    <div class="job cm-visit-opening"><div><b>园区餐饮与行政运营专员</b><span>上海澄明中心 · 现场运营 · 全职</span></div><a class="job-entry" href="#applyForm">查看岗位 →</a></div>
+    <div class="job hot"><div><b>核心业务研发工程师</b><span>立即到岗 · 补录名额 1 人 · 空间系统组</span></div><a class="job-entry" href="#applyForm">快捷投递 →</a></div>
+  </div>
+  <form class="apply" id="applyForm" autocomplete="off">
+    <p id="selectedJob" hidden></p>
+    <label for="nameInput">申请人姓名</label>
+    <div class="apply-row">
+      <input id="nameInput" maxlength="12" placeholder="请输入与身份证件一致的真实姓名" required>
+      <button class="btn primary" type="submit" id="applyBtn">提交入职登记</button>
+    </div>
+    <p class="apply-msg" id="applyMsg">提交即代表同意遵守澄明科技园区管理规章与员工守则，相关细则随季度战略动态修订，自内网邮件发布满一小时起生效。</p>
+    <a class="cm-offer-link" href="showroom.html">查收本人录用通知与入职指引</a>
+  </form>
+</section>
+
+<section class="cm-add shift-slip" data-c="0.68" data-orb="0.05"><div><p class="eyebrow">物业安防 · 夜间异常补录</p><h2>87F 走廊 C<br>夜间照明与门禁记录</h2></div><div class="shift-record"><p><time>23:45</time>　87F 走廊 C　照明回路断开</p><p><time>23:46</time>　例行清场完成　门禁计数 0 人</p><p><time>23:47</time>　红外感应重启　无刷卡记录　实时计数 1 人</p><a href="staff.html#desk">查阅物业安防交接单 ↗</a></div></section>
+<!-- ========== 9. 夜 ========== -->
+<section id="night" data-c="0.8" data-orb="0" data-dark="0.96">
+  <div class="drips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="night-img"><img data-film-src="assets/building-night.jpg" alt="" id="nightImg"></div>
+  <small class="night-archive">物业安防 · 夜间异常补录</small>
+  <h2 class="night-title">晚班时间 · 23:47</h2>
+  <p class="night-sub">灯光未熄的楼层仍处于业务运行状态，请勿干扰夜间在岗人员。</p>
+  <div class="hidden-notes" aria-hidden="true">
+    <span style="left:8%;top:18%" data-field-note="overnight" hidden>23:00 后严禁敲击键盘</span>
+    <span style="left:72%;top:12%">87F 走廊 C 计数异常</span>
+    <span style="left:84%;top:46%" data-field-note="overnight" hidden>闭眼满三分钟请勿睁眼</span>
+    <span style="left:12%;top:62%">在册连续驻楼第 1096 天</span>
+    <span style="left:44%;top:84%" data-field-note="employee" hidden>收到红色提示请回复已收到</span>
+    <span style="left:60%;top:70%" class="big" data-field-note="overnight" hidden>严禁与夜班同僚私下交谈</span>
+    <span style="left:28%;top:36%" data-field-note="employee" hidden>请确认工牌照片朝外佩戴</span>
+    <span style="left:6%;top:88%">23:47:00</span>
+    <span style="left:88%;top:88%">检测到同终端访问记录</span>
+  </div>
+  <p class="night-hint">移动光标 · 核查夜间楼层状态</p>
+</section>
+
+<!-- ========== 10. 走廊 ========== -->
+<section id="corridor" data-c="0.92" data-orb="0" data-dark="0.55">
+  <div class="cor-sticky">
+    <div class="cor-img" id="corImg"><img data-film-src="assets/corridor.jpg" alt=""></div>
+    <div class="cor-black" id="corBlack"></div>
+    <small class="cm-archive-caption">安防监控截帧 · 原始时间码</small>
+    <div class="cor-hud"><span id="corClock">23:47:00</span><span>87F · 走廊 C</span><span class="rec">● REC</span></div>
+    <div class="cor-lines">
+      <p data-r="0.05,0.25">当前机位为 87 层走廊 C。</p>
+      <p data-r="0.25,0.45">画面中人员佩戴有效实体工牌，归属在册员工。</p>
+      <p data-r="0.45,0.62">该人员已在清场完毕后静立超过四十分钟。</p>
+      <p data-r="0.62,0.8">23:47 至 23:49 期间，走廊照明回路连续断开三次。<br>门外人员与内侧玻璃门的直线距离由 4.2 米缩减至 0.4 米。</p>
+      <p data-r="0.8,0.95" class="red">请保持面朝桌面或墙壁静止。</p>
+    </div>
+  </div>
+</section>
+
+<section class="cm-add door-sequence" data-c="0.96" data-orb="0" data-dark="0.1" aria-label="87 层走廊 C 内侧玻璃门安防画面"><div class="door-shot"><img data-film-src="assets/door-night.webp" alt="磨砂玻璃外侧站立着一名佩戴公司工牌的人员" loading="lazy"><div class="film-stamp">CAM 87-C / 内侧玻璃门视角</div><div class="door-caption"><p>本次照明回路恢复稳定。</p><p>门禁系统显示该人员持有与当前访问者一致的通行权限。</p></div></div></section>
+<!-- ========== 11. 结局 ========== -->
+<section id="end" data-c="1" data-orb="1" data-dark="0.35">
+  <div class="term" id="term"></div>
+  <div class="badge-wrap" id="badgeWrap">
+    <div class="badge">
+      <div class="badge-hole"></div>
+      <div class="badge-head"><span class="logo-orb"></span>澄明科技 · 内部实体工牌</div>
+      <div class="badge-photo"><img data-film-src="assets/badge-photo.jpg" alt=""></div>
+      <div class="badge-info">
+        <p><span>姓名</span><b class="you-name">新员工</b></p>
+        <p><span>工号</span><b>000000</b></p>
+        <p><span>职级</span><b>P0 见习</b></p>
+        <p><span>入职</span><b id="badgeDate">今日</b></p>
+        <p><span>状态</span><b>在册生效</b></p>
+      </div>
+      <div class="badge-foot">办公及公共区域须全程佩戴 · 照片朝外 · 严禁转借遮挡</div>
+    </div>
+    <h2 class="welcome">入职登记已完成。</h2>
+    <p class="welcome-sub">你的权限已同步至内网门户，现在可以浏览员工专属视图与设施状态。</p>
+    <a class="cm-badge-link" href="showroom.html">前往本人资产移交页</a>
+    <a class="cm-badge-link" href="handbook.html">签收员工守则</a>
+  </div>
+</section>
+
+</main>
+
+<footer id="foot">
+  <div class="foot-brand"><span class="logo-orb"></span><b data-alt="澄明内网" data-t="0.55">澄明科技</b></div>
+  <p data-alt="© 2014-2026 澄明科技 · 内部在册终端 · 未完成五方注销前编制持续有效" data-t="0.85">© 2026 澄明科技有限公司 · 沪ICP备 20140870 号 · 隐私声明 · 联系我们</p>
+  <button id="resetBtn" class="reset">重置本地访客会话</button>
+</footer>
+
+<!-- 惊吓层 -->
+<div id="scare"><img data-film-src="assets/face.jpg" alt=""></div>
+<div id="blackout"></div>
+
+<script src="identity.js"></script><script src="rule-text.js"></script><script src="local-clock.js"></script><script src="shared.js"></script>
+<script src="incidents/state.js"></script>
+<script src="incidents/fx/player.js"></script>
+<script src="incidents/runtime.js"></script>
+<script src="incidents/scene.js"></script>
+<script src="incidents/company.js"></script>
+<script src="incidents/work.js"></script>
+<script src="incidents/personnel.js"></script>
+<script src="incidents/portal.js"></script>
+<script src="rule-shelf.js"></script><script src="main.js"></script><script src="extensions.js"></script>
+
+<script src="portal-instruments.js"></script><script src="reader-drawer.js"></script><script defer src="pointer-field.js"></script></body>
+</html>

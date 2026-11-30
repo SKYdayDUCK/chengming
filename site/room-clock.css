@@ -1,0 +1,21 @@
+.room-intro [hidden]{display:none!important}
+.service-time{display:flex;align-items:baseline;flex-wrap:wrap;gap:.4rem .85rem;margin:8px 0 16px;color:#58647b;font-size:.88rem}
+.service-time time{font:500 .84rem/1.5 var(--mono,monospace);font-variant-numeric:tabular-nums}
+.service-time>span{min-width:0;border-left:1px solid #b7c2d0;padding-left:.85rem}
+.employee-room .room-intro>.kicker,.employee-room .duty-line{color:#3d5874}
+.duty-desk{margin-top:24px}
+.duty-line{padding-bottom:9px;border-bottom:1px solid var(--rule,#ccd3df);font-size:.91rem;font-weight:600;letter-spacing:.035em}
+.duty-subtitle{margin:20px 0 3px;color:var(--quiet,#566476);font-size:.85rem;letter-spacing:.065em}
+.recording-folder{margin-top:20px;border-top:1px dashed currentColor;color:#57647c}
+.recording-folder>summary{padding:13px 2px;cursor:pointer;list-style-position:inside;font-size:.94rem}
+.recording-folder figure{margin:2px 0 10px}
+.recording-folder img{display:block;width:100%;height:auto;border:1px solid #4b5559}
+.recording-folder figcaption{padding:7px 0;font:500 .84rem/1.6 var(--mono,monospace)}
+.recording-folder>p{line-height:1.8;font-size:1rem}
+.after-hours .service-time,.after-hours .room-intro>.kicker,.after-hours .duty-line,.after-hours .recording-folder,.after-hours .duty-subtitle{color:#b8c8c6}
+.after-hours .duty-line{border-color:#45524e}
+.after-hours .duty-desk .device{border-color:#45524e}
+.after-hours .duty-desk .device p{color:#c2d0c9}
+.after-hours .duty-desk .device summary span{border-color:#7f918b;color:#c4d2c9}
+.room-picture #roomPhoto{display:block}
+@media(max-width:480px){.service-time{gap:.25rem .6rem}.service-time>span{padding-left:.6rem}}

@@ -1,0 +1,57 @@
+.tea-station{--tea-ink:#283e39;--tea-metal:#b2c4bc;display:grid;grid-template-columns:minmax(0,1.28fr) minmax(265px,.72fr);color:var(--tea-ink);border:1px solid #a7b6a9;background:#f2f4ed;font-family:var(--sans,system-ui)}
+.tea-station *{box-sizing:border-box}.tea-tray{position:relative;padding:clamp(20px,3.6vw,50px);background:repeating-linear-gradient(0deg,#d6ded2 0 1px,transparent 1px 23px),#e6ebe1;border-right:1px solid var(--tea-metal)}
+.tea-tray header,.tea-tray footer{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative}.tea-tray header{border-bottom:1px solid #a1b1a2;padding-bottom:14px}
+.tea-station h2,.tea-station h3{margin:0;color:inherit;font-weight:600;letter-spacing:-.04em}.tea-station h2{font-size:clamp(26px,3vw,44px);line-height:1.15}.tea-station h3{font-size:clamp(21px,2vw,30px);line-height:1.3}
+.tea-station small,.tea-tray header>span,.tea-tray footer b{font:500 12px/1.6 var(--mono,monospace);letter-spacing:.1em}.tea-tray header>span{border:1px solid #91a291;border-radius:30px;padding:5px 12px}
+.tea-grid{margin:19px 5% 15px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,1vw,14px)}
+.tea-vessel,.tea-extra{position:relative;display:grid;place-items:center;color:inherit;background:none;border:0;cursor:pointer}.tea-vessel{padding:8px 0 2px;gap:3px}.tea-vessel i,.tea-extra span{position:relative;display:block;width:clamp(39px,4vw,66px);aspect-ratio:1;border-radius:50%;background:radial-gradient(ellipse at 43% 40%,#fff 0 34%,#d4d9d0 37%,#fafaf6 42% 47%,#cdd3ca 51%,#fafaf7 55% 66%,#bec8bb 70%);box-shadow:3px 6px 5px #394c3823}
+.tea-vessel i:after{position:absolute;content:"";width:19%;height:15%;border:3px solid #fdfdf8;border-left:0;border-radius:0 100% 100% 0;right:5%;top:42%;transform:rotate(-12deg)}
+.tea-vessel small{font-size:10px;color:#486251}.tea-vessel[aria-pressed=true] small{font-weight:750;border-bottom:2px solid #365945}.tea-vessel.tea-in-use i{background:radial-gradient(ellipse,#d5ddd3 15%,#dee3da 42%,#f6f7f2 50% 64%,#b9c6ba 69%)}.tea-vessel.tea-in-use i:after{display:none}
+.tea-extra{position:absolute;right:2%;bottom:20%;padding:5px;transform:rotate(-12deg)}.tea-extra span{display:grid;place-items:center;width:clamp(26px,3.7vw,48px);color:#576c61;font:10px var(--mono,monospace);background:radial-gradient(ellipse at 44% 38%,#edf1e9 18%,#d7dfd4 44%,#f5f6ef 56% 65%,#c6cec1 69%);transition:transform .45s}.tea-extra[aria-pressed=true] span{transform:rotate(18deg);background:#d6e0d1;box-shadow:inset 0 0 0 5px #e9eee4}
+.tea-tray footer{border-top:1px solid #acb8aa;padding-top:14px;align-items:baseline}.tea-tray footer b{flex:none}.tea-tray output,.tea-read,.tea-zone,.tea-filter{font:14px/1.65 var(--sans,system-ui)}
+.tea-devices{padding:clamp(19px,2.8vw,35px);align-self:center}.tea-dispenser{display:flex;align-items:center;gap:15px}.tea-dispenser small{display:block;margin-bottom:3px}.tea-filter{margin:5px 0 0;color:#506258}
+.tea-plumb{position:relative;flex:0 0 38px;height:58px;border-left:3px solid #708679;border-bottom:3px solid #708679;border-radius:3px}.tea-plumb i{position:absolute;top:0;left:0;width:30px;height:9px;background:#6b8072}.tea-plumb b{position:absolute;left:21px;top:6px;height:10px;width:6px;background:#596d60}.tea-plumb span{position:absolute;left:23px;top:16px;width:2px;height:0;background:#6fa7b1;transition:height .3s}.tea-pouring .tea-plumb span{height:31px}.tea-coffee .tea-plumb span{background:#78532e}.tea-fault .tea-plumb span{height:24px;background:#716d52}
+.tea-buttons,.tea-response,.tea-inspect{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}.tea-response[hidden]{display:none}.tea-buttons button,.tea-response button,.tea-inspect button,.tea-acoustic button{border:1px solid #8fa598;color:#2c4639;background:#f8faf5;font:500 13px/1.5 var(--sans,system-ui);padding:6px 10px;border-radius:3px;cursor:pointer}.tea-read{display:block;margin-top:12px;min-height:1.6em}.tea-inspect button,.tea-acoustic button{background:transparent;color:inherit}.tea-response{padding:9px;border-left:2px solid #a55c43;margin-top:10px}
+.tea-acoustic{margin-top:17px;border-top:1px solid var(--tea-metal);padding-top:14px}.tea-acoustic svg{display:block;max-width:100%;width:256px;margin-top:7px}.tea-zone{margin:4px 0 0}.tea-rings{opacity:0;transition:opacity .45s}.tea-field .tea-rings{opacity:1}
+.after-hours .tea-station{background:#27312e;color:#dce7df;border-color:#45554e}.after-hours .tea-tray{background:repeating-linear-gradient(0deg,#34443c 0 1px,transparent 1px 23px),#28382f;border-color:#46594c}.after-hours .tea-filter,.after-hours .tea-vessel small{color:#c1d0c1}.after-hours .tea-vessel[aria-pressed=true] small{border-color:#d3dcc6}
+@media(max-width:740px){.tea-station{grid-template-columns:1fr}.tea-tray{border-right:0;border-bottom:1px solid var(--tea-metal)}.tea-tray footer{align-items:flex-start}.tea-grid{margin-inline:6%}.tea-extra{right:1%}}
+@media(prefers-reduced-motion:reduce){.tea-station *{transition:none!important;animation:none!important}}
+
+.tea-station [hidden]{display:none}
+.tea-door,.tea-services{grid-column:1/-1}
+.tea-door{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem 1rem;padding:12px clamp(19px,2.8vw,35px);border-bottom:1px solid var(--tea-metal)}
+.tea-visit{font-size:.85rem}
+.tea-station [inert]{opacity:.62}
+.tea-saucer-tools{position:relative;display:flex;align-items:center;padding:3px 0 12px}
+.tea-saucer-tools .tea-extra{position:relative;right:auto;bottom:auto;transform:none;display:flex;gap:12px;text-align:left;padding:5px;color:inherit}
+.tea-extra b{font-size:.85rem;line-height:1.5;font-weight:550}
+.tea-positions{position:absolute;left:2px;top:calc(50% - 4px);transform:translateY(-50%);width:clamp(26px,3.7vw,48px);aspect-ratio:1;opacity:0;pointer-events:none}
+.tea-positions i{position:absolute;inset:0;border:1px dashed #839a88;border-radius:50%;transform:translateX(-3px)}
+.tea-positions i:nth-child(2){transform:translateX(-7px);opacity:.65}
+.tea-positions i:nth-child(3){transform:translateX(-11px);opacity:.45}
+.tea-saucer-tools:has(.tea-extra:is(:hover,:focus-visible,[aria-pressed=true])) .tea-positions{opacity:.75}
+.tea-extra[aria-pressed=true] span{transform:rotate(16deg);outline:1px dashed #839a8888;outline-offset:2px}
+.tea-clip{width:20px;height:8px;border:1px solid #729385;border-left:0;border-radius:0 7px 7px 0;transform:rotate(-22deg);opacity:.7}
+.tea-saucer-tools:has([aria-pressed=true]) .tea-clip{transform:translate(-10px,-8px) rotate(-52deg)}
+.tea-services{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--tea-metal)}
+.tea-services section{min-width:0;padding:clamp(14px,2.2vw,26px);margin:0;border:0}
+.tea-services section+section{border-left:1px solid var(--tea-metal)}
+.tea-services h3{font-size:1.1rem;margin:0 0 .55rem}
+.tea-talk{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.6rem 0}
+.tea-talk label{font-size:.82rem}
+.tea-station select{font:inherit;color:inherit;background:transparent;border:1px solid var(--tea-metal);border-radius:3px;padding:.2rem}
+.tea-station select option{color:#263a34}
+.tea-door button,.tea-cabinet button{border:1px solid #8fa598;color:inherit;background:transparent;font:500 13px/1.5 var(--sans,system-ui);padding:6px 10px;border-radius:3px;cursor:pointer}
+.tea-station button:disabled{opacity:.5;cursor:default}
+.tea-hot{border-color:#c68d79!important;color:#8c382c!important}
+.tea-hot-route .tea-plumb{border-color:#ad6156}
+.tea-oven{width:100%;max-width:170px;aspect-ratio:2;display:grid;place-items:center;overflow:hidden;border:5px solid #65736f;border-radius:4px;background:#283330}
+.tea-oven i{width:55%;height:24%;border-radius:50%;border:2px dashed #707d7a}
+.tea-oven-on .tea-oven{background:radial-gradient(ellipse at 65% 27%,#a3b6c6,#303e48 70%)}
+.tea-oven-on .tea-oven i{animation:tea-spin 4s linear infinite}
+.tea-oven-state,.tea-lost{display:block;margin-top:.45rem;font-size:.85rem;line-height:1.55}
+@keyframes tea-spin{to{transform:perspective(50px) rotateX(25deg) rotateZ(360deg)}}
+@media(max-width:740px){
+  .tea-services{grid-template-columns:1fr}
+  .tea-services section+section{border-left:0;border-top:1px solid var(--tea-metal)}
+}

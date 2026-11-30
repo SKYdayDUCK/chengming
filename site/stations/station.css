@@ -1,0 +1,84 @@
+/* Room publications share a masthead and a paper trail. The instrument in between belongs to the facility. */
+/* Keep the room masthead in reading order. A route opened at its anchor, or
+   revisited with Back, must never land under a floating navigation panel. */
+body[data-room] #nav.topbar {
+  position:relative;
+  inset:auto;
+  transform:none;
+  transition:none;
+}
+body[data-room] #nav.topbar .mobile-nav summary {
+  min-width:40px;
+  min-height:40px;
+  display:grid;
+  place-items:center;
+}
+body[data-room] #nav.topbar .portal {transition:transform .18s;}
+html[data-portal-mode="night"] body[data-room] #nav.topbar .mobile-nav nav {
+  color:#e2ebeb;
+  background:#1d292f;
+  border-color:#52636a;
+}
+html[data-portal-mode="night"] body[data-room] #nav.topbar .mobile-nav a {
+  color:#e2ebeb;
+}
+html[data-portal-mode="night"] body[data-room] #nav.topbar .portal {
+  color:#172a31;
+  background:#d2e1e0;
+}
+html[data-portal-mode="night"] body[data-room] #nav.topbar .primary-nav [aria-current]::after {
+  background:#a6c4cc;
+}
+html[data-portal-mode="night"] body[data-room] #nav.topbar :focus-visible {
+  outline-color:#acd4e0;
+}
+.station-page {
+  width:min(1480px,92vw);
+  margin:0 auto;
+  --station-ink:var(--portal-ink,#233546);
+  --station-rule:var(--portal-rule,#cad4db);
+  --station-accent:#25556d;
+  --station-panel:#fff;
+}
+.station-page .crumb {padding:22px 0 17px;border-bottom:1px solid var(--station-rule)}
+.station-heading {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(200px,.72fr);gap:clamp(18px,4vw,64px);align-items:center;padding:24px 0}
+.station-heading .room-intro {padding:0}
+.station-heading .room-intro h1 {font-size:clamp(35px,4.25vw,70px);letter-spacing:-.055em;color:var(--station-ink)}
+.station-heading .room-intro .kicker {margin:0 0 11px}
+.station-heading .room-description {max-width:53em;font-size:clamp(15px,1.12vw,18px);margin-top:12px;line-height:1.75}
+.station-heading .location {margin:8px 0}
+.station-heading .service-time {margin-bottom:0}
+.station-heading .room-picture {position:relative;width:100%;max-width:365px;justify-self:end;border-radius:7px;align-self:center;aspect-ratio:auto}
+.station-heading .room-picture > img {width:100%;height:auto;display:block}
+.station-heading .room-overlay {bottom:9px;left:12px;right:12px;font-size:10px;letter-spacing:.09em}
+.station-heading .room-picture:after {inset:70% 0 0}
+.station-page .station-console {min-width:0}
+.station-console :where(section),.station-docs section {padding:0}
+.station-page .station-docs {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(210px,.8fr);gap:clamp(20px,5vw,80px);align-items:start;padding:30px 0 36px}
+.station-docs .room-devices,.station-docs .duty-desk {margin:0}
+.station-notice {border-left:2px solid var(--station-rule);padding:2px 0 10px 21px}
+.station-notice small {color:var(--quiet);font-size:.85rem}
+.station-notice h2 {font-size:clamp(1.2rem,2vw,1.65rem);margin:6px 0 10px;color:var(--station-ink);line-height:1.35;letter-spacing:0}
+.station-notice p {line-height:1.8;font-size:.96rem}
+.station-page .room-routes {border-color:var(--station-rule)}
+.station-page [hidden]{display:none!important}
+.station-console input[type=range] {max-width:100%;accent-color:var(--station-accent)}
+.station-console [aria-live=polite] {overflow-wrap:anywhere}
+.station-choice-stack {display:grid;grid-template-columns:minmax(0,1fr)}
+.station-choice-stack > * {grid-area:1/1;align-self:start;min-width:0}
+.station-choice-sample {visibility:hidden}
+.station-choice-sample button::before {content:attr(data-station-choice)}
+.station-console :is(button,input,select,summary):focus-visible {outline:3px solid #467eae;outline-offset:3px}
+.station-page .duty-desk {min-width:0}
+.after-hours .station-page {--station-accent:#abcbd3;--station-panel:#172329;--quiet:#afbdc3}
+.after-hours .station-notice {color:#c3ced2}
+@media(max-width:720px) {
+  .station-page {width:92%}
+  .station-heading {grid-template-columns:1fr;gap:12px;padding:20px 0 16px}
+  .station-heading .room-picture {width:min(100%,320px);justify-self:start}
+  .station-heading .room-description {font-size:15px}
+  .station-page .station-docs {grid-template-columns:1fr;gap:20px;padding:24px 0}
+}
+@media(prefers-reduced-motion:reduce) {
+  .station-console *,.station-console *::before,.station-console *::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}

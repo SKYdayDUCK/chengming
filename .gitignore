@@ -1,0 +1,12 @@
+# 本机浏览器验收数据
+/site/_qa/
+
+# 工作区保留的创作参考与小说推演草稿
+/ai_studio_code*.txt
+/澄明科技规则录入与逃生推演.md
+
+# 编辑器和操作系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

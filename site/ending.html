@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#edf1ef">
+  <title>食堂处置回执 | 澄明科技</title>
+  <link rel="icon" href="assets/cm-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="ending.css">
+</head>
+<body class="ending-page receipt-archive">
+  <header class="archive-bar">
+    <div class="archive-bar-inner">
+      <div class="archive-brand">
+        <img src="assets/cm-mark.svg" alt="" width="36" height="36">
+        <div><strong>澄明科技</strong><small lang="en">CHENGMING TECHNOLOGY</small></div>
+      </div>
+      <p>员工服务<span aria-hidden="true"></span>园区餐饮</p>
+    </div>
+  </header>
+
+  <main class="archive" aria-labelledby="ending-title">
+    <div class="archive-rail">
+      <p><b>员工食堂</b><span aria-hidden="true">/</span>处置回执</p>
+      <p class="archive-state" id="ending-state">未调单</p>
+    </div>
+
+    <div class="archive-layout">
+      <div class="archive-reading">
+        <h1 class="archive-title" id="ending-title">未调取单据</h1>
+        <div class="archive-story" id="ending-story"><p>当前会话暂无可查看的食堂单据。</p></div>
+      </div>
+
+      <section class="copy-bed" id="ending-copy" aria-labelledby="ticket-title" hidden>
+        <article class="ticket">
+          <header class="ticket-heading">
+            <p>澄明中心 · 员工食堂</p>
+            <h2 class="ticket-title" id="ticket-title"></h2>
+          </header>
+          <dl class="ticket-data" id="ticket-data"></dl>
+          <div class="ticket-imprint" id="ticket-imprint"></div>
+        </article>
+      </section>
+
+      <div class="archive-actions">
+        <button id="ending-back" type="button" hidden>返回上一步</button>
+        <a id="ending-fallback" href="rooms/canteen.html">返回员工食堂</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="identity.js"></script>
+<script src="incidents/state.js"></script>
+<script src="incidents/fx/player.js"></script>
+
+  <script src="ending-session.js"></script>
+  <script src="ending.js"></script>
+</body>
+</html>

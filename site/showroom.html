@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8f5">
+  <meta name="description" content="了解澄明科技企业概况，在线体验澄明 OS 8.7、永昼照明与灵境工位核心能力。">
+  <title>关于澄明 · 产品体验馆 | 澄明科技</title>
+  <link rel="icon" href="assets/cm-mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="showroom.css">
+  <script src="identity.js"></script>
+  <script src="local-clock.js"></script>
+  
+<link rel="stylesheet" href="portal-instruments.css"><link rel="stylesheet" href="pointer-field.css"><link rel="stylesheet" href="incidents/runtime.css">
+<link rel="stylesheet" href="incidents/scene.css">
+<link rel="stylesheet" href="incidents/state.css">
+</head>
+<body class="showroom">
+<header class="corp-header">
+  <div class="corp-bar">
+    <a href="index.html" class="corp-brand" aria-label="返回澄明科技首页"><span class="logo-orb" aria-hidden="true"></span><span><b>澄明科技</b> <small>CHENGMING TECHNOLOGY</small></span></a>
+    <nav class="corp-links" aria-label="页面栏目"><a href="#overview">关于澄明</a><a href="#products">解决方案</a><a href="campus.html">园区中心</a><a href="#journal">澄明动态</a></nav>
+    <div class="bar-end"><a class="access" id="portal" href="staff.html">来访预约</a><details class="mobile-nav"><summary aria-label="快捷栏目跳转">☰</summary><nav aria-label="页面栏目"><a href="#overview">关于澄明</a><a href="#products">解决方案</a><a href="campus.html">园区中心</a><a href="#journal">澄明动态</a></nav></details></div>
+  </div>
+</header>
+<main>
+  <section class="cover" id="cover" aria-labelledby="coverTitle">
+    <img id="coverImage" src="assets/center-day.webp" alt="晴朗天气下的上海澄明中心银灰色幕墙外立面" fetchpriority="high">
+    <div class="cover-content">
+      <p class="overline"><i></i><span id="coverEdition">关于澄明 · CORPORATE PROFILE</span></p>
+      <h1 id="coverTitle"><span id="titleFirst">楼宇管理软件与</span><span id="titleSecond">空间传感硬件</span></h1>
+      <p class="cover-deck" id="coverDeck">澄明科技开发企业级楼宇控制系统、照明硬件与办公终端。<br>上海澄明中心大厦为公司总部及全套系统的日常运行现场。</p>
+      <div class="cover-actions"><a id="coverLink" href="#overview" class="white-button">企业概况</a><a href="#products" class="under-link">体验核心产品</a></div>
+    </div>
+    <div class="cover-caption">
+      <div><span class="photo-rule"></span><span id="photoCaption">上海澄明中心 / 总部外立面</span></div>
+      <div class="view-step"><button id="prevSlide" aria-label="切换上一张企业实景">‹</button><output id="slideIndex">01</output><span>/ 03</span><button id="nextSlide" aria-label="切换下一张企业实景">›</button></div>
+    </div>
+  </section>
+  <section class="chapter profile" id="overview" aria-labelledby="profileTitle">
+    <div class="wrap"><p class="eyeline" id="profileLabel">企业概况 OUR COMPANY</p>
+      <div class="profile-grid"><h2 id="profileTitle">研发背景与总部部署情况</h2><div class="profile-copy"><p id="profileP1">澄明科技成立于 2014 年，主要向大型办公园区提供空间管理软件与传感设备。2018 年上海澄明中心启用后，公司研发的照明、门禁与工位硬件均在本楼先行投入日常使用。</p><p id="profileP2">2021 年 5 月，总部完成分布式系统架构升级，将全楼四万余个照明、压力与门禁节点接入统一后台，实现跨楼层设备状态集中管理。</p></div></div>
+      <dl class="facts"><div><dt>公司创立</dt><dd>2014<small>年</small></dd></div><div><dt>上海澄明中心</dt><dd>87<small>层</small></dd></div><div><dt>企业与机构客户</dt><dd>3,000<small>+</small></dd></div><div><dt id="rosterLabel">总部在册员工</dt><dd><span id="headCount">12,483</span><small>人</small></dd></div></dl>
+    </div>
+  </section>
+  <section class="chapter solutions" id="products" aria-labelledby="productsTitle">
+    <div class="wrap"><p class="eyeline" id="productLabel">解决方案 SOLUTIONS</p>
+      <div class="section-top"><h2 id="productsTitle">产品功能演示</h2><div class="selectors" role="group" aria-label="切换核心产品模块"><button data-product="0" aria-pressed="true">澄明 OS</button><button data-product="1" aria-pressed="false">永昼照明</button><button data-product="2" aria-pressed="false">灵境工位</button></div></div>
+      <article class="product-layout">
+        <figure class="lab-bench" id="labBench" data-module="0">
+          <svg id="instrumentDrawing" viewBox="0 0 360 285" role="img" aria-labelledby="instrumentCaption"><title id="instrumentCaption">会议室门禁模拟</title>
+            <defs>
+              <pattern id="draftGrid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" fill="none" stroke="currentColor" stroke-width=".45" opacity=".19"/></pattern>
+              <linearGradient id="lightWash" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a8deff" stop-opacity=".02"/><stop offset="1" stop-color="#a8deff" stop-opacity=".66"/></linearGradient>
+            </defs>
+            <rect width="360" height="285" fill="url(#draftGrid)"/>
+            <g id="meetingDrawing" fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <path class="shell-face" d="M44 158 172 95 313 162 183 230Z"/>
+              <path class="shell-wall" d="M44 158V94l128-62 141 67v63L172 95Z"/>
+              <path class="shell-seam" d="M172 32v63M45 147l127-63 140 67m-33-68v40m-39-58v40"/>
+              <path class="bench-top" d="m110 144 68-33 63 29-68 34z"/>
+              <path class="shell-seam" d="m114 147 0 13m120-17v11m-60 18v14"/>
+              <path class="chair-plan" d="m119 123 15-7 11 5-15 8z m30-14 15-7 11 5-15 8z m37 52 14-7 11 5-14 7z m30-14 14-7 11 5-14 7z"/>
+              <path class="floor-track" d="m45 221 44-22 29 14 31-15"/>
+              <g id="simDoor"><path d="m61 150 0-42 30-15v42z"/><path d="m83 124 3-2"/></g>
+              <path class="screen-panel" d="m207 61 41 20v19l-41-20z"/>
+              <circle class="node-lamp" cx="91" cy="199" r="3.5"/><circle class="node-lamp" cx="148" cy="198" r="3"/>
+            </g>
+            <g id="lightingDrawing" fill="none" style="display:none">
+              <path class="gauge-guide" d="M94 230a112 112 0 1 1 172 0"/>
+              <path class="dial-ticks" d="M94.2 229.0l-9.2 7.7 M86.6 218.8l-5.0 3.3 M80.2 207.8l-5.3 2.7 M75.1 196.2l-5.6 2.1 M71.3 184.1l-5.8 1.5 M69.0 171.6l-11.9 1.6 M68.0 159.0l-6.0 0.1 M68.5 146.3l-6.0 -0.6 M70.4 133.7l-5.9 -1.2 M73.8 121.5l-5.7 -1.9 M78.5 109.7l-10.9 -5.1 M84.5 98.5l-5.1 -3.1 M91.7 88.0l-4.7 -3.7 M100.1 78.5l-4.3 -4.2 M109.5 70.0l-3.8 -4.7 M119.8 62.5l-6.4 -10.1 M130.9 56.3l-2.6 -5.4 M142.6 51.4l-2.0 -5.7 M154.8 47.9l-1.3 -5.8 M167.3 45.7l-0.7 -6.0 M180.0 45.0l-0.0 -12.0 M192.7 45.7l0.7 -6.0 M205.2 47.9l1.3 -5.8 M217.4 51.4l2.0 -5.7 M229.1 56.3l2.6 -5.4 M240.2 62.5l6.4 -10.1 M250.5 70.0l3.8 -4.7 M259.9 78.5l4.3 -4.2 M268.3 88.0l4.7 -3.7 M275.5 98.5l5.1 -3.1 M281.5 109.7l10.9 -5.1 M286.2 121.5l5.7 -1.9 M289.6 133.7l5.9 -1.2 M291.5 146.3l6.0 -0.6 M292.0 159.0l6.0 0.1 M291.0 171.6l11.9 1.6 M288.7 184.1l5.8 1.5 M284.9 196.2l5.6 2.1 M279.8 207.8l5.3 2.7 M273.4 218.8l5.0 3.3 M265.8 229.0l9.2 7.7"/>
+              <path class="dial-arc" d="M112 214a89 89 0 1 1 136 0" pathLength="100"/>
+              <g id="dialPointer"><path d="m177 151 3-73 3 73z" fill="currentColor"/></g><circle cx="180" cy="157" r="7" fill="currentColor"/>
+              <text class="diagram-label" x="180" y="209" text-anchor="middle">5200 K</text>
+            </g>
+            <g id="deskDrawing" fill="none" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+              <path class="light-cone" fill="url(#lightWash)" d="m121 93 67 70-104 2z"/>
+              <path class="shell-face" d="m53 185 149-66 105 43-145 68z"/>
+              <path class="chair-plan" d="m76 151 110-50 58 23-109 52z"/>
+              <path class="shell-seam" d="m84 151 0 47m42-26v45m109-87v47m-51-73v36"/>
+              <path class="screen-panel" d="m148 91 42-19v32l-42 20z"/>
+              <path class="shell-seam" d="m168 116 0 6-11 5m-48 16 0-20 13-30-9 4"/>
+              <g class="seat-cushion"><path class="bench-top" d="m158 160 37-16 26 10-36 17z"/><path class="bench-top" d="m185 165 2-33 34-15-1 32z"/></g>
+              <path class="shell-seam" d="m187 166 0 24m-16 15 16-15 20 4m-18-3-2 10"/>
+              <path id="pressureTrace" class="floor-track" d="M50 238h255"/>
+            </g>
+          </svg>
+          <img id="productImage" alt="" hidden>
+          <figcaption><span id="productCaption">西翼 · 标准会议空间</span><button class="source-view" type="button" id="viewEvidence" aria-pressed="false" hidden>留档照片</button></figcaption>
+        </figure>
+        <div class="product-text"><p class="micro" id="productCode">CHENGMING OS / 8.7</p><h3 id="productTitle">会议室预约与门牌状态同步</h3><p id="productDesc">通过桌面日程提交西翼会议室预约，门外电子牌、参会人权限与室内投影电源将同步完成状态更新。</p>
+          <div class="instrument"><div><span id="instrumentLabel">电子门牌状态</span><b id="instrumentValue">空闲</b></div><div class="instrument-line" aria-hidden="true"></div><p id="deviceNote" role="status">演示时段 10:00-10:45，支持一键模拟预约与释放。</p></div>
+          <div class="light-calibration" id="lightCalibration" hidden><label for="ambientLight">自然光采样 <output id="ambientReading" for="ambientLight">420 lx</output></label><input id="ambientLight" type="range" min="100" max="420" value="420" step="10"><p>自动补光 <output id="lampReading" for="ambientLight">0 lx</output></p></div>
+          <div class="product-actions"><button class="ink-button" id="tryDevice">模拟预约</button><a id="productDeep" href="rooms/meeting.html">查看会议室详情</a></div>
+        </div>
+      </article>
+    </div>
+  </section>
+  <section class="campus-band" aria-labelledby="campusTitle">
+    <div class="campus-map" id="campusMap">
+      <svg viewBox="0 0 490 225" role="img" aria-label="澄明中心采光充足的标准办公层" preserveAspectRatio="xMidYMid meet">
+        <defs><pattern id="officeBays" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="skewY(-12)"><path d="M1 1h18v17H1z" fill="none" stroke="currentColor" stroke-width=".7"/></pattern></defs>
+        <g fill="url(#officeBays)" stroke="currentColor"><path d="m76 150 0-45 147-77 0 45z"/><path d="m223 28 183 44v45L223 73z"/></g>
+        <g class="plan-slab"><path d="m74 156 148-78 186 45-150 81z"/><path d="m74 162 148-78 186 45-150 81z"/><path d="m98 150 115-60 157 38-115 61z"/></g>
+        <g class="plan-inner"><path d="m111 146 45 11 40-21-45-11zm99-39 45 10 38-20-45-11zm30 47 45 10 40-21-45-11z"/><path d="m150 126 0-19 46 12v17m58-17 0-18 38-19v19m-12 30v-19l44 12v19"/></g>
+        <path class="campus-route" d="m99 169 61-32 57 14 41-22 54 13"/>
+        <g class="route-stop"><circle cx="99" cy="169" r="3"/><circle cx="217" cy="151" r="3"/><circle cx="312" cy="142" r="3"/></g>
+      </svg>
+    </div>
+    <img id="campusImage" alt="" hidden>
+    <div class="campus-text"><p class="eyeline">上海总部 CAMPUS</p><h2 id="campusTitle">公众开放日与园区参观</h2><p id="campusDeck">公众开放日路线涵盖西翼企业展厅、东翼大礼堂与开放工区样板层，全程由专职接待同事引导。</p><a id="campusLink" href="campus.html" class="under-link">查看公司参观路线</a></div>
+  </section>
+  <section class="chapter field-study" aria-labelledby="caseTitle"><div class="wrap"><p class="eyeline">工程实录 FIELD STUDY</p><div class="profile-grid"><div><h2 id="caseTitle">标准工位 A-17 的硬件部署与测试流程</h2><p class="sample-id">上海澄明中心 · 研发测试样本 A-17</p></div><div class="commission"><dl><div><dt>光学采样</dt><dd>分别对显示器屏幕与桌面手写区进行独立照度测量，消除反光与局部阴影，确保长时间阅读舒适度。</dd></div><div><dt>传感部署</dt><dd>在桌沿与座椅内部嵌入压力及毫米波模块，将实际使用数据直接回传至研发团队进行模型校准。</dd></div><div><dt>夜间复核</dt><dd id="caseReceipt">日班核对有效照明参数，物业于夜间清场后复核离席感应与休眠功耗，两份台账共用同一设备编码。</dd></div></dl></div></div></div></section>
+  <section class="chapter news" id="journal"><div class="wrap"><p class="eyeline" id="newsLabel">企业动态 NEWSROOM</p><h2 id="newsTitle">新闻与园区通知</h2>
+    <div class="press-list"><button data-story="open"><time datetime="2026-11-26">2026.11.26</time><span>公众开放日</span><b>本月预约参访路线公布，西翼展厅新增早期元件展区</b></button><button data-story="lunch"><time datetime="2026-11-18">2026.11.18</time><span>园区餐饮</span><b>B1 夜宵档口冬季菜单上线，持续服务夜间留岗研发</b></button><button data-story="desk"><time datetime="2026-11-06">2026.11.06</time><span>研发日志</span><b>灵境工位调光旋钮的人机工程迭代记录</b></button></div>
+  </div></section>
+  <section class="chapter shift" id="shift"><div class="wrap shift-layout"><div><p class="eyeline">照明运维 SHIFT REPORT</p><h2 id="shiftTitle">夜间设备巡检与能耗日志</h2><p class="shift-copy" id="shiftCopy">宣传素材拍摄结束后，物业工程部按例导出样本工位 A-17 的夜间传感日志，门禁终端与桌面传感分别生成独立回执。</p><a class="quiet-link" href="staff.html#desk">查看当班交接记录</a></div>
+    <figure class="receipt"><figcaption><b>照明回路交接联</b><small>CM / A-17</small></figcaption><table><thead><tr><th>系统时钟</th><th>采集节点</th><th>上报读数</th></tr></thead><tbody><tr><td>23:46:58</td><td>区域门禁</td><td>末人刷卡离场</td></tr><tr><td>23:46:59</td><td>工位桌灯</td><td>回路断开</td></tr><tr><td>23:47:00</td><td>座面压力</td><td id="lastReading">压力触发</td></tr></tbody></table><div class="receipt-foot"><span id="receiptRole">复核工程师</span><b id="signatory">宋巡</b></div></figure>
+  </div></section>
+  <section id="afterFilm" class="film" aria-label="工位 A-17 物业留档截帧"><div class="film-screen">
+    <div class="stills" aria-hidden="true"><img data-frame="0" class="current" data-film-src="assets/desk-day.webp" alt=""><img data-frame="1" data-film-src="assets/desk-late.webp" alt=""><img data-frame="2" data-film-src="assets/door-night.webp" alt=""><img data-frame="3" data-film-src="assets/desk-reflection.webp" alt=""></div>
+    <div class="film-hud"><span><i></i> <span id="feedLabel">物业工程留档 / A-17</span></span><button id="filmSound" aria-pressed="false">现场收音 · 关</button></div>
+    <div class="film-copy"><p class="timecode" id="filmTime">17:59:58</p><h2 id="filmLine">日间验收拍摄收尾。</h2><p id="filmAside">品牌部完成标准工位素材采集，测试固定机位暂留桌沿等待物业回收。</p></div>
+    <div class="film-foot"><span id="cameraLabel">桌面固定测试机位</span><div role="group" aria-label="按时间码切换画面"><button id="prevFrame" aria-label="上一帧">‹</button><output id="frameIndex">01 / 04</output><button id="nextFrame" aria-label="下一帧">›</button></div></div>
+  </div></section>
+  <section class="closing"><div class="wrap"><p class="eyeline">影像归档 END OF RECORD</p><h2 id="closingTitle">工位 A-17 夜间设备状态记录</h2><p id="closingText">物业导出当晚设备日志，资产台账中新增一张待签收的工位交接联。</p><div><a class="pale-button" id="closingLink" href="index.html#careers">查看对应岗位信息</a><a class="under-link" href="#cover">返回顶部</a></div></div></section>
+</main>
+<footer class="corp-footer"><div class="wrap"><a href="index.html">澄明科技</a><small>© 2026 Chengming Technology</small><span class="clockline">园区时钟 <time id="publicClock"></time></span><a href="campus.html">园区中心</a><a href="staff.html">员工服务</a></div></footer>
+<dialog id="storyDialog" aria-labelledby="storyTitle"><button class="dialog-close" aria-label="关闭公告弹窗">×</button><p class="eyeline" id="storyType"></p><h2 id="storyTitle"></h2><p id="storyP1"></p><p id="storyP2"></p><a id="storyLink" href="campus.html">查看对应空间</a></dialog>
+<script src="shared.js"></script>
+<script src="incidents/state.js"></script>
+<script src="incidents/fx/player.js"></script>
+<script src="incidents/runtime.js"></script>
+<script src="incidents/scene.js"></script>
+<script src="incidents/company.js"></script>
+<script src="incidents/work.js"></script>
+<script src="incidents/personnel.js"></script>
+<script src="incidents/portal.js"></script>
+<script src="brand.js"></script>
+
+<script src="portal-instruments.js"></script><script src="reader-drawer.js"></script><script defer src="pointer-field.js"></script></body></html>

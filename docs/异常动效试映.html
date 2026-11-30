@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>异常动效试映 · 澄明科技</title>
+  <link rel="stylesheet" href="./试映/review.css">
+  <script defer src="../site/incidents/fx/player.js"></script>
+  <script defer src="../site/incidents/fx/original.js"></script>
+  <script defer src="../site/incidents/fx/paper-terminal.js"></script>
+  <script defer src="../site/incidents/fx/mirror-meter.js"></script>
+  <script defer src="../site/incidents/fx/environment.js"></script>
+  <script defer src="../site/incidents/fx/special-01.js"></script>
+  <script defer src="../site/incidents/fx/special-07.js"></script>
+  <script defer src="./试映/review.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-text"><strong>澄明科技</strong><small>CHENGMING TECHNOLOGY</small></span>
+      </div>
+      <span class="masthead-label">制作资料 / 作者审阅</span>
+    </div>
+  </header>
+  <main class="workspace">
+    <div class="intro">
+      <div>
+        <h1>异常动效试映</h1>
+        <p>20 段通用动效，12 段专属演出</p>
+      </div>
+      <label class="motion"><input id="motion" type="checkbox" disabled> 减少动态</label>
+    </div>
+    <div class="review">
+      <nav class="side" aria-label="选择样片">
+        <div class="pool-wrap">
+          <h2>样片库</h2>
+          <div id="pool-tabs" class="pool-tabs" role="group" aria-label="按分组筛选"></div>
+        </div>
+        <div class="choice-wrap">
+          <div class="choice-heading">
+            <h3 id="collection-label">纸质单据与热敏小票</h3>
+            <span id="collection-count" class="collection-count"></span>
+          </div>
+          <div id="choices" class="choices" role="group" aria-labelledby="collection-label"></div>
+        </div>
+        <div class="mobile-picker">
+          <label for="clip-picker">组内样片</label>
+          <select id="clip-picker" disabled><option>A1 · 热敏字迹熔化</option></select>
+        </div>
+      </nav>
+      <section class="screen" aria-labelledby="scene-title">
+        <header class="scene-head">
+          <div class="scene-heading">
+            <p id="scene-code" class="scene-code">文印室 / CM–P04</p>
+            <h2 id="scene-title">热敏字迹熔化</h2>
+          </div>
+          <div class="scene-tags">
+            <span id="clip-id" class="clip-id">A1</span>
+            <span id="scene-duration" class="scene-duration">1.6 秒</span>
+          </div>
+        </header>
+        <div id="stage" class="stage">
+          <svg id="scene" viewBox="0 0 760 382" role="img" aria-labelledby="scene-description">
+            <title id="scene-description">文印终端吐出一张未刷卡的热敏小票</title>
+            <g id="offline-poster">
+              <rect width="760" height="382" fill="#e4ebf6"/>
+              <rect x="206" y="45" width="348" height="95" rx="10" fill="#aab8cd" stroke="#607187"/>
+              <rect x="224" y="103" width="312" height="19" rx="4" fill="#28313b"/>
+              <rect x="229" y="58" width="106" height="27" rx="3" fill="#232d3b"/>
+              <text x="282" y="76" fill="#d3e4f0" font-size="13" text-anchor="middle">队列 286</text>
+              <path d="M248 111h264v211l-12-4-12 4-12-4-12 4-12-4-12 4-12-4-12 4-12-4-12 4-12-4-12 4-12-4-12 4-12-4-12 4-12-4-12 4-12-4-12 4-12-4-12 4z" fill="#f7f3e7" stroke="#b9b5a7"/>
+              <path d="M263 154h234m-234 31h234m-234 77h234" stroke="#8e8d86" stroke-dasharray="3 3"/>
+              <text x="266" y="142" fill="#43516d" font-size="13">文印留存联</text>
+              <text x="380" y="228" fill="#252a37" font-size="27" font-weight="700" text-anchor="middle">无人刷卡</text>
+              <text x="266" y="287" fill="#43516d" font-size="13">CM–P04</text>
+            </g>
+            <g id="scene-art"></g>
+          </svg>
+        </div>
+        <div class="screen-content">
+          <p class="caption" role="status" aria-live="polite" aria-atomic="true">
+            <b id="caption-stage">征兆</b><span id="caption-detail">无人刷卡，文印机却自行吐纸。队列计数仍是 286。</span>
+          </p>
+          <div class="controls">
+            <div class="actions">
+              <button id="submit" class="submit" type="button" disabled><span class="play-mark" aria-hidden="true"></span><span id="submit-label">播放</span></button>
+              <button id="return" class="return" type="button" disabled>返回上一步</button>
+              <button id="start-decision" class="return" type="button" hidden>进入原情境</button>
+              <button id="decision-submit" class="submit" type="button" hidden>提交官方豁免</button>
+            </div>
+            <div class="frames" role="group" aria-label="逐帧查看">
+              <button type="button" data-frame="0" aria-pressed="true" disabled>征兆</button>
+              <button type="button" data-frame="1" aria-pressed="false" disabled>触发</button>
+              <button type="button" data-frame="2" aria-pressed="false" disabled>结局</button>
+            </div>
+          </div>
+          <div id="parameters" class="parameters" hidden>
+            <label id="variant-wrap" hidden><span>预览分支</span><select id="variant"></select></label>
+            <label id="sample-text-wrap" hidden><span id="sample-text-label"></span><input id="sample-text" type="text" autocomplete="off" spellcheck="false"></label>
+            <label id="audio-wrap" class="audio-option" hidden><input id="audio" type="checkbox"> 播放本地声效</label>
+          </div>
+          <p id="load-error" class="error" role="alert">播放控件尚未载入。请保留试映页、试映文件夹和站点的目录结构，并开启 JavaScript。</p>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

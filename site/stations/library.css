@@ -1,0 +1,29 @@
+.lib-instrument{--lib-ink:#373c30;--lib-rule:#c3bba3;--lib-paper:#f4efdf;--lib-fg:#4f5842;color:var(--lib-ink);background:var(--lib-paper);border:1px solid var(--lib-rule);box-shadow:0 12px 36px #302c1710;overflow:hidden}
+.lib-strip,.lib-caption{display:flex;align-items:center;justify-content:space-between;gap:12px;font:600 10px/1.45 'Courier New',monospace;letter-spacing:.12em}
+.lib-strip{color:#dedac7;background:#3e483b;padding:11px clamp(12px,2vw,26px)}
+.lib-body{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(240px,.85fr);align-items:stretch}
+.lib-plate{min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--lib-rule)}
+.lib-visual{position:relative;background:#b7a88d;flex:1;display:flex;align-items:center;isolation:isolate}
+.lib-visual svg{width:100%;height:100%;position:absolute;inset:0;display:block}
+.lib-visual{aspect-ratio:650/330}
+.lib-frame{position:relative;width:100%;aspect-ratio:650/330}
+.lib-caption{padding:9px 16px;color:var(--lib-fg);border-top:1px solid var(--lib-rule)}
+.lib-instrument button{cursor:pointer;font:inherit;color:inherit;border:0;border-radius:0;background:transparent}
+.lib-instrument button:focus-visible,.lib-instrument input:focus-visible{outline:2px solid #be7f3b;outline-offset:-2px}
+.lib-visual .lib-turn{position:absolute;right:11%;bottom:15%;border:1px solid #e5dbc2;background:#d9d1b9;color:#474738;padding:5px 10px;font:600 12px/1.2 monospace;box-shadow:1px 2px 5px #26241955}
+.lib-visual .lib-rowspot{left:7.08%;top:12.12%;width:10.6%;height:11.82%}
+.lib-visual .lib-object{position:absolute;padding:0;min-height:24px;min-width:24px}.lib-bookspot{left:40.5%;width:7.7%;bottom:6%;height:36%}.lib-tagspot{top:16%;left:83%;width:13%;height:15%}
+.lib-visual .lib-object:is(:where(html:not([data-pointer-lag])) :hover,.cm-lag-hover),.lib-visual .lib-object:focus-visible{background:#fff4c629;box-shadow:inset 0 0 0 1px #e7d69975}
+.lib-console{padding:clamp(16px,2.5vw,36px);background:repeating-linear-gradient(0deg,transparent,transparent 4px,#76704906 5px),var(--lib-paper)}
+.lib-small,.lib-results small{font:600 10px/1.4 'Courier New',monospace;letter-spacing:.13em;color:var(--lib-fg)}
+.lib-catalog h2{font:600 clamp(23px,2.3vw,38px)/1.2 'STSong','Songti SC',serif;margin:8px 0 15px;color:inherit}
+.lib-catalog form label{font-size:12px;color:var(--lib-fg)}.lib-catalog form>div{display:flex;border-bottom:1px solid var(--lib-fg);margin-top:4px}
+.lib-catalog input{font:inherit;min-width:0;width:100%;padding:7px 0;background:transparent;color:inherit;border:0;border-radius:0}
+.lib-catalog form button{padding:5px 9px;font-size:12px;white-space:nowrap}.lib-results{margin-top:12px}
+.lib-results button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:7px 2px;text-align:left;border-top:1px solid var(--lib-rule);font-size:13px}.lib-results button span{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.lib-results button b{font:500 11px/1.4 monospace;white-space:nowrap}.lib-results button[aria-pressed="true"] b{border-bottom:2px solid var(--lib-fg)}.lib-instrument button:is(:where(html:not([data-pointer-lag])) :hover,.cm-lag-hover){color:#8c6336}
+.lib-catalog>p,.lib-results p{font-size:13px;line-height:1.7}.lib-catalog>button{padding:7px 0;border-bottom:1px solid currentColor;font-size:13px}.lib-blank,.lib-off{border:1px solid var(--lib-rule);height:110px;background:#f7f6ef}.lib-off{display:grid;place-items:center;background:#434a3e;color:#d4d1b5}
+.lib-night{--lib-ink:#dcd6bd;--lib-rule:#555a49;--lib-paper:#30372c;--lib-fg:#c0bc9f}.lib-night .lib-visual svg{filter:brightness(.74) saturate(.69)}.lib-night .lib-strip{background:#252d25}
+@media(max-width:780px){.lib-body{grid-template-columns:1fr}.lib-plate{border-right:0;border-bottom:1px solid var(--lib-rule)}.lib-visual{flex:none}.lib-console{padding:18px}.lib-results button{padding:10px 2px}.lib-strip{font-size:9px}}
+@media(prefers-reduced-motion:no-preference){.lib-visual svg{animation:lib-readin .4s ease-out}@keyframes lib-readin{from{opacity:.72}to{opacity:1}}}
+.lib-caption > div{flex:none}
+.lib-results button b{border-bottom:2px solid transparent}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f8fa"><meta name="description" content="澄明科技员工自助服务、人才公寓入住指引与行政合规中心。">
+<title>员工服务 | 澄明科技</title><link rel="icon" href="assets/cm-mark.svg">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="brand.css"><link rel="stylesheet" href="center-services.css">
+<link rel="stylesheet" href="portal-instruments.css"><link rel="stylesheet" href="pointer-field.css"><link rel="stylesheet" href="incidents/runtime.css">
+<link rel="stylesheet" href="incidents/scene.css">
+<link rel="stylesheet" href="incidents/state.css">
+<link rel="stylesheet" href="incidents/work.css">
+<link rel="stylesheet" href="incidents/personnel.css">
+</head>
+<body class="center-publication staff-edition" data-center="staff">
+<header id="nav" class="topbar"><div class="nav-inner"><a class="brand" href="index.html" aria-label="返回澄明科技首页"><span class="logo-orb" aria-hidden="true"></span><span class="wordmark"><strong>澄明科技</strong> <small>CHENGMING TECHNOLOGY</small></span></a><nav class="primary-nav" aria-label="主站导航栏"><a href="index.html">品牌首页</a><a href="showroom.html#products">产品体验馆</a><a href="campus.html">园区中心</a><a href="showroom.html#journal">澄明动态</a></nav><div class="nav-actions"><a class="portal" href="staff.html" aria-current="page">员工服务 <span aria-hidden="true">↗</span></a><details class="mobile-nav"><summary aria-label="展开移动导航">☰</summary><nav aria-label="主站导航栏"><a href="index.html">品牌首页</a><a href="showroom.html#products">产品体验馆</a><a href="campus.html">园区中心</a><a href="showroom.html#journal">澄明动态</a></nav></details></div></div></header>
+<main>
+<div class="staff-title center-width">
+  <div><p class="center-eyebrow">员工服务 MY CHENGMING</p><h1 id="staffTitle">员工服务中心</h1><p class="center-deck" id="staffLead">涵盖人才公寓入住、园区配套查询、日常报修及个人合规工单办理。</p></div>
+  <div class="clock-plate"><span>园区时钟</span><time id="serviceTime"></time><span id="serviceDate"></span></div>
+</div>
+<section class="account-strip center-width" id="accountSummary" aria-label="个人账户摘要" hidden><dl>
+  <div><dt>工号</dt><dd>000000</dd></div><div><dt>合规留档</dt><dd><span id="caseStrikes">0</span> <small>条</small></dd></div>
+  <div><dt>可用积分</dt><dd id="casePoints">0</dd></div><div><dt>豁免权</dt><dd><span id="caseWaiver">0</span> <small>次</small></dd></div>
+  <div><dt>可用年假</dt><dd><span id="caseLeave">0</span> <small>天</small></dd></div><div><dt>体表状态</dt><dd id="casePollution">正常</dd></div>
+</dl></section>
+<div class="staff-panels center-width">
+  <section class="housing-panel"><div class="housing-still"><img id="housingImage" alt="澄明人才公寓日间标准双人间实景" src="assets/dorm.webp"><i aria-hidden="true"></i></div>
+    <div class="housing-card"><p class="center-eyebrow" id="housingLabel">人才公寓配套</p><h2 id="housingTitle">员工公寓住宿指引</h2><p id="housingDescription">实习生及初级正式员工享免费双人间住宿，电梯直达办公楼层。办理入住前可先了解房间配置与同层洗衣房。</p><nav aria-label="公寓服务"><a href="rooms/dorm.html">查看员工宿舍 ↗</a><a id="housingCenter" href="campus.html#residence" hidden>宿舍中心 ↗</a></nav></div>
+  </section>
+  <section class="floor-services"><p class="center-eyebrow">常用园区服务</p><h2>楼内行政与生活配套分布</h2>
+    <div class="floor-links"><a href="rooms/canteen.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v6m3-6v6M1 3v6q3 5 6 0M4 12v9m13-18v18m0-18c-5 1-6 7-4 11h4"/></svg><span>园区食堂</span><strong>B1-4F</strong><small id="currentMeal"></small></a>
+<a href="rooms/mail.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l10-5 10 5v12l-10 4-10-4zM2 7l10 5 10-5m-10 5v11"/></svg><span>快递收发室</span><strong>B1 北侧 ↗</strong></a>
+<a href="rooms/gym.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 9v6m3-9v12m16-12v12m3-9v6M4 12h16"/></svg><span>运动中心与手环领用</span><strong>6F 整层 ↗</strong></a>
+<a href="rooms/clinic.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v5h5v8h-5v5H8v-5H3V8h5z"/></svg><span>园区医务室</span><strong>4F 西侧 ↗</strong></a>
+      <a id="handbookService" href="handbook.html" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h7q2 0 3 2 1-2 3-2h7v15h-7q-2 0-3 2-1-2-3-2H2zM12 6v15"/></svg><b>员工守则</b><small>侧边栏随时查阅</small></a>
+    </div>
+  </section>
+</div>
+<div id="desk" class="center-width"><section id="reception" class="visitor-desk"><div><p class="center-eyebrow">预约接待 / VISITORS</p><h2>外部访客接待流程</h2><p id="visitorDeskCopy">首次来访嘉宾请于一楼旋转门内侧前台核验身份并佩戴访客证，由接待同事引导沿公司参观路线行进。</p></div><a class="center-cta" id="visitorDeskLink" href="rooms/lobby.html">查看总部大厅指引</a></section>
+<section id="staffRecords" class="service-docket" hidden><div class="docket-side"><p class="center-eyebrow">行政共享中心 / 待核销内部流转单</p><h2 tabindex="-1">待核对工单与交接记录</h2><div class="punchmarks" aria-hidden="true"></div></div><div class="ticket-queue">
+  <details class="ticket" id="caseActivity"><summary>本人账户流水与状态记录<i aria-hidden="true"></i></summary>
+    <p id="caseProtection"></p>
+    <p id="caseContacts"></p>
+    <p id="caseEmpty">暂无留档、年假或积分流水。</p>
+    <ol id="caseActivityRows"></ol>
+    <a href="#personnel-exemptions">办理积分兑换与核销 ↗</a>
+    <a href="#ehr-leave-desk" id="caseLeaveLink">办理休假审批 ↗</a>
+  </details>
+  <details class="ticket" data-mark="cupReceipt"><summary>资产差异单 R-03 · 宋巡名下杯具交接回执<i aria-hidden="true"></i></summary><p>宋巡在下午三点归还的茶具与盘点账面不符，纸质附件仅余半张领用联，剩余编码登记在办公层茶水间的当班台账中。</p><a href="rooms/pantry.html">前往茶水间核对清点单 ↗</a></details>
+<details class="ticket" data-mark="leave"><summary>考勤审计单 A-04 · 休假审批与年假扣减副本<i aria-hidden="true"></i></summary><p>档号 A-04。原巡档员已按总则第五条提前三天申请两天年假并获批，返楼后系统却核销了三天余额，缺页影像标注转存文印室归档区。</p><a href="rooms/print.html">前往文印室查阅副本 ↗</a></details>
+<details class="ticket" id="securityTicket"><summary>物业安防单 87-C · 23:47 异常触发复核<i aria-hidden="true"></i></summary><p>23:45 照明停供。23:46 清场，滞留计数归零。23:47 红外照明重启，计数为 1，门磁没有开启，刷卡记录为空。</p><dl class="cm-security-sign"><div><dt>现场签收</dt><dd>物业安防值守</dd></div><div><dt>复核签收</dt><dd data-imprint="物业安防值守">物业安防值守</dd></div></dl><p>巡检附记：连续驻楼第 1096 天 · 检测到同终端访问记录。</p><a href="index.html#night">调阅当晚监控截帧 ↗</a></details>
+  <div id="roomCrossref" class="case-crossref" hidden></div>
+  <details class="ticket" id="notebook" hidden><summary>本地设备贴纸留样<i aria-hidden="true"></i></summary><p>可清除当前浏览器保留的设备贴纸抄录。</p><button type="button" id="clearNotebook">清除本地贴纸留样</button></details>
+</div></section></div>
+</main>
+<footer class="center-foot"><a href="index.html"><span class="logo-orb" aria-hidden="true"></span>澄明科技</a><small>© 2026 Chengming Technology</small><div><a href="campus.html">园区中心</a><a href="staff.html">员工服务</a></div></footer>
+<script src="identity.js"></script><script src="rule-text.js"></script><script src="local-clock.js"></script><script src="shared.js"></script>
+<script src="incidents/state.js"></script>
+<script src="incidents/fx/player.js"></script>
+<script src="incidents/runtime.js"></script>
+<script src="incidents/scene.js"></script>
+<script src="incidents/company.js"></script>
+<script src="incidents/work.js"></script>
+<script src="incidents/personnel.js"></script>
+<script src="incidents/portal.js"></script>
+
+<script src="records.js"></script>
+<script src="incidents/hidden.js"></script><script src="room.js"></script><script src="rule-shelf.js"></script><script src="service-shift.js"></script>
+<script src="portal-instruments.js"></script><script src="reader-drawer.js"></script><script defer src="pointer-field.js"></script></body>
+</html>

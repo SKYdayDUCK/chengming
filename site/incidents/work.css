@@ -1,0 +1,125 @@
+.work-operation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+  margin: .8rem 0;
+}
+
+.work-operation > p,
+.work-operation > output,
+.work-operation > progress,
+.work-operation > a {
+  flex-basis: 100%;
+}
+
+.work-operation > [hidden],
+.work-controls > [hidden] {
+  display: none;
+}
+
+.work-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+  margin: .7rem 0;
+}
+
+.work-device-status {
+  font-size: .875rem;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+}
+
+.work-operation progress {
+  flex: 1 0 100%;
+  width: 100%;
+  accent-color: #51685d;
+}
+
+.work-dialog {
+  width: min(540px, 92vw);
+}
+
+.work-dialog .work-hot-key {
+  border-color: #aa3b39;
+  color: #862424;
+}
+
+.work-inspection .work-ticket {
+  color: var(--desk-ink, #273944);
+  border-color: #637c8f;
+}
+
+.work-inspection .work-ticket > summary {
+  color: inherit;
+}
+
+.work-inspection .work-equipment-control {
+  margin-top: .75rem;
+}
+
+.work-terminal-link {
+  display: inline-block;
+  margin: .75rem 0 .25rem .85rem;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.work-paper-edges {
+  margin: .75rem 0;
+  padding: .8rem 1rem;
+  background: #ded5bc;
+  border-left: 3px solid #665943;
+}
+
+.work-paper-edges p {
+  background: #eee7d2;
+  margin: .4rem 0;
+  padding: .4rem .55rem;
+  box-shadow: 2px 2px #a3987c;
+  transform: rotate(-.4deg);
+}
+
+.work-contact-sheet:not(:empty) {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: .5rem;
+}
+
+.work-contact-frame {
+  position: relative;
+  margin: 0;
+  padding: .3rem;
+  background: #e4e0cd;
+}
+
+.work-contact-frame img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.work-contact-frame i {
+  position: absolute;
+  left: 49%;
+  top: 33%;
+  width: 6%;
+  height: 8%;
+  border: 1px solid #ada28a;
+  background: #d6d4bb;
+  transform: rotate(-4deg);
+}
+
+.work-contact-frame.is-blank i { display: none; }
+.work-contact-frame.is-hot i { background: #e2c9aa; }
+
+.work-contact-frame figcaption {
+  margin-top: .3rem;
+  font-size: .75rem;
+  line-height: 1.4;
+}

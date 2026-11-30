@@ -1,0 +1,79 @@
+.cm-scene-object {
+  display: inline-flex;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  margin-block: .45rem;
+  vertical-align: middle;
+  --scene-face: var(--station-panel, var(--card-face, var(--card, #fff)));
+  --scene-line: var(--station-rule, var(--rail, var(--line, #c6d0d9)));
+  --scene-ink: var(--station-ink, var(--type, var(--fg, #233546)));
+  --scene-accent: var(--station-accent, var(--action, #2c5d76));
+}
+
+.cm-scene-object > .cm-scene-trigger,
+.cm-scene-list > .cm-scene-task {
+  position: relative;
+  display: block;
+  flex: none;
+  min-block-size: 44px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: .52em .85em;
+  color: var(--scene-ink);
+  background: var(--scene-face);
+  border: 1px solid var(--scene-line);
+  border-radius: 3px;
+  box-shadow: none;
+  font: inherit;
+  font-size: .9rem;
+  line-height: 1.4;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.cm-scene-object > .cm-scene-trigger {
+  border-inline-start: 2px solid var(--scene-accent);
+}
+
+.cm-scene-object > .cm-scene-trigger:is([aria-expanded="true"], :focus-visible, .cm-lag-hover),
+.cm-scene-list > .cm-scene-task:is(:focus-visible, .cm-lag-hover) {
+  border-color: var(--scene-accent);
+}
+
+.cm-scene-object > .cm-scene-trigger:focus-visible,
+.cm-scene-list > .cm-scene-task:focus-visible {
+  outline: 2px solid var(--scene-accent);
+  outline-offset: 2px;
+}
+
+@media (any-hover: hover) {
+  html:not([data-pointer-lag]) .cm-scene-object > .cm-scene-trigger:hover,
+  html:not([data-pointer-lag]) .cm-scene-list > .cm-scene-task:hover {
+    border-color: var(--scene-accent);
+  }
+}
+
+.cm-scene-list[popover] {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  inline-size: max-content;
+  min-inline-size: min(14rem, calc(100vw - 16px));
+  max-inline-size: min(27rem, calc(100vw - 16px));
+  margin: 0;
+  padding: .4rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--scene-line);
+  border-radius: 4px;
+  color: var(--scene-ink);
+  background: var(--scene-face);
+  box-shadow: 0 10px 25px #10182733;
+}
+
+.cm-scene-list:popover-open {
+  display: grid;
+  gap: .3rem;
+}

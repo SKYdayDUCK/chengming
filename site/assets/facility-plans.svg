@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 390" width="600" height="390">
+<title>澄明中心设施平面示意</title>
+<style>
+.sheet { display:none }
+.sheet:target { display:inline }
+.wall,.partition,.frame,.detail,.guide,.entry,.aisle { fill:none;stroke-linejoin:round;stroke-linecap:square }
+.wall { stroke:#304b62;stroke-width:5.5 }
+.partition { stroke:#567182;stroke-width:2.2 }
+.frame { stroke:#7c99ab;stroke-width:1.1 }
+.detail { stroke:#5a7689;stroke-width:1.5 }
+.guide { stroke:#9db2bd;stroke-width:.9;stroke-dasharray:4 4 }
+.equipment { fill:#e0eaf0;stroke:#5a778a;stroke-width:1.6 }
+.cabinet { fill:#d4e3ea;stroke:#4d7085;stroke-width:1.8 }
+.zone { fill:#e8f1f0;stroke:#73928c;stroke-width:1.5 }
+.label { font:500 16px "Microsoft YaHei",sans-serif;fill:#334e61;paint-order:stroke;stroke:#f3f7f8;stroke-width:4;stroke-linejoin:round }
+.index { font:600 10px Consolas,monospace;fill:#57768b;letter-spacing:1px }
+.head { font:600 13px "Microsoft YaHei",sans-serif;fill:#496579;letter-spacing:.8px }
+.entry { stroke:#287b73;stroke-width:3.8;stroke-dasharray:7 5;marker-end:url(#tip) }
+</style>
+<defs>
+  <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#d7e3e8" stroke-width=".7"/></pattern>
+  <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#97afbc"/></pattern>
+  <pattern id="tiles" width="17" height="17" patternUnits="userSpaceOnUse"><rect width="17" height="17" fill="#ecf3f4"/><path d="M0 17V0H17" fill="none" stroke="#bed5da" stroke-width=".7"/></pattern>
+  <pattern id="treads" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M0 0V13" stroke="#6e8998" stroke-width="1.4"/></pattern>
+  <marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L9 5L0 10Z" fill="#287b73"/></marker>
+  <g id="chair"><rect x="-9" y="-8" width="18" height="16" rx="3" class="equipment"/><path d="M-10 5H10" class="detail"/></g>
+  <g id="table"><rect x="0" y="0" width="68" height="43" rx="3" class="equipment"/><path d="M3 8H65" class="frame"/></g>
+  <g id="shelf"><rect width="74" height="34" class="cabinet"/><path d="M2 17H72M18 1V32M38 1V32M55 1V32" class="detail"/></g>
+  <g id="rack"><rect width="32" height="56" rx="2" class="cabinet"/><path d="M4 7H28M4 13H28M4 19H28M4 25H28M4 31H28M4 37H28M4 43H28M4 49H28" class="frame"/></g>
+  <g id="drum"><rect width="54" height="50" rx="2" class="equipment"/><circle cx="27" cy="28" r="14" fill="#cedee6" stroke="#5a7689" stroke-width="2"/><path d="M2 8H52M8 4h6" class="detail"/></g>
+  <g id="cot"><rect width="53" height="99" rx="5" class="equipment"/><rect x="5" y="5" width="43" height="22" rx="4" fill="#f4f7f8" stroke="#7594a3"/><path d="M2 35H51M11 90H42" class="detail"/></g>
+  <g id="basin"><rect width="46" height="34" rx="2" class="equipment"/><ellipse cx="23" cy="18" rx="15" ry="10" fill="#f1f6f7" stroke="#7292a3"/><path d="M23 2v8" class="detail"/></g>
+  <g id="bench"><rect width="75" height="40" rx="7" class="equipment"/><path d="M5 30H70M9 8v15M66 8v15" class="detail"/></g>
+  <g id="scan"><rect width="52" height="44" rx="3" class="equipment"/><path d="M8 7H44V29H8ZM11 35H41" class="detail"/></g>
+  <g id="swing"><path d="M0 0v-39M39 0A39 39 0 0 0 0 -39" class="detail"/></g>
+  <g id="wc"><rect x="1" y="0" width="25" height="8" class="equipment"/><path d="M4 9h19v12a9.5 10 0 0 1-19 0Z" class="equipment"/></g>
+  <g id="runner"><rect width="38" height="69" rx="5" class="equipment"/><rect x="6" y="14" width="26" height="47" rx="3" fill="url(#dots)" stroke="#84a0af"/><path d="M2 12H36M4 17v12M34 17v12" class="detail"/></g>
+  <g id="desk"><rect width="104" height="41" rx="2" class="cabinet"/><path d="M9 8h35v15H9Z M80 3v35" class="frame"/><use href="#chair" x="35" y="52"/></g>
+  <g id="pallet"><rect width="58" height="48" class="equipment"/><path d="M29 1v47M2 24h54M8 6h12" class="detail"/></g>
+  <g id="capsule"><rect width="65" height="100" rx="20" class="equipment"/><rect x="8" y="9" width="49" height="77" rx="16" fill="#f2f6f7" stroke="#85a0ac"/><path d="M11 33H54M15 79h35" class="frame"/></g>
+  <g id="line-booth">
+    <path d="M190 294H172V89H426V294H229" class="wall"/><use href="#swing" x="190" y="294"/><path d="M184 91H415M426 103v169" class="frame"/><rect x="290" y="105" width="119" height="57" rx="0" class="equipment"/><use href="#chair" x="328" y="182"/><rect x="188" y="111" width="52" height="18" rx="0" class="zone"/><text x="352" y="139" text-anchor="middle" class="label">书写台</text><text x="223" y="162" text-anchor="middle" class="label">送风口</text>
+  </g>
+  <g id="line-clinic">
+    <path d="M188 299H72V84H524V299H227" class="wall"/><use href="#swing" x="188" y="299"/><path d="M310 86v133m0 48v30" class="partition"/><use href="#desk" x="101" y="111"/><use href="#cot" x="347" y="117"/><use href="#cot" x="424" y="117"/><use href="#chair" x="109" y="238"/><use href="#chair" x="138" y="238"/><use href="#chair" x="167" y="238"/><text x="166" y="185" text-anchor="middle" class="label">接待台</text><text x="403" y="249" text-anchor="middle" class="label">诊疗区</text>
+  </g>
+  <g id="line-gym">
+    <path d="M249 302H63V81H539V302H288" class="wall"/><use href="#swing" x="249" y="302"/><path d="M301 83v144m0 53v21" class="partition"/><use href="#runner" x="88" y="110"/><use href="#runner" x="139" y="110"/><use href="#runner" x="190" y="110"/><use href="#runner" x="241" y="110"/><rect x="324" y="110" width="189" height="118" rx="6" class="zone"/><path d="M327 135H509M327 163H509M327 191H509" class="frame"/><text x="186" y="223" text-anchor="middle" class="label">器械区</text><text x="418" y="254" text-anchor="middle" class="label">泳池</text>
+  </g>
+  <g id="line-laundry">
+    <path d="M231 299H77V87H521V299H270" class="wall"/><use href="#swing" x="231" y="299"/><use href="#drum" x="104" y="106"/><use href="#drum" x="169" y="106"/><use href="#drum" x="234" y="106"/><path d="M307 89v106" class="partition"/><use href="#drum" x="330" y="106"/><use href="#drum" x="391" y="106"/><use href="#drum" x="452" y="106"/><rect x="346" y="213" width="141" height="39" rx="0" class="equipment"/><text x="191" y="186" text-anchor="middle" class="label">洗衣机</text><text x="418" y="186" text-anchor="middle" class="label">烘干机</text><text x="415" y="239" text-anchor="middle" class="label">整理台</text>
+  </g>
+  <g id="line-library">
+    <path d="M353 303H64V79H538V303H392" class="wall"/><use href="#swing" x="353" y="303"/><use href="#shelf" x="88" y="105"/><use href="#shelf" x="170" y="105"/><use href="#shelf" x="252" y="105"/><use href="#shelf" x="88" y="160"/><use href="#shelf" x="170" y="160"/><use href="#shelf" x="252" y="160"/><path d="M352 81v130" class="partition"/><use href="#table" x="398" y="108"/><use href="#chair" x="410" y="165"/><use href="#chair" x="451" y="165"/><use href="#desk" x="96" y="236"/><text x="204" y="223" text-anchor="middle" class="label">馆藏区</text><text x="434" y="204" text-anchor="middle" class="label">阅览席</text>
+  </g>
+  <g id="line-lift">
+    <path d="M269 299H79V86H519V299H308" class="wall"/><use href="#swing" x="269" y="299"/><rect x="109" y="100" width="77" height="76" rx="0" class="equipment"/><path d="M114 105l65 65m0-65l-65 65" class="frame"/><path d="M121 176h24m7 0h24" class="partition"/><rect x="209" y="100" width="77" height="76" rx="0" class="equipment"/><path d="M214 105l65 65m0-65l-65 65" class="frame"/><path d="M221 176h24m7 0h24" class="partition"/><rect x="309" y="100" width="77" height="76" rx="0" class="equipment"/><path d="M314 105l65 65m0-65l-65 65" class="frame"/><path d="M321 176h24m7 0h24" class="partition"/><rect x="409" y="100" width="77" height="76" rx="0" class="equipment"/><path d="M414 105l65 65m0-65l-65 65" class="frame"/><path d="M421 176h24m7 0h24" class="partition"/><text x="301" y="233" text-anchor="middle" class="label">候梯区</text><path d="M117 253H485" class="guide"/>
+  </g>
+  <g id="line-lounge">
+    <path d="M230 302H69V83H526V302H269" class="wall"/><use href="#swing" x="230" y="302"/><use href="#capsule" x="285" y="102"/><use href="#capsule" x="360" y="102"/><use href="#capsule" x="435" y="102"/><use href="#bench" x="97" y="104"/><use href="#bench" x="97" y="173"/><rect x="183" y="147" width="39" height="39" rx="13" class="zone"/><text x="154" y="255" text-anchor="middle" class="label">沙发区</text><text x="390" y="238" text-anchor="middle" class="label">午休舱</text>
+  </g>
+  <g id="line-mail">
+    <path d="M199 302H65V83H537V302H238" class="wall"/><use href="#swing" x="199" y="302"/><use href="#shelf" x="315" y="109"/><use href="#shelf" x="402" y="109"/><use href="#shelf" x="315" y="164"/><use href="#shelf" x="402" y="164"/><use href="#pallet" x="321" y="231"/><use href="#pallet" x="401" y="231"/><path d="M281 90v105m0 59v43" class="partition"/><use href="#desk" x="98" y="119"/><rect x="106" y="214" width="84" height="36" rx="0" class="zone"/><text x="163" y="191" text-anchor="middle" class="label">收发台</text><text x="396" y="228" text-anchor="middle" class="label">包裹货架</text>
+  </g>
+  <g id="line-massage">
+    <path d="M129 300H81V84H516V300H168" class="wall"/><use href="#swing" x="129" y="300"/><use href="#desk" x="102" y="114"/><path d="M239 86v116m0 53v42M381 85v118" class="partition"/><use href="#cot" x="275" y="112"/><use href="#cot" x="422" y="112"/><text x="157" y="214" text-anchor="middle" class="label">预约台</text><text x="373" y="252" text-anchor="middle" class="label">理疗位</text>
+  </g>
+  <g id="line-meeting">
+    <path d="M161 301H77V81H523V301H200" class="wall"/><use href="#swing" x="161" y="301"/><rect x="152" y="155" width="302" height="107" rx="20" class="equipment"/><use href="#chair" x="191" y="141"/><use href="#chair" x="246" y="141"/><use href="#chair" x="301" y="141"/><use href="#chair" x="356" y="141"/><use href="#chair" x="411" y="141"/><use href="#chair" x="191" y="276"/><use href="#chair" x="246" y="276"/><use href="#chair" x="301" y="276"/><use href="#chair" x="356" y="276"/><use href="#chair" x="411" y="276"/><use href="#chair" x="137" y="208"/><use href="#chair" x="468" y="208"/><rect x="269" y="239" width="62" height="14" rx="0" class="cabinet"/><path d="M179 94H425" class="partition"/><text x="301" y="119" text-anchor="middle" class="label">会议屏</text><text x="300" y="215" text-anchor="middle" class="label">会议桌</text>
+  </g>
+  <g id="line-pantry">
+    <path d="M183 301H75V85H525V301H222" class="wall"/><use href="#swing" x="183" y="301"/><rect x="96" y="101" width="406" height="49" rx="0" class="equipment"/><use href="#basin" x="109" y="110"/><use href="#basin" x="161" y="110"/><use href="#scan" x="405" y="105"/><rect x="278" y="222" width="147" height="51" rx="0" class="zone"/><text x="236" y="182" text-anchor="middle" class="label">清洗台</text><text x="354" y="252" text-anchor="middle" class="label">岛台</text>
+  </g>
+  <g id="line-print">
+    <path d="M146 302H79V82H520V302H185" class="wall"/><use href="#swing" x="146" y="302"/><rect x="99" y="105" width="165" height="60" rx="0" class="cabinet"/><use href="#scan" x="111" y="112"/><use href="#scan" x="178" y="112"/><rect x="331" y="108" width="156" height="149" rx="3" class="equipment"/><use href="#scan" x="382" y="128"/><rect x="380" y="214" width="60" height="23" rx="0" class="cabinet"/><path d="M342 160h30m70 0h35" class="detail"/><text x="181" y="200" text-anchor="middle" class="label">装订台</text><text x="411" y="192" text-anchor="middle" class="label">输出设备</text>
+  </g>
+  <g id="line-salon">
+    <path d="M116 301H75V82H525V301H155" class="wall"/><use href="#swing" x="116" y="301"/><use href="#basin" x="116" y="108"/><use href="#basin" x="185" y="108"/><path d="M292 100h40" class="partition"/><rect x="289" y="136" width="46" height="48" rx="10" class="equipment"/><use href="#chair" x="312" y="191"/><path d="M371 100h40" class="partition"/><rect x="368" y="136" width="46" height="48" rx="10" class="equipment"/><use href="#chair" x="391" y="191"/><path d="M446 100h40" class="partition"/><rect x="443" y="136" width="46" height="48" rx="10" class="equipment"/><use href="#chair" x="466" y="191"/><use href="#bench" x="101" y="208"/><text x="173" y="171" text-anchor="middle" class="label">洗护位</text><text x="390" y="239" text-anchor="middle" class="label">理发位</text>
+  </g>
+  <g id="line-server">
+    <path d="M171 302H62V80H538V302H210" class="wall"/><use href="#swing" x="171" y="302"/><use href="#rack" x="168" y="103"/><use href="#rack" x="221" y="103"/><use href="#rack" x="274" y="103"/><use href="#rack" x="327" y="103"/><use href="#rack" x="380" y="103"/><use href="#rack" x="433" y="103"/><use href="#rack" x="168" y="213"/><use href="#rack" x="221" y="213"/><use href="#rack" x="274" y="213"/><use href="#rack" x="327" y="213"/><use href="#rack" x="380" y="213"/><use href="#rack" x="433" y="213"/><path d="M133 80v148m0 48v22" class="partition"/><path d="M174 185H452" class="guide"/><text x="315" y="189" text-anchor="middle" class="label">冷通道</text><rect x="72" y="103" width="35" height="86" rx="0" class="zone"/><text x="93" y="251" text-anchor="middle" class="label">门禁</text>
+  </g>
+  <g id="line-stairs">
+    <path d="M140 301H108V82H491V301H179" class="wall"/><use href="#swing" x="140" y="301"/><rect x="192" y="106" width="215" height="64" rx="0" class="equipment"/><rect x="192" y="202" width="215" height="64" rx="0" class="equipment"/><path d="M192 106h215v64H192zM192 202h215v64H192z" fill="url(#treads)"/><path d="M184 185H419M407 106h59v160h-59" class="partition"/><path d="M210 232h211v-96H207" class="guide"/><text x="295" y="290" text-anchor="middle" class="label">梯段</text><text x="448" y="190" text-anchor="middle" class="label">平台</text>
+  </g>
+  <g id="line-store">
+    <path d="M143 301H70V84H530V301H182" class="wall"/><use href="#swing" x="143" y="301"/><use href="#shelf" x="108" y="106"/><use href="#shelf" x="196" y="106"/><use href="#shelf" x="284" y="106"/><use href="#shelf" x="372" y="106"/><use href="#shelf" x="207" y="213"/><use href="#shelf" x="292" y="213"/><use href="#shelf" x="377" y="213"/><rect x="91" y="186" width="69" height="37" rx="0" class="zone"/><text x="285" y="185" text-anchor="middle" class="label">周转货架</text><text x="126" y="252" text-anchor="middle" class="label">领用台</text>
+  </g>
+  <g id="line-washroom">
+    <path d="M156 302H79V81H520V302H195" class="wall"/><use href="#swing" x="156" y="302"/><path d="M259 82v81h38" class="partition"/><use href="#wc" x="273" y="102"/><path d="M318 82v81h38" class="partition"/><use href="#wc" x="332" y="102"/><path d="M377 82v81h38" class="partition"/><use href="#wc" x="391" y="102"/><path d="M436 82v81h38" class="partition"/><use href="#wc" x="450" y="102"/><use href="#basin" x="251" y="246"/><use href="#basin" x="308" y="246"/><use href="#basin" x="365" y="246"/><use href="#basin" x="422" y="246"/><rect x="99" y="106" width="102" height="48" rx="0" class="equipment"/><text x="146" y="190" text-anchor="middle" class="label">盥洗区</text><text x="382" y="201" text-anchor="middle" class="label">隔间</text>
+  </g>
+</defs>
+<rect width="600" height="390" fill="#f3f7f8"/>
+<rect x="14" y="60" width="572" height="262" fill="url(#grid)"/>
+<path d="M25 58H575M25 331H575" class="frame"/>
+<path d="M22 65v-7h8m540 0h8v7M22 324v7h8m540 0h8v-7" class="partition"/>
+<text x="30" y="36" class="index">CHENGMING / FACILITY PLAN</text>
+<text x="564" y="358" text-anchor="end" class="head">布置示意 · 非比例</text>
+  <g id="booth" class="sheet"><use href="#line-booth"/><text x="32" y="358" class="head">办公区 / 单人舱</text></g>
+  <g id="booth-entry" class="sheet"><use href="#line-booth"/><path d="M211 318V252H271" class="entry"/><text x="32" y="358" class="head">办公区 / 单人舱</text></g>
+  <g id="clinic" class="sheet"><use href="#line-clinic"/><text x="32" y="358" class="head">4F / 西侧</text></g>
+  <g id="clinic-entry" class="sheet"><use href="#line-clinic"/><path d="M208 323V206H163" class="entry"/><text x="32" y="358" class="head">4F / 西侧</text></g>
+  <g id="gym" class="sheet"><use href="#line-gym"/><text x="32" y="358" class="head">6F / 康体区</text></g>
+  <g id="gym-entry" class="sheet"><use href="#line-gym"/><path d="M269 325V256H198" class="entry"/><text x="32" y="358" class="head">6F / 康体区</text></g>
+  <g id="laundry" class="sheet"><use href="#line-laundry"/><text x="32" y="358" class="head">公寓层 / 洗衣房</text></g>
+  <g id="laundry-entry" class="sheet"><use href="#line-laundry"/><path d="M251 321V219H163" class="entry"/><text x="32" y="358" class="head">公寓层 / 洗衣房</text></g>
+  <g id="library" class="sheet"><use href="#line-library"/><text x="32" y="358" class="head">20F / 阅览区</text></g>
+  <g id="library-entry" class="sheet"><use href="#line-library"/><path d="M373 325V258H236" class="entry"/><text x="32" y="358" class="head">20F / 阅览区</text></g>
+  <g id="lift" class="sheet"><use href="#line-lift"/><text x="32" y="358" class="head">公共层 / 客梯前厅</text></g>
+  <g id="lift-entry" class="sheet"><use href="#line-lift"/><path d="M289 319V214H256V187" class="entry"/><text x="32" y="358" class="head">公共层 / 客梯前厅</text></g>
+  <g id="lounge" class="sheet"><use href="#line-lounge"/><text x="32" y="358" class="head">办公区 / 休息室</text></g>
+  <g id="lounge-entry" class="sheet"><use href="#line-lounge"/><path d="M250 324V223H209" class="entry"/><text x="32" y="358" class="head">办公区 / 休息室</text></g>
+  <g id="mail" class="sheet"><use href="#line-mail"/><text x="32" y="358" class="head">B1 / 北侧</text></g>
+  <g id="mail-entry" class="sheet"><use href="#line-mail"/><path d="M219 325V215H179" class="entry"/><text x="32" y="358" class="head">B1 / 北侧</text></g>
+  <g id="massage" class="sheet"><use href="#line-massage"/><text x="32" y="358" class="head">康体服务 / 理疗室</text></g>
+  <g id="massage-entry" class="sheet"><use href="#line-massage"/><path d="M149 323V246H206" class="entry"/><text x="32" y="358" class="head">康体服务 / 理疗室</text></g>
+  <g id="meeting" class="sheet"><use href="#line-meeting"/><text x="32" y="358" class="head">办公层 / 会议空间</text></g>
+  <g id="meeting-entry" class="sheet"><use href="#line-meeting"/><path d="M181 322V286H125V247" class="entry"/><text x="32" y="358" class="head">办公层 / 会议空间</text></g>
+  <g id="pantry" class="sheet"><use href="#line-pantry"/><text x="32" y="358" class="head">办公层 / 茶水间</text></g>
+  <g id="pantry-entry" class="sheet"><use href="#line-pantry"/><path d="M203 323V223H252" class="entry"/><text x="32" y="358" class="head">办公层 / 茶水间</text></g>
+  <g id="print" class="sheet"><use href="#line-print"/><text x="32" y="358" class="head">办公层 / 文印服务</text></g>
+  <g id="print-entry" class="sheet"><use href="#line-print"/><path d="M166 323V248H303" class="entry"/><text x="32" y="358" class="head">办公层 / 文印服务</text></g>
+  <g id="salon" class="sheet"><use href="#line-salon"/><text x="32" y="358" class="head">生活服务 / 理发室</text></g>
+  <g id="salon-entry" class="sheet"><use href="#line-salon"/><path d="M136 324V274H248" class="entry"/><text x="32" y="358" class="head">生活服务 / 理发室</text></g>
+  <g id="server" class="sheet"><use href="#line-server"/><text x="32" y="358" class="head">B2—B3 / 核心机房</text></g>
+  <g id="server-entry" class="sheet"><use href="#line-server"/><path d="M191 326V286H151" class="entry"/><text x="32" y="358" class="head">B2—B3 / 核心机房</text></g>
+  <g id="stairs" class="sheet"><use href="#line-stairs"/><text x="32" y="358" class="head">公共层 / 疏散交通</text></g>
+  <g id="stairs-entry" class="sheet"><use href="#line-stairs"/><path d="M160 324V237H234" class="entry"/><text x="32" y="358" class="head">公共层 / 疏散交通</text></g>
+  <g id="store" class="sheet"><use href="#line-store"/><text x="32" y="358" class="head">标准层 / 物资储存</text></g>
+  <g id="store-entry" class="sheet"><use href="#line-store"/><path d="M163 324V259H195" class="entry"/><text x="32" y="358" class="head">标准层 / 物资储存</text></g>
+  <g id="washroom" class="sheet"><use href="#line-washroom"/><text x="32" y="358" class="head">公共层 / 卫生设施</text></g>
+  <g id="washroom-entry" class="sheet"><use href="#line-washroom"/><path d="M176 324V244H221" class="entry"/><text x="32" y="358" class="head">公共层 / 卫生设施</text></g>
+</svg>

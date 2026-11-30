@@ -1,0 +1,44 @@
+.reader-call {position:fixed;right:0;top:clamp(102px,19vh,190px);z-index:48;display:flex;align-items:center;justify-content:center;border:1px solid #8b9da9;border-right:0;border-left:3px solid #405d78;border-radius:4px 0 0 4px;background:#f7f9f7ed;color:#263b4b;box-shadow:-3px 3px 14px #213a4815;padding:10px 7px;writing-mode:vertical-rl;font:600 13px/1.35 "Microsoft YaHei",sans-serif;letter-spacing:.16em;cursor:pointer;backdrop-filter:blur(8px)}
+.reader-call:is(:where(html:not([data-pointer-lag])) :hover,.cm-lag-hover),.reader-call:focus-visible {background:white;border-left-color:#1d5385}
+body:has(#gate:not(.gone)) .reader-call {visibility:hidden}
+html.reader-open {overflow:hidden}
+.reader-drawer {position:fixed;inset:0 0 0 auto;margin:0;padding:0;box-sizing:border-box;width:min(735px,94vw);max-width:none;height:100vh;height:100dvh;max-height:none;border:0;border-left:1px solid #83929b;border-radius:0;background:#e1e6e7;color:#243843;box-shadow:-12px 0 65px #0c182d45;overflow:hidden;font:16px/1.5 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+.reader-drawer::backdrop {background:#0b182b75;backdrop-filter:blur(4px)}
+.reader-drawer[open] {display:flex;flex-direction:column}
+.reader-drawer button {cursor:pointer}
+.reader-top,.reader-foot {display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;background:#eff2f1;color:#243641}
+.reader-top {height:49px;padding:0 10px 0 24px;border-bottom:1px solid #a8b3b8;font-size:14px}
+.reader-x {width:42px;height:42px;background:none;border:0;color:inherit;font:25px/1 Arial,sans-serif}
+.reader-foot {padding:12px 21px max(12px,env(safe-area-inset-bottom));border-top:1px solid #a8b3b8;font-size:14px}
+.reader-foot a {color:#25475b;text-decoration:underline;text-underline-offset:.22em}
+.reader-foot button {padding:8px 15px;background:#243e50;color:white;font:600 14px/1.4 "Microsoft YaHei",sans-serif;border:1px solid transparent;border-radius:3px}
+.reader-pages {display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+.reader-pages .book-cover {flex:none;border-width:0 0 1px;padding:19px 25px}
+.reader-pages .book-imprint {margin-bottom:5px}
+.reader-pages .book-cover h2 {font-size:clamp(23px,4vw,33px)}
+.reader-pages .book-layout {grid-template-columns:102px minmax(0,1fr);flex:1;min-height:0;margin:0;padding:12px 14px 10px 5px}
+.reader-pages .book-layout:has(.book-tabs[hidden]) {grid-template-columns:minmax(0,1fr)}
+.reader-pages .book-stack {min-height:0}
+.reader-pages .book-sheet {min-height:0;flex:1;overflow:auto;padding:20px 24px 28px;overscroll-behavior:contain;scrollbar-gutter:stable}
+.reader-pages .book-tabs button {padding:10px 8px 10px 12px;font-size:14px}
+.reader-pages .book-sheet h2 {font-size:clamp(23px,3vw,30px)}
+.reader-pages .book-tools {padding:9px 18px}
+.reader-pages.cm-book.book-late .book-layout {background:#3e4b51}
+@media(max-width:580px){
+  .reader-drawer {width:min(100vw,490px)}
+  .reader-call {padding:8px 3px;font-size:12px}
+  .reader-pages .book-cover {padding:14px 18px}.reader-pages .book-imprint{font-size:11px}
+  .reader-pages .book-layout {grid-template-columns:51px minmax(0,1fr);padding:6px 6px 6px 0}
+  .reader-pages .book-tabs {padding-top:3px}
+  .reader-pages .book-tabs button {padding:8px 6px;min-height:50px;font-size:12px;line-height:1.4;text-align:center}
+  .reader-pages .book-sheet {padding:13px 11px 20px}
+  .reader-top {padding-left:16px}.reader-foot{padding-inline:14px}
+}
+@media(max-height:550px){.reader-pages .book-cover{padding-block:6px}.reader-pages .book-cover h2{font-size:20px}.reader-pages .book-imprint,.reader-pages .book-issued{display:none}.reader-pages .book-tabs{overflow-y:auto}.reader-top{height:38px}.reader-foot{padding-block:5px}}
+@keyframes reader-slide {from{transform:translateX(12%);opacity:.45}to{transform:translateX(0);opacity:1}}
+@keyframes reader-shade {from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+  .reader-drawer[open]{animation:reader-slide .26s cubic-bezier(.22,.73,.28,1) both}
+  .reader-drawer[open]::backdrop{animation:reader-shade .26s cubic-bezier(.22,.73,.28,1) both}
+}
+@media print {.reader-call,.reader-drawer{display:none!important}}

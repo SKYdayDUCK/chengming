@@ -1,0 +1,418 @@
+(() => {
+  'use strict';
+
+  const prefix = 'chengming_case_v1:';
+  const price = 2000;
+  const dayMs = 86400000;
+  const stainTimeout = 15 * 60000;
+  const site = new URL('../', document.currentScript.src);
+  const hr = new URL('staff.html#hr-interview', site);
+  const memory = new Map();
+  const now = () => window.CMClock?.now() || new Date();
+  const stamp = () => now().getTime();
+  const integer = value => Number.isSafeInteger(value) ? value : 0;
+  const types = new Set(['stain', 'tracking']);
+
+  function scope(namespace) {
+    const owner = window.CMEmployee?.owner?.();
+    return owner ? prefix + encodeURIComponent(owner) + ':' + namespace : '';
+  }
+
+  function empty() {
+    return {
+      points: 0, waiver: 0, leave: 0, protection: true,
+      pollution: { stain: null, tracking: null },
+      events: Object.create(null), flags: Object.create(null), effects: Object.create(null),
+      fieldOwners: { protection: null, flags: Object.create(null) },
+      exchangeCount: 0, interview: null, interviews: 0
+    };
+  }
+
+  function stored(key = scope('state')) {
+    if (!key) return empty();
+    let entry;
+    try { entry = memory.has(key) ? memory.get(key) : localStorage.getItem(key); } catch {}
+    if (!entry) return empty();
+    try {
+      const data = JSON.parse(entry);
+      const defaults = empty();
+      return {
+        ...defaults, ...data,
+        pollution: { ...defaults.pollution, ...data.pollution },
+        events: Object.assign(Object.create(null), data.events),
+        flags: Object.assign(Object.create(null), data.flags),
+        effects: Object.assign(Object.create(null), data.effects),
+        fieldOwners: {
+          protection: data.fieldOwners?.protection || null,
+          flags: Object.assign(Object.create(null), data.fieldOwners?.flags)
+        }
+      };
+    } catch {
+      return empty();
+    }
+  }
+
+  function counted(state) {
+    return Object.values(state.events).filter(event => event.violation && !event.waived);
+  }
+
+  const termIndex = date => date.getFullYear() * 2 + Number(date.getMonth() >= 6);
+
+  function termRecords(records) {
+    const term = termIndex(now());
+    return records.filter(event => termIndex(new Date(event.at)) === term).length;
+  }
+
+  function encounterChance(base) {
+    if (base === 0 || base === 1) return base;
+    return Math.min(0.85, base + 0.08 * termRecords(counted(stored())));
+  }
+
+  function read() {
+    const state = stored();
+    const records = counted(state);
+    return {
+      ...state,
+      violations: Math.min(3, records.filter(event => event.reviewed == null).length),
+      behaviorDeduction: Math.min(100, 30 * termRecords(records))
+    };
+  }
+
+  function syncAmbient(state = read()) {
+    const { stain, tracking } = state.pollution;
+    const html = document.documentElement;
+    if (tracking || stain) html.dataset.casePollution = tracking ? 'tracking' : 'stain';
+    else delete html.dataset.casePollution;
+  }
+
+  function publish() {
+    const state = read();
+    syncAmbient(state);
+    document.dispatchEvent(new CustomEvent('cmcasestatechange', { detail: state }));
+  }
+
+  function commit(key, state) {
+    if (key !== scope('state')) return false;
+    const data = JSON.stringify(state);
+    try {
+      localStorage.setItem(key, data);
+      memory.delete(key);
+    } catch {
+      memory.set(key, data);
+    }
+    publish();
+    return true;
+  }
+
+  function receipt(state, key, change) {
+    return state.events[key] = {
+      at: Number.isFinite(change.at) ? change.at : stamp(),
+      title: change.title || key,
+      location: change.location || '',
+      applied: false,
+      violation: false,
+      waived: false
+    };
+  }
+
+  function project(state, event, eventKey, change, leaveDelta = 0) {
+    // Keep the issued receipt and its rewards. Only the ending's affected fields rewind.
+    const rewind = change.reversible ? {
+      leave: Math.min(leaveDelta, 0), flags: Object.create(null)
+    } : null;
+    if (typeof change.protection === 'boolean') {
+      if (rewind) rewind.protection = { value: state.protection, owner: state.fieldOwners.protection };
+      state.protection = change.protection;
+      state.fieldOwners.protection = eventKey;
+    }
+    const changes = Object.create(null);
+    if (typeof change.flag === 'string' && change.flag) changes[change.flag] = true;
+    Object.assign(changes, change.flags);
+    if (typeof change.clearFlag === 'string') changes[change.clearFlag] = undefined;
+    for (const [flag, value] of Object.entries(changes)) {
+      if (rewind) rewind.flags[flag] = { value: state.flags[flag], owner: state.fieldOwners.flags[flag] };
+      if (value === undefined) delete state.flags[flag];
+      else state.flags[flag] = value;
+      state.fieldOwners.flags[flag] = eventKey;
+    }
+    if (rewind) {
+      event.rewind = rewind;
+      event.rewound = false;
+    }
+  }
+
+  function rewind(eventKey) {
+    const key = scope('state');
+    if (!key) return false;
+    const state = stored(key);
+    const event = state.events[eventKey];
+    if (!event?.rewind || event.rewound) return false;
+    const { protection, flags, leave } = event.rewind;
+    if (protection && state.fieldOwners.protection === eventKey) {
+      state.protection = protection.value;
+      state.fieldOwners.protection = protection.owner;
+    }
+    for (const [flag, previous] of Object.entries(flags)) {
+      if (state.fieldOwners.flags[flag] !== eventKey) continue;
+      if (Object.hasOwn(previous, 'value')) state.flags[flag] = previous.value;
+      else delete state.flags[flag];
+      if (previous.owner) state.fieldOwners.flags[flag] = previous.owner;
+      else delete state.fieldOwners.flags[flag];
+    }
+    if (leave < 0) state.leave = Math.min(2, state.leave - leave);
+    event.rewound = true;
+    delete event.rewind;
+    return commit(key, state);
+  }
+
+  function apply(eventKey, change = {}) {
+    const key = scope('state');
+    if (!key || typeof eventKey !== 'string' || !eventKey) return false;
+    const state = stored(key);
+    const previous = state.events[eventKey];
+    if (previous && (!previous.rewound || !change.reversible || previous.waived)) return false;
+    const event = previous || receipt(state, eventKey, change);
+    const beforeLeave = state.leave;
+    const leaveChange = integer(change.leave);
+    if (leaveChange < 0 || !previous) state.leave = Math.max(0, Math.min(state.leave + leaveChange, 2));
+    const leaveDelta = state.leave - beforeLeave;
+    project(state, event, eventKey, change, leaveDelta);
+    if (previous) return commit(key, state);
+    event.applied = true;
+    event.violation = Boolean(change.violation || change.strikes);
+    event.points = Math.max(-state.points, integer(change.points));
+    state.points += event.points;
+    event.leave = leaveDelta;
+    if (change.waiver === 1 && state.waiver === 0) {
+      state.waiver = 1;
+      event.waiver = 1;
+    }
+    const effect = change.effect;
+    if (effect?.id && Number.isFinite(effect.until) && effect.until > event.at) {
+      state.effects[effect.id] = effect.until;
+      event.effect = effect;
+    }
+    if (types.has(change.clear) && state.pollution[change.clear] &&
+        (!change.clearEvent || change.clearEvent === state.pollution[change.clear].eventKey)) {
+      state.pollution[change.clear] = null;
+    }
+    if (types.has(change.pollution) && !state.pollution[change.pollution]) {
+      const mark = {
+        eventKey, source: change.source || change.title || eventKey, at: event.at
+      };
+      if (change.pollution === 'stain') mark.deadline = mark.at + stainTimeout;
+      state.pollution[change.pollution] = mark;
+    }
+    if (state.pollution.stain && integer(change.stainTravelMs) > 0 &&
+        (!change.stainEvent || change.stainEvent === state.pollution.stain.eventKey)) {
+      state.pollution.stain.deadline -= change.stainTravelMs;
+    }
+    return commit(key, state);
+  }
+
+  const hasWaiver = () => stored().waiver === 1;
+  function hasEffect(id, date = now()) {
+    const state = stored();
+    if (+date >= state.effects[id] || !state.effects[id]) return false;
+    return Object.values(state.events).some(event =>
+      event.effect?.id === id && event.effect.until === state.effects[id] && event.at <= +date);
+  }
+  const canRedeem = eventKey => {
+    const state = stored();
+    return Boolean(eventKey && state.waiver === 1 && !state.events[eventKey]?.waived);
+  };
+
+  function redeem(eventKey, metadata = {}) {
+    const key = scope('state');
+    if (!key || typeof eventKey !== 'string' || !eventKey) return false;
+    const state = stored(key);
+    if (!state.waiver || state.events[eventKey]?.waived) return false;
+    const event = state.events[eventKey] || receipt(state, eventKey, metadata);
+    state.waiver = 0;
+    event.waived = true;
+    event.waivedAt = stamp();
+    return commit(key, state);
+  }
+
+  function exchange() {
+    const key = scope('state');
+    if (!key) return false;
+    const state = stored(key);
+    if (state.waiver || state.points < price) return false;
+    state.exchangeCount++;
+    const event = receipt(state, 'EHR:exchange:' + state.exchangeCount, {
+      title: '官方违规豁免权兑换', location: '员工服务台'
+    });
+    event.applied = true;
+    event.points = -price;
+    event.waiver = 1;
+    state.points -= price;
+    state.waiver = 1;
+    return commit(key, state);
+  }
+
+  function dateKey(date = now()) {
+    return [
+      String(date.getFullYear()).padStart(4, '0'),
+      String(date.getMonth() + 1).padStart(2, '0'),
+      String(date.getDate()).padStart(2, '0')
+    ].join('-');
+  }
+
+  function dateIndex(day) {
+    if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return NaN;
+    const date = new Date(day + 'T00:00:00Z');
+    if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== day) return NaN;
+    return date.getTime() / dayMs;
+  }
+
+  function requestLeave(eventKey, start, end = start, date = now()) {
+    const key = scope('state');
+    if (!key || typeof eventKey !== 'string' || !eventKey) return false;
+    const state = stored(key);
+    if (state.events[eventKey]) return false;
+    const first = dateIndex(start);
+    const last = dateIndex(end);
+    const today = dateIndex(dateKey(date));
+    if (!Number.isFinite(first) || !Number.isFinite(last) || !Number.isFinite(today) ||
+        first - today < 3 || last < first || last - first > 1) return false;
+    const conflict = Object.values(state.events).some(event => event.leaveApproval &&
+      first <= dateIndex(event.leaveApproval.end) && last >= dateIndex(event.leaveApproval.start));
+    if (conflict) return false;
+    const event = receipt(state, eventKey, {
+      title: '休假审批通过', location: '主楼 EHR', at: date.getTime()
+    });
+    event.applied = true;
+    event.leaveApproval = { start, end };
+    return commit(key, state);
+  }
+
+  function settleLeave(eventKey, dates, metadata = {}) {
+    const key = scope('state');
+    if (!key || typeof eventKey !== 'string' || !eventKey ||
+        !Array.isArray(dates) || dates.some(day => !Number.isFinite(dateIndex(day)))) return null;
+    const state = stored(key);
+    const previous = state.events[eventKey];
+    if (previous && !previous.rewound) return previous.attendance || null;
+    const days = [...new Set(dates)].sort();
+    const approved = Object.values(state.events)
+      .filter(event => event.leaveApproval && (!Number.isFinite(metadata.approvedBefore) || event.at <= metadata.approvedBefore))
+      .map(event => event.leaveApproval);
+    const covered = days.filter(day => approved.some(period => day >= period.start && day <= period.end));
+    const outstanding = days.length - covered.length;
+    const used = Math.min(outstanding, state.leave);
+    const uncovered = outstanding - used;
+    const event = previous || receipt(state, eventKey, { title: '主楼考勤核销', location: '主楼 EHR', ...metadata });
+    if (event.attendance) {
+      event.attendanceHistory ||= [];
+      event.attendanceHistory.push(event.attendance);
+    }
+    event.applied = true;
+    event.leave = -used;
+    event.attendance = { days, covered, used, uncovered };
+    state.leave -= used;
+    if (uncovered) project(state, event, eventKey, { protection: false, reversible: metadata.reversible }, -used);
+    else event.rewound = false;
+    return commit(key, state) ? event.attendance : null;
+  }
+
+  function destination(href) {
+    let target;
+    try { target = new URL(href, location.href); } catch { return null; }
+    if (target.protocol !== site.protocol || target.host !== site.host ||
+        !target.pathname.startsWith(site.pathname) ||
+        !/^(?:(?:rooms|records)\/)?[a-z0-9-]+\.html$/i.test(target.pathname.slice(site.pathname.length)) ||
+        (target.pathname === hr.pathname && target.hash === hr.hash)) return null;
+    return target;
+  }
+
+  function beginInterview(href) {
+    const key = scope('state');
+    const target = destination(href);
+    if (!key || !target) return '';
+    const state = stored(key);
+    if (state.interview) return hr.href;
+    const open = Object.entries(state.events).filter(([, event]) =>
+      event.violation && !event.waived && event.reviewed == null);
+    if (open.length < 3) return '';
+    state.interviews++;
+    state.interview = {
+      id: state.interviews, at: stamp(), destination: target.href,
+      events: open.map(([id]) => id)
+    };
+    return commit(key, state) ? hr.href : '';
+  }
+
+  function finishInterview() {
+    const key = scope('state');
+    if (!key) return '';
+    const state = stored(key);
+    if (!state.interview) return '';
+    const target = destination(state.interview.destination);
+    const at = stamp();
+    for (const id of state.interview.events) {
+      if (state.events[id]) state.events[id].reviewed = at;
+    }
+    const event = receipt(state, 'EHR:interview:' + state.interview.id, {
+      title: '谈话记录第二稿 · 约谈完成', location: '人事办公室', at
+    });
+    event.applied = true;
+    state.interview = null;
+    return commit(key, state) && target ? target.href : '';
+  }
+
+  function clear() {
+    const key = scope('state');
+    if (!key) return;
+    const ownerPrefix = key.slice(0, -'state'.length);
+    for (const item of memory.keys()) {
+      if (item.startsWith(ownerPrefix)) memory.delete(item);
+    }
+    try {
+      for (let index = localStorage.length - 1; index >= 0; index--) {
+        const item = localStorage.key(index);
+        if (item?.startsWith(ownerPrefix)) localStorage.removeItem(item);
+      }
+    } catch {}
+    publish();
+  }
+
+  function detourToInterview(href) {
+    const target = destination(href);
+    if (!target || (target.pathname === location.pathname && target.search === location.search)) return '';
+    const fromRoom = Boolean(document.body.dataset.room);
+    const toRoom = target.pathname.slice(site.pathname.length).startsWith('rooms/');
+    return fromRoom || toRoom || stored().interview ? beginInterview(target.href) : '';
+  }
+
+  function guardAnchor(event) {
+    if (event.defaultPrevented || event.button > 0 ||
+        event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+    const link = event.target?.closest?.('a[href]');
+    if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+    const detour = detourToInterview(link.href);
+    if (!detour) return;
+    event.preventDefault();
+    location.assign(detour);
+  }
+
+  window.CMCaseState = {
+    read, apply, rewind, scope, clear, hasWaiver, hasEffect, canRedeem, redeem, exchange, price,
+    dateKey, requestLeave, settleLeave, beginInterview, finishInterview, encounterChance
+  };
+  document.addEventListener('click', guardAnchor, true);
+  // The anchor handler also covers browsers that lack the Navigation API.
+  window.navigation?.addEventListener('navigate', event => {
+    if (!event.cancelable || event.hashChange || event.downloadRequest || event.navigationType === 'reload') return;
+    const detour = detourToInterview(event.destination.url);
+    if (!detour) return;
+    event.preventDefault();
+    queueMicrotask(() => location.assign(detour));
+  });
+  document.addEventListener('cmidentitychange', publish);
+  window.addEventListener('pageshow', publish);
+  window.addEventListener('storage', event => {
+    if (!event.key || event.key === window.CMEmployee?.key || event.key === scope('state')) publish();
+  });
+  syncAmbient();
+})();

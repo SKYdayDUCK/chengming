@@ -1,0 +1,41 @@
+.room-picture:has(.fixture-layer){aspect-ratio:auto;align-self:start}
+.room-picture:has(.fixture-layer)>img{width:100%;height:auto;display:block}
+.fixture-layer{position:absolute;inset:0;pointer-events:none;z-index:2}
+.fixture{position:absolute;transform:translate(-50%,-50%);display:block;border:0;background:none;padding:0;pointer-events:auto;color:#26322b;cursor:default}
+.fixture::before{content:"";position:absolute;inset:0;min-width:32px;min-height:32px;left:50%;top:50%;transform:translate(-50%,-50%)}
+.fixture-face{position:absolute;inset:0;background:url(assets/sign-face.webp) center/100% 100% no-repeat;display:block;box-shadow:1px 1px 2px #15201f62;transform:perspective(180px) rotateY(-9deg) rotate(-.6deg);filter:brightness(.91) saturate(.72)}
+.fixture-face svg{position:absolute;inset:7% 9%;width:82%;height:86%;fill:#263632;font-family:"Microsoft YaHei",sans-serif;opacity:.85}
+.fixture.slip .fixture-face{inset:31% 8% 18% 13%;background:linear-gradient(153deg,#e6e1d5,#c7c1ad 80%,#969184 82%,#e5e0d1);clip-path:polygon(0 32%,95% 0,100% 72%,14% 100%);transform:rotate(-6deg);filter:brightness(.84);box-shadow:none}
+.fixture.sticker .fixture-face{inset:14% 5%;border:1px solid #a69e8b;background:#d6d4bb;transform:rotate(-4deg);box-shadow:0 1px 1px #302e2340}
+.after-hours .fixture-face,.record-main .fixture-face{filter:brightness(.62) saturate(.62)}
+.fixture:focus-visible{outline:2px dashed #a6c4e2;outline-offset:3px}
+.room-overlay{pointer-events:none}
+.record-main:has(.fixture-layer){overflow:hidden}
+.record-main .fixture-layer{inset:auto;z-index:1}
+.record-main .record-bar,.record-main .record-text{position:relative;z-index:2;pointer-events:none}
+.record-main .record-bar a,.record-main .record-text button,.record-main .record-text a{pointer-events:auto}
+.paper-dialog{position:fixed;margin:auto;max-height:84svh;overflow:auto;width:min(660px,92vw);padding:clamp(25px,4vw,54px);border-radius:5px;background:#f3f1e7;color:#29312b;border:1px solid #b9b9a9;border-top:5px solid #53665a;box-shadow:0 25px 100px #0d15184d}
+.paper-dialog::backdrop{background:#0c151bb0;backdrop-filter:blur(3px)}
+@keyframes paper-rise{from{transform:translateY(8px) scale(.99);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+@keyframes paper-shade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+  .paper-dialog[open]{animation:paper-rise .2s cubic-bezier(.22,.73,.28,1) both}
+  .paper-dialog[open]::backdrop{animation:paper-shade .2s cubic-bezier(.22,.73,.28,1) both}
+}
+.paper-dialog form button{position:absolute;top:10px;right:12px;font-size:27px;width:40px;height:40px}
+.paper-origin{font:12px/1.7 Consolas,"Microsoft YaHei",monospace;color:#526057;letter-spacing:.12em;margin:0 22px 9px 0}
+.paper-dialog h2{font-family:var(--serif);font-size:clamp(26px,3vw,40px);line-height:1.3;color:#243229}
+.paper-lines{margin:15px 0 0;padding-left:2.15em;color:inherit;font-size:16px;line-height:1.95}
+.paper-lines li{margin-bottom:10px;padding-left:4px}
+ul.paper-lines{list-style:none;padding-left:0}
+.paper-lines li::marker{font:600 13px Consolas,monospace}
+.paper-return{display:inline-block;margin-top:18px;border-bottom:1px solid currentColor;font-size:14px;color:#394e40}
+.paper-return[hidden]{display:none}
+.paper-service{font-size:16px;line-height:1.9;margin-top:16px;color:#425045}
+@media(max-width:700px){.record-main:has(.fixture-layer)>img{height:53svh}.record-main:has(.fixture-layer) .record-text{margin-top:43svh}.paper-lines{font-size:15px}}
+
+.fixture[hidden]{display:none!important}.fixture:disabled{pointer-events:none}
+.paper-survey { margin:18px 0 8px;padding:10px 0;border-block:1px solid #abb3a8;color:#48574c; }
+.paper-survey summary { cursor:pointer;font:600 12px/1.6 Consolas,"Microsoft YaHei",monospace; }
+.paper-survey p { margin:8px 0 4px;font-size:14px;line-height:1.7; }
+.paper-asset-credit { margin:14px 0 0;color:#526057;font:12px/1.6 Consolas,"Microsoft YaHei",monospace; }

@@ -1,0 +1,26 @@
+.cm-pointer-surface {
+  position:fixed; inset:0; z-index:82; width:100%; height:100%;
+  overflow:hidden; contain:strict; pointer-events:none!important;
+}
+dialog > .cm-pointer-surface { position:absolute; }
+.cm-pointer-surface[popover] {position:fixed; inset:0; margin:0; padding:0; border:0; max-width:none; max-height:none; background:transparent; color:inherit}
+.cm-pointer-surface::backdrop {background:transparent;pointer-events:none}
+.cm-pointer-surface > svg,
+.cm-pointer-surface > #ghost {
+  position:absolute; inset:auto; top:0; left:0; width:19px; height:22px;
+  opacity:1; filter:drop-shadow(0 1px 2px #0008); transition:none; pointer-events:none;
+}
+.cm-pointer-surface > .cm-pointer-live {
+  z-index:82; width:24px; height:24px; overflow:visible;
+  fill:#c2f5e32e; stroke:#c2f5e3d9; stroke-width:1.35;
+  stroke-dasharray:2.4 2.2; stroke-linecap:round; stroke-linejoin:round;
+  filter:drop-shadow(0 0 1px #081d23db);
+}
+.cm-pointer-surface [hidden] { display:none!important; }
+html:not([data-pointer-lag]) :is(#ghost,.cm-pointer-live),html[data-pointer-lag] #ring { visibility:hidden; }
+@media (any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) {
+  html[data-pointer-lag],html[data-pointer-lag] * { cursor:none!important; }
+}
+@media print, (prefers-reduced-motion:reduce) {
+  .cm-pointer-surface,#ring,#ghost {display:none!important}
+}
