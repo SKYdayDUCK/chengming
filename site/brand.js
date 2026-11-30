@@ -53,12 +53,12 @@
     {
       code: "DAYLIGHT / 5200K", instrument: "当前桌面照度", room: "exhibit", link: "查看企业展厅",
       visitor: {
-        title: "桌面照度自动补偿",
-        desc: "窗边与内侧工位独立采样。点击模拟外部云层遮挡，观察系统如何平滑补足桌面亮度。",
-        caption: "照度监测 · 阅读位",
+        title: "阅读位自动补光",
+        desc: "拖动滑杆改变窗外光线。左侧书页随天色变暗，右侧阅读灯自动调亮，将书页照度保持在 420 lx。",
+        caption: "同一阅读位 · 桌面照度对照",
         image: "",
-        initial: ["420 lx", "外部采光充足，桌灯运行于低功耗补偿档。", "模拟阴雨遮光"],
-        active: ["420 lx", "自然光降至 260 lx，顶灯与桌灯自动补足 160 lx，照度维持恒定。", "恢复晴天"]
+        initial: ["420 lx", "晴天，自然光已达到阅读设定值，灯具停止补光。", "模拟云层遮挡"],
+        active: ["420 lx", "自然光 260 lx，阅读灯补足 160 lx。", "恢复晴天"]
       },
       day: {
         title: "名下阅读灯回路自检。",
@@ -185,7 +185,7 @@
     const currentDemo = () => products[product][mode()];
     const offerTitle = "您的报到工位已完成预配。";
     const offerDesc = "行政资产组已将标准工位 A-17 预留给{姓名}，正式入职前可在此预览桌面照明参数。";
-    const lightNote = ambient => '自然光 ' + ambient + ' lx，自动补光 ' + (420 - ambient) + ' lx，桌面照度 420 lx。';
+    const lightNote = ambient => '自然光 ' + ambient + ' lx，阅读灯补足 ' + (420 - ambient) + ' lx。';
     const filmLine = shot => signed(employee() ? shot.employee : shot.line);
     const filmAside = shot => signed(employee() ? shot.employeeAside : shot.aside);
     const filmSoundLabels = ["现场收音 · 关", "现场收音 · 开", "当前环境无法播放收音"];
@@ -219,7 +219,7 @@
       reserve('productDesc', [...demos.map(demo => demo.desc), ...(offer ? [signed(offerDesc)] : [])]);
       reserve('productCode', products.map(product => product.code));
       reserve('productCaption', demos.map(demo => demo.caption));
-      reserve('instrumentLabel', products.map(product => product.instrument), true);
+      reserve('instrumentLabel', [...products.map(product => product.instrument), '补光后桌面照度'], true);
       reserve('instrumentValue', demos.flatMap(demo => [demo.initial[0],demo.active[0],demo.echo?.[0]].filter(Boolean)), true);
       const notes = demos.flatMap(demo => [demo.initial[1],demo.active[1],demo.echo?.[1]].filter(Boolean).map(signed));
       reserve('deviceNote', employee() ? notes : [...notes,lightNote(100),lightNote(410)]);
@@ -266,8 +266,22 @@
       const compensation = power ? 420 - ambient : 0;
       byId('ambientReading').value = ambient + ' lx';
       byId('lampReading').value = compensation + ' lx';
+      byId('unlitLux').textContent = ambient;
+      byId('lightingDialValue').textContent = (ambient + compensation) + ' lx';
+      lightSlider.setAttribute('aria-valuetext', ambient + ' 勒克斯');
       byId('dialPointer').style.transform = 'rotate(' + (-130 + 260 * ambient / 420) + 'deg)';
       instrument.style.setProperty('--compensation', (compensation / 420) * 100 + '%');
+      instrument.style.setProperty('--ambient-brightness', .23 + .77 * Math.max(0, ambient - 100) / 320);
+      instrument.style.setProperty('--lamp-glow', compensation / 320);
+    }
+    function setOutdoorLight(ambient) {
+      const demo = currentDemo();
+      lightSlider.value = ambient;
+      active = ambient < 420;
+      instrument.dataset.active = String(active);
+      readout(active ? demo.active : demo.initial);
+      if (active) set('deviceNote',lightNote(ambient));
+      drawLight(ambient);
     }
     function closePhoto() {
       evidence.hidden = true;
@@ -295,11 +309,12 @@
       delete instrument.dataset.verified;
       const spec = products[product];
       const demo = currentDemo();
+      const compare = product === 1 && !employee();
       const reserved = identity.kind === 'offer' && product === 2;
       set('productCode', spec.code);
       set('productTitle', reserved ? offerTitle : demo.title);
       set('productDesc', reserved ? signed(offerDesc) : demo.desc);
-      set('instrumentLabel', spec.instrument);
+      set('instrumentLabel', compare ? '补光后桌面照度' : spec.instrument);
       set('instrumentCaption', moduleNames[product]);
       set('productCaption', demo.caption);
       link('productDeep', spec.link, 'rooms/' + spec.room + '.html');
@@ -309,6 +324,8 @@
       drawings.forEach((id, i) => { byId(id).style.display = i === product ? '' : 'none'; });
       moduleButtons.forEach((b,i) => b.setAttribute('aria-pressed', String(i === product)));
       const calibration = byId('lightCalibration');
+      byId('readingComparison').hidden = !compare;
+      drawing.toggleAttribute('hidden', compare);
       calibration.hidden = employee();
       calibration.inert = employee() || product !== 1;
       lightSlider.value = '420';
@@ -316,21 +333,18 @@
       drawDesk(employee() ? 1 : 0);
       closePhoto();
       evidenceToggle.hidden = !employee();
-      readout(demo.initial);
+      if (compare) setOutdoorLight(260);
+      else readout(demo.initial);
     }
     lightSlider.addEventListener('input', () => {
       if (product !== 1 || employee()) return;
-      const ambient = Number(lightSlider.value);
-      const demo = currentDemo();
-      active = ambient < 420;
-      instrument.dataset.active = String(active);
-      readout(active ? demo.active : demo.initial);
-      if (active && ambient !== 260) {
-        set('deviceNote',lightNote(ambient));
-      }
-      drawLight(ambient);
+      setOutdoorLight(Number(lightSlider.value));
     });
     tryButton.addEventListener('click', () => {
+      if (product === 1 && !employee()) {
+        setOutdoorLight(active ? 420 : 260);
+        return;
+      }
       if (active) {
         const followup = product === 0 && night ? 'P08' : product === 2 && !night ? 'P11' : '';
         if (employee() && followup && instrument.dataset.echo === 'true' && !instrument.dataset.verified) {
@@ -347,8 +361,7 @@
       instrument.dataset.active = 'true';
       readout(demo.active);
       if (product === 1) {
-        lightSlider.value = employee() ? '100' : '260';
-        drawLight(employee() ? 0 : 260, !employee());
+        drawLight(0, false);
       } else if (product === 2) {
         drawDesk(employee() && night ? 0 : 1);
       }

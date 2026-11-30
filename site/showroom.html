@@ -74,7 +74,7 @@
               <path class="dial-ticks" d="M94.2 229.0l-9.2 7.7 M86.6 218.8l-5.0 3.3 M80.2 207.8l-5.3 2.7 M75.1 196.2l-5.6 2.1 M71.3 184.1l-5.8 1.5 M69.0 171.6l-11.9 1.6 M68.0 159.0l-6.0 0.1 M68.5 146.3l-6.0 -0.6 M70.4 133.7l-5.9 -1.2 M73.8 121.5l-5.7 -1.9 M78.5 109.7l-10.9 -5.1 M84.5 98.5l-5.1 -3.1 M91.7 88.0l-4.7 -3.7 M100.1 78.5l-4.3 -4.2 M109.5 70.0l-3.8 -4.7 M119.8 62.5l-6.4 -10.1 M130.9 56.3l-2.6 -5.4 M142.6 51.4l-2.0 -5.7 M154.8 47.9l-1.3 -5.8 M167.3 45.7l-0.7 -6.0 M180.0 45.0l-0.0 -12.0 M192.7 45.7l0.7 -6.0 M205.2 47.9l1.3 -5.8 M217.4 51.4l2.0 -5.7 M229.1 56.3l2.6 -5.4 M240.2 62.5l6.4 -10.1 M250.5 70.0l3.8 -4.7 M259.9 78.5l4.3 -4.2 M268.3 88.0l4.7 -3.7 M275.5 98.5l5.1 -3.1 M281.5 109.7l10.9 -5.1 M286.2 121.5l5.7 -1.9 M289.6 133.7l5.9 -1.2 M291.5 146.3l6.0 -0.6 M292.0 159.0l6.0 0.1 M291.0 171.6l11.9 1.6 M288.7 184.1l5.8 1.5 M284.9 196.2l5.6 2.1 M279.8 207.8l5.3 2.7 M273.4 218.8l5.0 3.3 M265.8 229.0l9.2 7.7"/>
               <path class="dial-arc" d="M112 214a89 89 0 1 1 136 0" pathLength="100"/>
               <g id="dialPointer"><path d="m177 151 3-73 3 73z" fill="currentColor"/></g><circle cx="180" cy="157" r="7" fill="currentColor"/>
-              <text class="diagram-label" x="180" y="209" text-anchor="middle">5200 K</text>
+              <text class="diagram-label" id="lightingDialValue" x="180" y="209" text-anchor="middle">420 lx</text>
             </g>
             <g id="deskDrawing" fill="none" stroke-linecap="round" stroke-linejoin="round" style="display:none">
               <path class="light-cone" fill="url(#lightWash)" d="m121 93 67 70-104 2z"/>
@@ -88,12 +88,23 @@
               <path id="pressureTrace" class="floor-track" d="M50 238h255"/>
             </g>
           </svg>
+          <div id="readingComparison" class="reading-comparison" role="group" aria-label="同一阅读位在两种照明方式下的桌面亮度" hidden>
+            <div class="reading-view">
+              <span class="reading-mode">仅自然光</span>
+              <span class="reading-lux"><b id="unlitLux">260</b> lx</span>
+            </div>
+            <div class="reading-view reading-regulated">
+              <span class="reading-lamp-glow" aria-hidden="true"></span>
+              <span class="reading-mode">开启自动补光</span>
+              <span class="reading-lux"><b>420</b> lx</span>
+            </div>
+          </div>
           <img id="productImage" alt="" hidden>
-          <figcaption><span id="productCaption">西翼 · 标准会议空间</span><button class="source-view" type="button" id="viewEvidence" aria-pressed="false" hidden>留档照片</button></figcaption>
+          <figcaption><span id="productCaption">西翼 · 标准会议空间</span><span class="reading-temperature">色温 5200 K</span><button class="source-view" type="button" id="viewEvidence" aria-pressed="false" hidden>留档照片</button></figcaption>
         </figure>
         <div class="product-text"><p class="micro" id="productCode">CHENGMING OS / 8.7</p><h3 id="productTitle">会议室预约与门牌状态同步</h3><p id="productDesc">通过桌面日程提交西翼会议室预约，门外电子牌、参会人权限与室内投影电源将同步完成状态更新。</p>
           <div class="instrument"><div><span id="instrumentLabel">电子门牌状态</span><b id="instrumentValue">空闲</b></div><div class="instrument-line" aria-hidden="true"></div><p id="deviceNote" role="status">演示时段 10:00-10:45，支持一键模拟预约与释放。</p></div>
-          <div class="light-calibration" id="lightCalibration" hidden><label for="ambientLight">自然光采样 <output id="ambientReading" for="ambientLight">420 lx</output></label><input id="ambientLight" type="range" min="100" max="420" value="420" step="10"><p>自动补光 <output id="lampReading" for="ambientLight">0 lx</output></p></div>
+          <div class="light-calibration" id="lightCalibration" hidden><label for="ambientLight">调节窗外自然光 <output id="ambientReading" for="ambientLight">260 lx</output></label><input id="ambientLight" type="range" min="100" max="420" value="260" step="10"><p>阅读灯补光 <output id="lampReading" for="ambientLight">160 lx</output></p></div>
           <div class="product-actions"><button class="ink-button" id="tryDevice">模拟预约</button><a id="productDeep" href="rooms/meeting.html">查看会议室详情</a></div>
         </div>
       </article>
