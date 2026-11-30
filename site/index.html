@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="portal-instruments.css"><link rel="stylesheet" href="pointer-field.css"><link rel="stylesheet" href="incidents/runtime.css">
 <link rel="stylesheet" href="incidents/scene.css">
 <link rel="stylesheet" href="incidents/state.css">
+<link rel="stylesheet" href="audio/capsule.css">
 </head>
 <body class="locked">
 
@@ -65,7 +66,6 @@
   </nav>
   <div class="nav-right"><span id="navInstrument" aria-label="工位照度"><i aria-hidden="true"></i><output>420</output> lx</span>
     <span class="pill live"><b class="dot"></b>在册员工 <span id="headcount">12,483</span></span>
-    <button class="pill" id="soundBtn" aria-label="切换页面环境声效">♪ <span id="soundLabel">声效开</span></button>
   </div>
 </header>
 
@@ -346,6 +346,7 @@
 <div id="scare"><img data-film-src="assets/face.jpg" alt=""></div>
 <div id="blackout"></div>
 
+<script src="audio/engine.js"></script>
 <script src="identity.js"></script><script src="rule-text.js"></script><script src="local-clock.js"></script><script src="shared.js"></script>
 <script src="incidents/state.js"></script>
 <script src="incidents/fx/player.js"></script>
@@ -357,5 +358,7 @@
 <script src="incidents/portal.js"></script>
 <script src="rule-shelf.js"></script><script src="main.js"></script><script src="extensions.js"></script>
 
-<script src="portal-instruments.js"></script><script src="reader-drawer.js"></script><script defer src="pointer-field.js"></script></body>
+<script src="portal-instruments.js"></script><script src="reader-drawer.js"></script><script defer src="pointer-field.js"></script><script src="audio/director.js"></script>
+<script src="audio/capsule.js"></script>
+</body>
 </html>

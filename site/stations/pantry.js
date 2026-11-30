@@ -112,6 +112,7 @@ window.CMStations.pantry = function pantry(ui) {
   }
   function pick(button) {
     if (filling || abnormal) return;
+    ui.setAudioTrack(0);
     selected = button.dataset.cup;
     island.querySelectorAll('[data-cup]').forEach(cup => cup.setAttribute('aria-pressed', String(cup === button)));
     tray.textContent = selected+' 号公杯'+(occupied === selected ? '已取用。' : '在架。');
@@ -119,6 +120,7 @@ window.CMStations.pantry = function pantry(ui) {
   function pour(type) {
     if (abnormal || filling) return;
     if (occupied) { reading.textContent = '请先归还 '+occupied+' 号公杯。'; return; }
+    ui.setAudioTrack(0);
     const coffee = type === 'coffee' || type === 'milk';
     filling = true;
     occupied = selected;
@@ -138,6 +140,7 @@ window.CMStations.pantry = function pantry(ui) {
   }
   function leave(copy) {
     inside=false;
+    ui.setAudioTrack(0);
     endPour();clearCup();
     abnormal=false;response.hidden=true;island.classList.remove('tea-fault','tea-field');
     at('.tea-talk').hidden=true;at('[data-tea="field"]').setAttribute('aria-pressed','false');
@@ -202,6 +205,7 @@ window.CMStations.pantry = function pantry(ui) {
       button.setAttribute('aria-pressed','true');
       button.querySelector('span').textContent='15:00';
       tray.textContent=saucerClue;
+      ui.setAudioTrack(4);
       ui.mark('saucer');
       return;
     }
@@ -219,6 +223,7 @@ window.CMStations.pantry = function pantry(ui) {
       case 'return':
         if (abnormal || filling) return;
         if (occupied) {
+          ui.setAudioTrack(0);
           tray.textContent = occupied+' 号公杯已送至回收托盘。';
           if (coffeeAt!==null && drink(coffeeMachine,now()-coffeeAt<5000?'early':'cup',button) && now()-coffeeAt<5000) return;
           clearCup();

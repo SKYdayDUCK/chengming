@@ -44,6 +44,7 @@
       [stopLabel,'接受未核验技师服务'],[stopLabel,'忍住疼痛，继续接受理疗'],
       ['拒用并核对封存联','同意涂抹无签精油','返回交接联']]);
     function leave(spoken, ended=false) {
+      ui.setAudioTrack(0);
       room.dataset.status='closed';redLamp.setAttribute('visibility','hidden');title.textContent='服务中止';roster.textContent='理疗交接联　/　已关闭';choicesFor(canceled,()=>start());
       if(ended){
         title.textContent='理疗服务结束';
@@ -62,6 +63,7 @@
       });
     }
     function pressure(){
+      ui.setAudioTrack(8);
       title.textContent='二号隔间 · 床侧压力表';
       out.textContent='床侧压力已越过安全阈值。右腕暂时无法抽开，床铃亮起。';
       choicesFor([stopLabel,'忍住疼痛，继续接受理疗'],(i,button)=>{
@@ -118,6 +120,7 @@
       });
     }
     function verify(){
+      ui.setAudioTrack(ui.night?8:0);
       title.textContent=ui.night?'名册核验异常':'名册核验完成';
       room.dataset.status=ui.night?'unverified':'verified';
       roster.textContent=ui.night?'当班工号　/　未能核验':'当班工号　/　已核实在职';
@@ -132,6 +135,7 @@
       });
     }
     function start() {
+      ui.setAudioTrack(0);
       sealed=false;redLamp.setAttribute('visibility','hidden');
       room.dataset.status='waiting';title.textContent='当班技师';roster.textContent='当班工号　/　待核验';
       out.textContent='请先核对工号与在职名册。';

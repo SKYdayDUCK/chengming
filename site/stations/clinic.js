@@ -91,7 +91,10 @@
       report.textContent=waitingUntil?'陪诊联已登记。同行病患的诊疗单单独核销。':visit?'就诊卡　013 · 已登记':registration;
       buttons(labels,(i,button)=>{
         if(labels[i]==='核对闭诊药品台账'){
-          window.CMIncident?.open('CL-03',{host:station,trigger:button,eventKey:sessionKey('CL-03')});
+          const opened=window.CMIncident?.open('CL-03',{
+            host:station,trigger:button,eventKey:sessionKey('CL-03'),onClose:()=>ui.setAudioTrack(0)
+          });
+          if(opened)ui.setAudioTrack(8);
         }else if(waitingUntil){
           if(performance.now()>=waitingUntil){tick();return;}
           waitingUntil=0;
@@ -143,6 +146,7 @@
       }
     }
     function select(i) {
+      ui.setAudioTrack(0);
       active=i;
       find('.cl-route').setAttribute('d',diverted?routes[2]:routes[i]);
       const xy=[[147,125],[245,184],[389,98]][diverted?2:i], beacon=find('.cl-beacon');
@@ -160,6 +164,7 @@
         let question=0, unsafeReply=false;
         const examKey='CL-01:'+ui.date.getTime()+':'+(++examCount);
         function ask(){
+          ui.setAudioTrack(0);
           report.classList.remove('cl-alert');title.textContent='问诊　0'+(question+1)+' / 04';
           report.textContent=questions[question];
           buttons(['回答','保持沉默'],(answer,button)=>{
@@ -172,8 +177,10 @@
               find('.cl-beacon').setAttribute('cx','389');find('.cl-beacon').setAttribute('cy','98');
               receipt('CL-01',1,{trigger:button,eventKey:examKey,question:questions[question]});
             }
+            if(unsafe)ui.setAudioTrack(8);
             buttons([question===3?'结束问诊':'下一项'],()=>{
               if(++question<4){ask();return;}
+              ui.setAudioTrack(0);
               report.classList.remove('cl-alert');title.textContent='本次问诊结束';report.textContent='录音已归档。';
               buttons(['结束问诊并离开'],(_,exit)=>{
                 if(!unsafeReply)diverted=false;

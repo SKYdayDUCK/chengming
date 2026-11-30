@@ -17,7 +17,7 @@
     const checkoutOptions=['确认封袋并带离','理发员留走一撮断发，仍然离座'];
     const panel=box.querySelector('.sl-booking');
     const receipt=(id,choice,trigger,extra={})=>window.CMIncident?.resolve(id,choice,{host:panel,trigger,date:ui.date,...extra});
-    let audio,closeTimeout,resetTimeout,unlock,disposed=false,mirrorButton;
+    let closeTimeout,resetTimeout,unlock,disposed=false,mirrorButton;
     const owner=ui.hired&&window.CMEmployee.owner();
     const previous=owner&&continuation?.owner===owner?continuation:{};
     continuation=undefined;
@@ -47,21 +47,24 @@
       });
     }
     function cutSound(){
-      const Audio=window.AudioContext||window.webkitAudioContext;
-      if(!Audio)return;
+      const engine=window.ChengmingAudioEngine;
+      if(!engine.getState().soundEnabled)return;
+      const graph=engine.getAudioGraph();
+      if(!graph)return;
       try {
-        audio||=new Audio(); if(audio.state==='suspended')audio.resume().catch(()=>{});
+        const audio=graph.context;
         const src=audio.createBufferSource(),len=Math.ceil(audio.sampleRate*.054);
         const sound=audio.createBuffer(1,len,audio.sampleRate),samples=sound.getChannelData(0);
         for(let i=0;i<len;i++)samples[i]=(Math.random()*2-1)*Math.exp(-i/(len*.14))*.35;
         src.buffer=sound;const freq=audio.createBiquadFilter();freq.type='highpass';freq.frequency.value=3200;
-        src.connect(freq);freq.connect(audio.destination);src.start();
+        src.connect(freq);freq.connect(graph.output);src.start();
       } catch { /* Visual cue also marks the sound. */ }
     }
     function cut(delay,after){
       if(disposed)return;
       clearTimeout(closeTimeout);clearTimeout(resetTimeout);
       delete box.dataset.cue;
+      if(delay)ui.setAudioTrack(8);
       cutSound();box.dataset.cue='sound';status.textContent='剪刀声　•';
       const close=()=>{
         box.dataset.cue='mirror';status.textContent=delay?timingWarning:'镜中剪刀随声合拢。';
@@ -148,6 +151,7 @@
       });
     }
     function finish({mirror=false,expired=false}={}){
+      ui.setAudioTrack(0);
       const completed=Boolean(serviceUntil)&&!expired;
       serviceUntil=0;
       timeReadout.hidden=!expired;
@@ -166,6 +170,7 @@
     function review(){
       status.textContent=replay;
       items([...replayOptions,'返回镜台'],(i,button)=>{
+        if(i!==0)ui.setAudioTrack(0);
         if(i===0){
           controls.querySelectorAll('button').forEach(control=>control.disabled=true);
           cut(true,()=>{
@@ -182,6 +187,7 @@
       });
     }
     function start(){
+      ui.setAudioTrack(0);
       bottleIsolated=false;
       delete box.dataset.ended;
       timeReadout.hidden=true;
@@ -201,7 +207,6 @@
     ui.onDispose(()=>{
       disposed=true;clearInterval(timer);clearTimeout(closeTimeout);clearTimeout(resetTimeout);
       document.removeEventListener('cmcasefreeze',freeze);
-      if(audio&&audio.state!=='closed')audio.close().catch(()=>{});
       if(owner===window.CMEmployee.owner()&&owner&&ui.night!==CMClock.isNight()){
         continuation={owner,serviceUntil,pendingTimeout,sequence,bottleIsolated,frozenAt};
       }

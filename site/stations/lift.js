@@ -57,6 +57,7 @@
       if(phase==='shake')controls=actions(['crouch','背靠扶手蹲下，面向内壁静止'],['press','站立继续按动面板'],['look-shake','转身张望']);
       if(phase==='cabin')controls=actions(['quiet','安静乘至目的层'],['shout','高声喧哗'],['disclose','谈论未公开内部事项']);
       keys.innerHTML=controls;result.textContent=feedback;
+      ui.setAudioTrack(concurrent&&['dark','closing','bright-overload'].includes(phase)?9:0);
       if(focus)(keys.querySelector('[data-lift="'+focus+'"]')||keys.querySelector('button'))?.focus({preventScroll:true});
     }
     let trigger;

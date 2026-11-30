@@ -262,6 +262,8 @@
       else options.push(...messageActions());
       commands(options);
       note.textContent=feedback||(focus()?'清洁立牌设在卫生间大门外。':'本层常规开放。');
+      const stallHazard=zone==='stall'&&(cleanUntil||scene==='paper'||message);
+      ui.setAudioTrack(ui.night||extra||stallHazard||scene==='water'?8:0);
     }
     function showShift(){
       const value=focus();

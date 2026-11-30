@@ -43,6 +43,10 @@
   }
 
   function openAudio() {
+    if (window.ChengmingAudioEngine) {
+      if (!ChengmingAudioEngine.getState().soundEnabled) return;
+      return ChengmingAudioEngine.getAudioGraph()?.context;
+    }
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio) return;
     try {
@@ -58,6 +62,7 @@
     const speechSynthesis = window.speechSynthesis;
     let pulse;
     let speech;
+    let stopOnMute;
     let strikePlayed = false;
     let voicePlayed = false;
 
@@ -70,7 +75,7 @@
           pulse = gain;
           gain.gain.setValueAtTime(.035, now);
           gain.gain.exponentialRampToValueAtTime(.001, now + .16);
-          gain.connect(context.destination);
+          gain.connect(window.ChengmingAudioEngine?.getAudioGraph()?.output || context.destination);
           for (const hz of [124, 318, 467]) {
             const tone = context.createOscillator();
             tone.type = "triangle";
@@ -90,17 +95,27 @@
         if (!voicePlayed && elapsed >= cue.voiceMs) {
           voicePlayed = true;
           const voice = speechSynthesis?.getVoices().find(item => item.localService && /^zh\b/i.test(item.lang));
-          if (!voice || !cue.defaultValue) return;
+          const settings = window.ChengmingAudioEngine?.getState();
+          if (!voice || !cue.defaultValue || settings?.soundEnabled === false) return;
           speech = new SpeechSynthesisUtterance(text || cue.defaultValue);
           speech.voice = voice;
           speech.lang = voice.lang;
-          speech.volume = .32;
+          speech.volume = .32 * (settings?.volume ?? 1);
           speech.rate = .82;
-          speech.onend = speech.onerror = () => { speech = undefined; };
+          stopOnMute = () => {
+            const state = window.ChengmingAudioEngine?.getState();
+            if (!state?.soundEnabled || state.volume === 0) speechSynthesis.cancel();
+          };
+          document.addEventListener('cm:audiochange', stopOnMute);
+          speech.onend = speech.onerror = () => {
+            document.removeEventListener('cm:audiochange', stopOnMute);
+            speech = undefined;
+          };
           speechSynthesis.speak(speech);
         }
       },
       dispose() {
+        if (stopOnMute) document.removeEventListener('cm:audiochange', stopOnMute);
         if (speech) speechSynthesis.cancel();
         if (pulse) pulse.disconnect();
         pulse = undefined;

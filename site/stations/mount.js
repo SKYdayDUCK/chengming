@@ -29,6 +29,13 @@
   function release() {
     for (const cleanup of cleanups.splice(0)) cleanup();
     root.replaceChildren();
+    setAudioTrack(0);
+  }
+  function setAudioTrack(track) {
+    if ((Number(root.dataset.roomAudio) || 0) === track) return;
+    if (track) root.dataset.roomAudio = String(track);
+    else delete root.dataset.roomAudio;
+    document.dispatchEvent(new Event('cm:roomaudio'));
   }
   function render() {
     const hired = CMEmployee.read().kind === 'employee';
@@ -38,7 +45,7 @@
     release();
     edition = key;
     mount({
-      root, hired, night, textSlot: CM.reserveText, reserveChoices,
+      root, hired, night, textSlot: CM.reserveText, reserveChoices, setAudioTrack,
       get date() { return CMClock.now(); },
       onDispose: cleanup => cleanups.push(cleanup),
       svg: (inner, viewBox = '0 0 500 300') => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+viewBox+'" aria-hidden="true">'+inner+'</svg>',

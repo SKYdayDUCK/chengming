@@ -500,6 +500,9 @@
     place();
     // Do not move the page or focus during local confirmation.
     const lifetime = setTimeout(dismiss, 4200);
+    const announce = active => document.dispatchEvent(new CustomEvent('cm:localreceipt', {
+      detail: {id: record.node.id, eventKey: receipt.eventKey, active, target}
+    }));
     function dismiss() {
       clearTimeout(lifetime);
       player?.dispose();
@@ -509,11 +512,13 @@
       modal?.removeEventListener('close', dismiss);
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place, true);
+      announce(false);
     }
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, true);
     modal?.addEventListener('close', dismiss, {once: true});
     localNotices.set(parent, {target, dismiss});
+    announce(true);
   }
 
   let archiveTimer;

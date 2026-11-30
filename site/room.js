@@ -129,9 +129,15 @@
     entry.append(name, paragraph(text));
     return entry;
   }
-  function lateInspections() {
+  function lateInspections(onDuty = false) {
     const entries = [];
     for (let i = 2; i < lateDesk.length; i += 2) entries.push(inspection(lateDesk[i], lateDesk[i+1]));
+    if (onDuty && room === 'dorm') {
+      for (const entry of entries) {
+        entry.dataset.roomBreach = '';
+        entry.addEventListener('toggle', () => document.dispatchEvent(new Event('cm:roomaudio')));
+      }
+    }
     if (room === 'canteen') entries[0].append(paragraph('巡检存档 ' + lateDesk[0] + '　' + lateDesk[1]));
     return entries;
   }
@@ -181,7 +187,7 @@
     desk.append(paragraph(dayDesk[0] + (night ? ' / 晚班时间巡检日志' : ' / 白班时间巡检日志'), 'duty-line'));
     const lateWindow = room !== 'canteen' || mealKey === 'late';
     if (night && lateWindow) {
-      desk.append(...lateInspections());
+      desk.append(...lateInspections(true));
     } else if (room === 'canteen' && mealKey === 'closed') {
       desk.append(inspection('查验收档后残余台面','隔断密封完整，称重台归零熄屏。水果回收筐内发现三枚带有细小渗液孔洞的苹果，已封袋销毁。'));
     } else {

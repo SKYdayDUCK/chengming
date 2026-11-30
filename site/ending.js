@@ -156,6 +156,7 @@
       back.hidden = !ending;
       fallback.hidden = Boolean(ending);
       if (restoreFocus) fallback.focus();
+      document.dispatchEvent(new Event('cm:mealreceipt'));
     }
 
     back.addEventListener('click', () => window.CMEnding.back());
@@ -202,6 +203,7 @@
       fxHost.hidden = true;
       renderView(null);
       root.classList.remove('meal-receipt-open');
+      document.dispatchEvent(new Event('cm:mealreceipt'));
       if (!restoreFocus || document.querySelector('dialog[open]')) return;
 
       let destination = station;
@@ -236,6 +238,7 @@
         return false;
       }
       dialog.scrollTop = 0;
+      document.dispatchEvent(new Event('cm:mealreceipt'));
       if (window.CMCaseFX && ending?.fx) {
         fxHost.hidden = false;
         animation = CMCaseFX.play(fxHost, ending.fx, { text: summary?.selected, variant: ending.variant,

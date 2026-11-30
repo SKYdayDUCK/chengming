@@ -49,6 +49,7 @@ window.CMStations.print = function (ui) {
     button.setAttribute('aria-pressed',String(back));
     archive.textContent=archiveNotes[back?1:0];
     panel.querySelector('[data-archive-status]').textContent=back?'背面　/　移交记录':'正面　/　扫描留底';
+    ui.setAudioTrack(back?7:0);
     if(back)ui.mark('stamp');
   }
   function showStopped() {
@@ -92,6 +93,7 @@ window.CMStations.print = function (ui) {
         setLocked();
         break;
       case 'leavePrint':
+        ui.setAudioTrack(0);
         clearTimeout(runTimer);
         clearTimeout(orphanTimer);
         clearTimeout(jamTimer);
@@ -101,6 +103,7 @@ window.CMStations.print = function (ui) {
         setLocked();
         break;
       case 'reportPrint':
+        ui.setAudioTrack(0);
         clearTimeout(jamTimer);
         feeding=false;jam=false;closed=true;
         tray='empty';shred='idle';

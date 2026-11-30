@@ -77,6 +77,7 @@
     const button=(action,label,cls='')=>'<button type="button" class="'+cls+'" data-lib="'+action+'" data-cm-case-focus="library:'+action+'">'+label+'</button>';
     const receipt=(id,choice,host,trigger,extra={})=>window.CMIncident?.resolve(id,choice,{host,trigger,date:ui.date,...extra});
     function draw(){
+      ui.setAudioTrack(scene?0:view==='leaf'?5:view==='tag'?6:0);
       const special=view!=='aisle', shelf=view==='shelf';
       const main=scene?fixtureArt(scene,deskLocked):view==='aisle'?aisle(row):shelf?stack():documentArt(view);
       let hotspots='';

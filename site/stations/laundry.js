@@ -111,6 +111,8 @@ let visit;
       unit.setAttribute('aria-pressed',String(i===state.current));
     });
     const i=state.current,m=machines[i];
+    const activeFault=!state.reported&&(state.reached&&i===1||stage==='overnight');
+    ui.setAudioTrack(hired&&state.inside&&activeFault?8:0);
     root.querySelector('[data-machine]').textContent=String(i+1).padStart(2,'0')+' 号机';
     mode.textContent=m.program+' · '+m.temp+'°C';
     noteElement.classList.toggle('danger',state.reached&&i===1);

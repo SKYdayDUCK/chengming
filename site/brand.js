@@ -418,19 +418,24 @@
 
     // The track is silent until requested. Knocks belong to the cut, so scrolling
     // away or switching off the track cannot leave a scheduled sound behind.
-    let audioContext, soundBus, hum;
+    let audioContext, soundBus, hum, filmSoundRequest=0;
     function silence() {
-      if(audioContext){audioContext.close().catch(()=>{});audioContext=null;}
+      filmSoundRequest++;
+      if(hum){hum.stop();hum.disconnect();}
+      soundBus?.disconnect();audioContext=null;
       soundBus=null;hum=null;set('filmSound',filmSoundLabels[0]);byId('filmSound').setAttribute('aria-pressed','false');
     }
     byId('filmSound').onclick=async()=>{
       if(audioContext){silence();return;}
-      const Ctor=window.AudioContext||window.webkitAudioContext;
-      if(!Ctor){set('filmSound',filmSoundLabels[2]);return;}
+      const engine=window.ChengmingAudioEngine;
+      engine.setEnabled(true);
+      const graph=engine.getAudioGraph();
+      if(!graph){set('filmSound',filmSoundLabels[2]);return;}
       try {
-        const context = audioContext = new Ctor();await context.resume();
-        if(context!==audioContext)return;
-        soundBus=context.createGain();soundBus.gain.value=.12;soundBus.connect(context.destination);
+        const request=++filmSoundRequest;
+        const context = audioContext = graph.context;await context.resume();
+        if(request!==filmSoundRequest)return;
+        soundBus=context.createGain();soundBus.gain.value=.12;soundBus.connect(graph.output);
         hum=context.createOscillator();hum.type='sine';hum.frequency.value=54;hum.connect(soundBus);hum.start();
         set('filmSound',filmSoundLabels[1]);byId('filmSound').setAttribute('aria-pressed','true');
       } catch { silence(); }

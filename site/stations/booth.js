@@ -73,6 +73,7 @@ window.CMStations.booth = function (ui) {
   function paint() {
     const mist=closed && hazard==='inside';
     const figure=closed && (hazard==='outside' || hazard==='ventilating');
+    ui.setAudioTrack(mist||figure?8:0);
     station.classList.toggle('bt-condensing',mist);
     station.classList.toggle('bt-watched',figure);
     station.classList.toggle('bt-looking-down',hazard==='ventilating');

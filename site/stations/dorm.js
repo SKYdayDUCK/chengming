@@ -27,7 +27,7 @@ let resident;
   const title = ui.textSlot(root.querySelector('[data-part-title]'),(hired?zones:publicZones).map(([,label])=>label));
   const controls = root.querySelector('.res-switches');
   controls.classList.toggle('res-employee-switches',hired);
-  const coldRoom = ['室温降至 17℃。本层亮灯洗衣房可供短时暂避。','室温降至 17℃。前往亮灯公共区域。'];
+  const coldRoom = ['室温降至 17.5℃。本层亮灯洗衣房可供短时暂避。','室温降至 17.5℃。前往亮灯公共区域。'];
   const mistookUniform = '旧版灰白马甲。退回床铺，保持安静，直至声响消失。';
   const note = ui.textSlot(root.querySelector('.res-sense'),hired?[
     '门闩已到位。卫生间照明已接通。','实体工牌已平扣，人像面朝下。','帘缝已收至两指以内。','温控面板已上线。',
@@ -82,6 +82,9 @@ let resident;
     readout.textContent='';
     if(!hired){ note.textContent=publicNotes[selected]; return; }
     const s = shift();
+    const slippedLatch=selected==='latch'&&!state.locked&&s.between(14,360);
+    const abnormalVisitor=selected==='eye'&&state.encounter==='seen';
+    ui.setAudioTrack(s.night&&(selected==='air'||slippedLatch||abnormalVisitor)?8:0);
     switch(selected) {
       case 'latch':
         note.textContent=state.locked?'门闩已到位。':night?'门闩位置异常。黄铜插销停在锁孔外沿。':'门闩传感器待检。';

@@ -171,6 +171,25 @@
       cancelAnimationFrame(job);draw(performance.now());
       if(!document.hidden&&!reduced.matches&&(!isolated||!audio.paused))job=requestAnimationFrame(loop);
     }
+    let trackSource;
+    function syncSoloVolume(){
+      if(trackSource)return;
+      const settings=window.ChengmingAudioEngine.getState();
+      audio.muted=!settings.soundEnabled;
+      audio.volume=settings.volume;
+    }
+    function connectSolo(){
+      const engine=window.ChengmingAudioEngine;
+      if(!trackSource && location.protocol!=='file:'){
+        const graph=engine.getAudioGraph();
+        if(graph){
+          trackSource=graph.context.createMediaElementSource(audio);
+          trackSource.connect(graph.output);
+          audio.muted=false;audio.volume=1;
+        }
+      }
+      syncSoloVolume();
+    }
     function visibility(){if(document.hidden)audio.pause();refresh();}
     function stopAudio(){
       audio.pause();if(audio.hasAttribute('src')){audio.removeAttribute('src');audio.load();}
@@ -185,6 +204,7 @@
       interlock.hidden=true;
       isolated=true;trackStatus.textContent='CH 03 / 独奏';audio.inert=false;
       if(!audio.hasAttribute('src'))audio.src='../assets/b07-track03.ogg';
+      connectSolo();
       audio.currentTime=0;
       audio.play().catch(()=>{if(isolated)trackStatus.textContent='CH 03 / 待播放';});
       refresh();
@@ -193,12 +213,15 @@
     audio.addEventListener('play',refresh);audio.addEventListener('pause',refresh);
     audio.addEventListener('seeked',refresh);audio.addEventListener('timeupdate',()=>{if(reduced.matches)draw();});
     document.addEventListener('visibilitychange',visibility);
+    document.addEventListener('cm:audiochange',syncSoloVolume);
     window.addEventListener('pagehide',stopAudio);
     reduced.addEventListener('change',refresh);refresh();
     return {select,reset,destroy(){
       closed=true;isolated=false;stopAudio();cancelAnimationFrame(job);resize.disconnect();
       audio.removeEventListener('play',refresh);audio.removeEventListener('pause',refresh);
       document.removeEventListener('visibilitychange',visibility);
+      document.removeEventListener('cm:audiochange',syncSoloVolume);
+      trackSource?.disconnect();
       window.removeEventListener('pagehide',stopAudio);
       reduced.removeEventListener('change',refresh);scope.remove();
     }};

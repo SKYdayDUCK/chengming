@@ -86,6 +86,7 @@
         if(hired&&step===1)actions+=button('corner','在平台转角停步');
       }
       controls.innerHTML=actions;message.textContent=feedback;
+      ui.setAudioTrack(mode==='footsteps'||mode==='repeat'?9:0);
       if(focus)(root.querySelector('[data-st="'+focus+'"]:not([disabled])')||controls.querySelector('button'))?.focus({preventScroll:true});
     }
     function leave(){

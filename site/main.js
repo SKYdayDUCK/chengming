@@ -44,11 +44,11 @@ const state = {
 };
 
 /* =========================================================
-   音频引擎（全部实时合成，无外部音频文件）
+   首页现场声（灯管、脚步与终端提示音）
    ========================================================= */
 const audio = (() => {
   let ctx, master, out, started = false, on = false;
-  let padGain, pads = [], droneGain, humGain, noiseGain, noiseBuf, nextBeat = 0;
+  let humGain, noiseGain, noiseBuf, nextBeat = 0;
 
   function makeNoise(sec = 2) {
     const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate);
@@ -57,33 +57,14 @@ const audio = (() => {
     return b;
   }
   function start() {
-    if (started) { ctx.resume(); on = true; master.gain.setTargetAtTime(.9, ctx.currentTime, .4); return; }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    ctx = new AC();
-    master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    if (started) { on = true; return; }
+    const graph = window.ChengmingAudioEngine.getAudioGraph();
+    if (!graph) return;
+    ctx = graph.context;
+    master = ctx.createGain(); master.gain.value = 0; master.connect(graph.output);
     master.gain.setTargetAtTime(.9, ctx.currentTime, 1.2);
     out = ctx.createDynamicsCompressor(); out.threshold.value = -14; out.connect(master);
     noiseBuf = makeNoise(2);
-
-    // 温柔的 Cmaj9 铺底
-    padGain = ctx.createGain(); padGain.gain.value = 0;
-    const padF = ctx.createBiquadFilter(); padF.type = 'lowpass'; padF.frequency.value = 1200; padF.Q.value = .6;
-    padGain.connect(padF); padF.connect(out);
-    const lfo = ctx.createOscillator(), lfoG = ctx.createGain();
-    lfo.frequency.value = .07; lfoG.gain.value = 500; lfo.connect(lfoG); lfoG.connect(padF.frequency); lfo.start();
-    [130.81, 261.63, 329.63, 392.0, 493.88, 587.33].forEach((f, i) => {
-      const o = ctx.createOscillator(); o.type = i % 2 ? 'sine' : 'triangle'; o.frequency.value = f;
-      o._sign = i % 2 ? 1 : -1;
-      const g = ctx.createGain(); g.gain.value = i === 0 ? .5 : .22;
-      o.connect(g); g.connect(padGain); o.start(); pads.push(o);
-    });
-
-    // 低频嗡鸣
-    droneGain = ctx.createGain(); droneGain.gain.value = 0;
-    const dF = ctx.createBiquadFilter(); dF.type = 'lowpass'; dF.frequency.value = 150; dF.Q.value = 4;
-    droneGain.connect(dF); dF.connect(out);
-    [41.2, 41.9, 61.7].forEach(f => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(droneGain); o.start(); });
 
     // 日光灯电流声
     humGain = ctx.createGain(); humGain.gain.value = 0;
@@ -102,9 +83,6 @@ const audio = (() => {
   function update(c) {
     if (!started) return;
     const t = ctx.currentTime;
-    padGain.gain.setTargetAtTime(on ? .07 * (1 - sstep(.3, .62, c)) : 0, t, .6);
-    pads.forEach(o => o.detune.setTargetAtTime(o._sign * c * c * 140, t, .8));
-    droneGain.gain.setTargetAtTime(on ? sstep(.28, 1, c) * .42 : 0, t, .8);
     humGain.gain.setTargetAtTime(on ? sstep(.55, .9, c) * .07 : 0, t, .5);
     noiseGain.gain.setTargetAtTime(on ? sstep(.45, 1, c) * .06 : 0, t, .8);
     if (on && c > .74 && t > nextBeat && !state.scriptLock) {
@@ -155,14 +133,11 @@ const audio = (() => {
   }
   function silence() { if (started) master.gain.setTargetAtTime(0, ctx.currentTime, .03); }
   function restore() { if (started && on) master.gain.setTargetAtTime(.9, ctx.currentTime, 1.5); }
-  function toggle() {
-    if (!started) { start(); return true; }
-    on = !on;
-    master.gain.setTargetAtTime(on ? .9 : 0, ctx.currentTime, .2);
-    if (on) ctx.resume();
-    return on;
+  function sync() {
+    on = state.entered && window.ChengmingAudioEngine.getState().soundEnabled;
+    if (on && !started) start();
   }
-  return { start, update, blip, burst, tick, flick, scream, silence, restore, toggle, get on() { return started && on; } };
+  return { sync, update, blip, burst, tick, flick, scream, silence, restore };
 })();
 
 /* =========================================================
@@ -185,8 +160,8 @@ function enter(sound) {
   if (state.entered) return;
   state.entered = true;
   state.startTime = performance.now();
-  if (sound) audio.start();
-  updateSoundLabel();
+  window.ChengmingAudioEngine.setEnabled(sound);
+  audio.sync();
   gate.classList.add('gone');
   body.classList.remove('locked');
   splitHero();
@@ -323,6 +298,7 @@ function applyStage(c) {
   state.stage = s;
   window.CMPortal?.takeover(c);
   for (let i = 1; i < STAGES.length; i++) body.classList.toggle('s' + i, s >= i);
+  document.dispatchEvent(new Event('cm:homeaudio'));
   if (!document.hidden) document.title = TITLES[s];
   $('#headcount').textContent = (s >= 4 || infected) ? '12,484' : '12,483';
 }
@@ -719,6 +695,8 @@ function lockScroll(on) {
   window[f]('wheel', pd, { passive: false });
   window[f]('touchmove', pd, { passive: false });
   window[f]('keydown', pk, { passive: false });
+  body.toggleAttribute('data-cm-attendance-takeover', on);
+  document.dispatchEvent(new Event('cm:homeaudio'));
 }
 
 async function typeLine(text, cls) {
@@ -809,8 +787,7 @@ if (qs.has('y')) {
 }
 
 /* ---------------- 声音按钮 / 重置 ---------------- */
-function updateSoundLabel() { $('#soundLabel').textContent = audio.on ? '声效开' : '声效关'; }
-$('#soundBtn').addEventListener('click', () => { audio.toggle(); updateSoundLabel(); });
+document.addEventListener('cm:audiochange', audio.sync);
 $('#resetBtn').addEventListener('click', () => {
   CM.clear();
   window.CMPapers?.clearStickers();
