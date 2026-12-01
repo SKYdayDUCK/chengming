@@ -29,7 +29,7 @@
   --cm-eye-light: #ffb6c6;
 }
 
-.cm-acoustic .cm-eye-button {
+.cm-acoustic :is(.cm-eye-button, .cm-eye-next) {
   position: relative;
   display: grid;
   place-items: center;
@@ -45,6 +45,50 @@
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
+
+.cm-acoustic .cm-eye-next {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 72%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: var(--cm-eye-size);
+  height: var(--cm-eye-size);
+  max-width: 56%;
+  max-height: 100%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  color: var(--cm-eye-light);
+}
+
+.cm-eye-next::before, .cm-eye-next::after { content: ""; }
+
+.cm-eye-next::before {
+  border-block: 5.5px solid transparent;
+  border-left: 8px solid currentColor;
+}
+
+.cm-eye-next::after {
+  width: 2px;
+  height: 11px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.cm-eye-next:not(:disabled):is(:where(html:not([data-pointer-lag])) :hover, .cm-lag-hover),
+.cm-eye-next:focus-visible {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.cm-eye-next:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+.cm-eye-next:disabled { opacity: .4; cursor: default; }
 
 .cm-acoustic .cm-eye-button:focus-visible {
   outline: none !important;
@@ -303,6 +347,8 @@
     repeating-linear-gradient(0deg, #ffffff18 0 1px, transparent 1px 5px),
     linear-gradient(0deg, var(--cm-eye-light), color-mix(in srgb, var(--cm-eye-hue) 61%, transparent) 55%, transparent);
 }
+
+.cm-eye-controls { position: relative; }
 
 .cm-eye-dial {
   position: relative;

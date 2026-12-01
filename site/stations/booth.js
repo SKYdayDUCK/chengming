@@ -75,6 +75,7 @@ window.CMStations.booth = function (ui) {
   const emit=(id,variant,host=station,detail)=>window.CMMid?.emit(id,variant,host,detail);
   let round=night?'inside':'outside', hazard='', activeSince=0, watchUntil=0;
   let departurePending=false, stopped=false, callStatus='off', covered=false;
+  let entered=false;
   const format=seconds=>String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
   function priority(date=CMClock.now()) {
     return closed&&reservation&&+date>=reservation.start&&+date<reservation.end;
@@ -91,6 +92,8 @@ window.CMStations.booth = function (ui) {
   function paint() {
     const mist=closed && hazard==='inside';
     const figure=closed && (hazard==='outside' || hazard==='ventilating');
+    // The initial preview runs its clock, but only an entered session or a live incident owns the scene.
+    station.toggleAttribute('data-bt-engaged',closed&&(entered||mist||figure||callStatus!=='off'));
     ui.setAudioTrack(mist||figure?8:0);
     station.classList.toggle('bt-condensing',mist);
     station.classList.toggle('bt-watched',figure);
@@ -115,6 +118,7 @@ window.CMStations.booth = function (ui) {
   }
   function leave(message) {
     closed=false;
+    entered=false;
     hazard=''; callStatus='off'; departurePending=false; covered=false; frosted=false; reservation=null;
     glaze.setAttribute('aria-pressed','false');
     cover.setAttribute('aria-pressed','false');
@@ -126,6 +130,7 @@ window.CMStations.booth = function (ui) {
   function enter(slot) {
     if(stopped) return;
     closed=true;
+    entered=true;
     reservation=slot;
     since=performance.now();
     round=round==='inside'?'outside':'inside';

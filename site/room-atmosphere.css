@@ -1,0 +1,307 @@
+.cm-room-light {
+  --cm-room-shadow: hsl(var(--cm-room-hue) 31% 10% / .62);
+  --cm-room-ink: hsl(var(--cm-room-hue) 31% 22% / .53);
+  --cm-room-color: hsl(var(--cm-room-hue) 42% 67% / .54);
+  --cm-room-light-color: hsl(var(--cm-room-hue) 77% 92% / .77);
+  --cm-room-bias: 1;
+  --cm-room-shift: calc(var(--cm-room-bias) * var(--cm-room-travel));
+  --cm-room-edge: clamp(38px, 9vw, 160px);
+  --cm-room-cycle: 16s;
+  --cm-room-drift-x: calc(12px * var(--cm-room-bias));
+  --cm-room-drift-y: 9px;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: var(--cm-room-amount, 0);
+  contain: paint;
+}
+
+.cm-room-light[hidden] { display: none !important; }
+.cm-room-light[data-light-side="left"] { --cm-room-bias: -1; }
+.cm-room-light[data-light="night"], .cm-room-light[data-light="sublevel"] {
+  --cm-room-shadow: hsl(var(--cm-room-hue) 48% 6% / .82);
+  --cm-room-ink: hsl(var(--cm-room-hue) 42% 19% / .65);
+  --cm-room-color: hsl(var(--cm-room-hue) 49% 61% / .6);
+}
+
+.cm-room-light--viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 43;
+}
+
+.cm-room-light--surface {
+  --cm-room-edge: clamp(17px, 5%, 70px);
+  --cm-room-cycle: 19s;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.binder .book-sheet:has(> .cm-room-light),
+#staffRecords:has(> .cm-room-light),
+.cm-hidden-scene:has(> .cm-room-light) { position: relative; }
+
+.room-picture.media-loading > .cm-room-light { display: none; }
+
+.cm-room-medium, .cm-room-signal {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.cm-room-medium {
+  background: var(--cm-room-medium, none);
+}
+
+.cm-room-signal {
+  background: var(--cm-room-signal, none);
+  transform: var(--cm-room-register, none);
+  animation: cm-room-drift var(--cm-room-cycle) ease-in-out infinite alternate;
+}
+
+@keyframes cm-room-drift {
+  0%, 20% { translate: 0 0; }
+  58%, 72% { translate: var(--cm-room-drift-x) var(--cm-room-drift-y); }
+  100% { translate: 0 0; }
+}
+
+/* Stainless steel scatters a broad raking light. Heat leaves a dark rim in its wake. */
+.cm-room-light[data-material="metal"] {
+  --cm-room-drift-x: calc(30px * var(--cm-room-bias));
+  --cm-room-drift-y: 2px;
+  --cm-room-register: translateX(calc(var(--cm-room-shift) * -.72));
+  --cm-room-medium:
+    radial-gradient(ellipse 77% 82% at var(--cm-room-origin) 29%, transparent 38%, var(--cm-room-shadow) 137%),
+    linear-gradient(0deg, var(--cm-room-ink), transparent 17%);
+  --cm-room-signal:
+    linear-gradient(var(--cm-room-angle), transparent 35%, var(--cm-room-color) 53%, var(--cm-room-light-color) 60%, transparent 72%)
+    100% 83% / 100% 17% no-repeat,
+    linear-gradient(var(--cm-room-angle), transparent 18%, var(--cm-room-ink) 43%, var(--cm-room-light-color) 51%, transparent 80%)
+    var(--cm-room-origin) 12% / 28% 1px no-repeat;
+}
+
+[data-material="metal"].cm-room-light--viewport .cm-room-signal {
+  mask-image: linear-gradient(#000 0 14%, transparent 26% 65%, #000 83%);
+}
+
+[data-material="metal"].cm-room-light--surface {
+  --cm-room-signal:
+    linear-gradient(var(--cm-room-angle), transparent 25%, var(--cm-room-color) 48%, var(--cm-room-light-color) 56%, transparent 68%),
+    repeating-linear-gradient(178deg, transparent 0 9px, var(--cm-room-ink) 10px, var(--cm-room-light-color) 11px, transparent 13px 49px);
+}
+
+[data-material="metal"].cm-room-light--surface .cm-room-signal {
+  mask-image: linear-gradient(0deg, #000, transparent 34% 72%, #0005);
+}
+
+.cm-room-light[data-space="canteen"][data-depth="3"] .cm-room-signal {
+  mask-image: linear-gradient(0deg, #000, transparent 27% 73%, #0008);
+  animation-duration: 9s;
+}
+
+/* A paper edge keeps one rule in register while the duplicate trails into the gutter. */
+.cm-room-light[data-material="paper"] {
+  --cm-room-cycle: 20s;
+  --cm-room-drift-x: calc(3px * var(--cm-room-bias));
+  --cm-room-drift-y: 5px;
+  --cm-room-paper-side: calc(100% - var(--cm-room-edge) * .67);
+  --cm-room-paper-echo: calc(var(--cm-room-paper-side) - var(--cm-room-shift) * .72);
+  --cm-room-medium:
+    linear-gradient(90deg, var(--cm-room-ink), transparent var(--cm-room-edge), transparent calc(100% - var(--cm-room-edge)), var(--cm-room-shadow)),
+    linear-gradient(0deg, var(--cm-room-ink), transparent 18%);
+  --cm-room-signal:
+    linear-gradient(var(--cm-room-ink), var(--cm-room-color) 68%, transparent) var(--cm-room-paper-side) 23% / 1px 48% no-repeat,
+    linear-gradient(180deg, transparent 9%, var(--cm-room-color) 24% 62%, transparent) var(--cm-room-paper-echo) 33% / 1px 57% no-repeat,
+    repeating-linear-gradient(0deg, var(--cm-room-ink) 0 1px, transparent 1px 11px)
+    calc(var(--cm-room-paper-echo) + 3px) calc(55% + var(--cm-room-phase)) / 7px 32% no-repeat,
+    radial-gradient(ellipse at center, var(--cm-room-color), transparent 70%) var(--cm-room-paper-side) calc(72% + var(--cm-room-phase)) / 42px 11% no-repeat;
+}
+
+.cm-room-light[data-material="paper"][data-light-side="left"] { --cm-room-paper-side: calc(var(--cm-room-edge) * .67); }
+[data-material="paper"].cm-room-light--surface {
+  --cm-room-medium:
+    linear-gradient(90deg, var(--cm-room-ink), transparent 13px, transparent calc(100% - 17px), var(--cm-room-ink)),
+    linear-gradient(0deg, var(--cm-room-ink), transparent 12px);
+}
+
+.book-sheet > .cm-room-light[data-material="paper"], #staffRecords > .cm-room-light[data-material="paper"], .cm-hidden-scene > .cm-room-light[data-material="paper"] {
+  --cm-room-edge: 14px;
+  --cm-room-paper-echo: calc(var(--cm-room-paper-side) - var(--cm-room-shift) * .32);
+}
+
+/* The reflection in the front glass slips away from the reflection on the back. */
+.cm-room-light[data-material="glass"] {
+  --cm-room-cycle: 14s;
+  --cm-room-drift-x: calc(23px * var(--cm-room-bias));
+  --cm-room-drift-y: -8px;
+  --cm-room-register: translateX(calc(var(--cm-room-shift) * .8));
+  --cm-room-span: calc(2.5% + var(--cm-room-travel) * .64);
+  --cm-room-medium:
+    radial-gradient(ellipse 82% 95% at var(--cm-room-origin) 26%, transparent 28%, var(--cm-room-shadow) 112%),
+    linear-gradient(var(--cm-room-angle), transparent 63%, var(--cm-room-ink) 84%, transparent 99%);
+  --cm-room-signal:
+    linear-gradient(var(--cm-room-angle), transparent 46%, var(--cm-room-light-color) 47%, var(--cm-room-color) 47.25%, transparent 49%),
+    linear-gradient(var(--cm-room-angle), transparent calc(47% + var(--cm-room-span)), var(--cm-room-color) calc(48% + var(--cm-room-span)), transparent calc(50% + var(--cm-room-span)));
+}
+
+.cm-room-light[data-material="glass"] .cm-room-signal {
+  mask-image: radial-gradient(ellipse 81% 66% at 50% 52%, transparent 49%, #0009 80%, #000);
+}
+
+[data-material="glass"].cm-room-light--surface .cm-room-signal {
+  mask-image: linear-gradient(180deg, #000, transparent 41% 68%, #0005);
+}
+
+.cm-room-light[data-space="booth"] .cm-room-signal { animation-duration: 23s; }
+.cm-room-light[data-space="salon"] .cm-room-signal { animation-direction: alternate-reverse; }
+
+/* The open side of a doorway stays lit until the source is briefly obscured. */
+.cm-room-light[data-material="threshold"] {
+  --cm-room-cycle: 17s;
+  --cm-room-register: translateX(calc(var(--cm-room-shift) * -.46));
+  --cm-room-medium:
+    radial-gradient(ellipse 59% 94% at var(--cm-room-origin) 57%, transparent 33%, var(--cm-room-shadow) 116%),
+    linear-gradient(var(--cm-room-angle), var(--cm-room-shadow), transparent 24% 84%, var(--cm-room-ink));
+  --cm-room-signal:
+    linear-gradient(90deg, transparent, var(--cm-room-light-color) 56%, transparent) var(--cm-room-origin) 94% / 35% 2px no-repeat,
+    radial-gradient(ellipse 46% 62% at var(--cm-room-origin) 99%, var(--cm-room-color), transparent 76%);
+}
+
+.cm-room-light[data-material="threshold"][data-light-side="right"] {
+  --cm-room-medium:
+    radial-gradient(ellipse 60% 94% at var(--cm-room-origin) 55%, transparent 30%, var(--cm-room-shadow) 114%),
+    linear-gradient(var(--cm-room-angle), var(--cm-room-ink), transparent 16% 78%, var(--cm-room-shadow));
+}
+
+.cm-room-light[data-material="threshold"] .cm-room-signal {
+  clip-path: polygon(12% 82%, 95% 86%, 100% 100%, 0 100%);
+  animation-name: cm-room-occlusion;
+}
+
+[data-material="threshold"].cm-room-light--surface .cm-room-signal {
+  inset: auto 0 0;
+  height: 37%;
+  clip-path: polygon(27% 0, 76% 9%, 100% 100%, 0 100%);
+}
+
+@keyframes cm-room-occlusion {
+  0%, 32%, 100% { opacity: .9; }
+  39%, 63% { opacity: .22; }
+  78% { opacity: .68; }
+}
+
+.cm-room-light[data-space="dorm"] { --cm-room-cycle: 27s; }
+.cm-room-light[data-space="lift"] { --cm-room-cycle: 11s; }
+.cm-room-light[data-space="h14"] .cm-room-signal { animation-timing-function: steps(3, end); }
+
+/* Low monitor spill. The timing line re-registers after a screen crossing. */
+.cm-room-light[data-material="circuitry"] {
+  --cm-room-cycle: 10s;
+  --cm-room-drift-x: 0px;
+  --cm-room-drift-y: 32px;
+  --cm-room-register: translateY(var(--cm-room-phase));
+  --cm-room-readhead: calc(62% + var(--cm-room-travel) * -.51);
+  --cm-room-medium:
+    linear-gradient(90deg, var(--cm-room-shadow), transparent 20% 80%, var(--cm-room-shadow)),
+    radial-gradient(ellipse 70% 75% at var(--cm-room-origin) 38%, transparent 25%, var(--cm-room-ink));
+  --cm-room-signal:
+    linear-gradient(90deg, var(--cm-room-color), transparent 20% 73%, var(--cm-room-light-color)) 0 var(--cm-room-readhead) / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, var(--cm-room-color), transparent) 0 calc(var(--cm-room-readhead) + 6px) / 100% 1px no-repeat,
+    repeating-linear-gradient(0deg, transparent 0 4px, var(--cm-room-ink) 4px 5px, transparent 5px 8px)
+    0 calc(var(--cm-room-readhead) - 13px) / 100% 24px no-repeat;
+}
+
+.cm-room-light[data-material="circuitry"] .cm-room-signal {
+  mask-image: linear-gradient(90deg, #000, transparent 27% 73%, #000);
+  animation-timing-function: steps(12, end);
+}
+
+[data-material="circuitry"].cm-room-light--surface {
+  --cm-room-readhead: calc(18% + var(--cm-room-travel) * 2);
+}
+
+.cm-room-light[data-space="b-07"] { --cm-room-cycle: 24s; --cm-room-drift-y: 19px; }
+.cm-room-light[data-space="h15"] { --cm-room-cycle: 7s; --cm-room-drift-y: -35px; }
+
+/* Light glances across separate shallow puddles and vanishes between rows of glaze. */
+.cm-room-light[data-material="water"] {
+  --cm-room-cycle: 22s;
+  --cm-room-drift-x: calc(16px * var(--cm-room-bias));
+  --cm-room-drift-y: -12px;
+  --cm-room-register: translateX(calc(var(--cm-room-shift) * .45));
+  --cm-room-medium:
+    radial-gradient(ellipse 76% 78% at var(--cm-room-origin) 38%, transparent 23%, var(--cm-room-shadow) 125%),
+    linear-gradient(0deg, var(--cm-room-ink), transparent 14%);
+  --cm-room-signal:
+    radial-gradient(ellipse 90% 160% at 38% -85%, transparent 62%, var(--cm-room-light-color) 65%, transparent 68%) 8% 84% / 23% 20px no-repeat,
+    radial-gradient(ellipse 110% 165% at 54% -65%, transparent 53%, var(--cm-room-color) 59%, transparent 65%) 12% 91% / 25% 21px no-repeat,
+    radial-gradient(ellipse 98% 145% at 61% -70%, transparent 57%, var(--cm-room-light-color) 61%, transparent 65%) 97% 71% / 24% 14px no-repeat,
+    repeating-linear-gradient(178deg, transparent 0 20px, var(--cm-room-ink) 21px, transparent 24px 51px) 100% 100% / 15% 38% no-repeat,
+    radial-gradient(ellipse 29% 22% at var(--cm-room-origin) 98%, var(--cm-room-color), transparent);
+}
+
+[data-material="water"].cm-room-light--surface {
+  --cm-room-medium:
+    radial-gradient(ellipse 72% 76% at var(--cm-room-origin) 38%, transparent 40%, var(--cm-room-shadow) 117%);
+}
+
+.cm-room-light[data-space="laundry"] { --cm-room-cycle: 12s; }
+.cm-room-light[data-space="clinic"] { --cm-room-drift-y: 4px; }
+
+/* High glazing casts a frame. The return from the far wing arrives a mullion late. */
+.cm-room-light[data-material="exterior"] {
+  --cm-room-cycle: 24s;
+  --cm-room-drift-x: calc(36px * var(--cm-room-bias));
+  --cm-room-drift-y: 12px;
+  --cm-room-register: translateX(calc(var(--cm-room-shift) * -.9));
+  --cm-room-medium:
+    radial-gradient(ellipse 90% 85% at var(--cm-room-origin) 14%, var(--cm-room-color), transparent 46%),
+    radial-gradient(ellipse 72% 90% at var(--cm-room-origin) 44%, transparent 25%, var(--cm-room-shadow) 118%);
+  --cm-room-signal:
+    repeating-linear-gradient(var(--cm-room-angle), transparent 0 24%, var(--cm-room-ink) 24.6% 25.8%, var(--cm-room-color) 26%, transparent 27% 33%);
+}
+
+.cm-room-light[data-material="exterior"] .cm-room-signal {
+  mask-image: linear-gradient(155deg, #000 3%, transparent 36% 72%, #0009 101%);
+}
+
+.cm-room-light[data-space="w-17"] {
+  --cm-room-cycle: 29s;
+  --cm-room-shadow: #162313b0;
+  --cm-room-color: #9fba7e91;
+}
+
+.cm-room-light[data-space="w-17"] .cm-room-signal {
+  animation-direction: alternate-reverse;
+  mask-image: radial-gradient(ellipse 52% 47% at 8% 6%, #000 11%, transparent 100%);
+}
+
+.cm-room-light[data-space="r-03"] { --cm-room-cycle: 28s; --cm-room-drift-x: 4px; --cm-room-drift-y: 0px; }
+.cm-room-light[data-space="a-04"] { --cm-room-cycle: 25s; --cm-room-drift-x: 0px; --cm-room-drift-y: 2px; }
+
+[data-depth="0"].cm-room-light--viewport .cm-room-signal { opacity: .7; }
+.cm-room-light[data-depth="1"] { --cm-room-drift-y: 15px; }
+[data-depth="2"].cm-room-light--viewport, [data-depth="3"].cm-room-light--viewport { --cm-room-edge: clamp(29px, 11vw, 185px); }
+.cm-room-light[data-depth="3"][data-material="circuitry"] { --cm-room-drift-y: -48px; }
+.cm-room-light[data-depth="3"][data-material="paper"] { --cm-room-drift-x: 0px; --cm-room-drift-y: 18px; }
+.cm-room-light[data-depth="3"][data-material="glass"] { --cm-room-drift-x: calc(31px * var(--cm-room-bias)); }
+
+@media (max-width: 680px) {
+  .cm-room-light--viewport, [data-depth].cm-room-light--viewport { --cm-room-edge: 24px; }
+  .cm-room-light--viewport .cm-room-medium {
+    mask-image: radial-gradient(ellipse 70% 80% at 50% 47%, transparent 46%, #0009 94%, #000);
+  }
+  .cm-room-light--viewport .cm-room-signal { inset-inline: -8px; }
+  [data-material="glass"].cm-room-light--viewport .cm-room-signal {
+    mask-image: radial-gradient(ellipse 91% 61% at 50% 51%, transparent 54%, #000 93%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-room-light .cm-room-signal { animation: none; transform: none; }
+}
+
+@media print {
+  .cm-room-light { display: none !important; }
+}

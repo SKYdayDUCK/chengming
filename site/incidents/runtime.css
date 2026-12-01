@@ -1,3 +1,5 @@
+@import url("breach.css");
+
 .cm-incident-dialog,
 .cm-incident-local {
   --incident-blue: #1c3554;

@@ -222,6 +222,7 @@
         after: () => { const trip = teaTrip(); if (trip?.phase === 'hall') teaPhase(trip, 'cab'); }
       }),
       outcome(3, '跨出门槛后提交本人豁免', '核销成于门槛外', '本次禁入违规已由本人核销。门槛灯恢复稳定，办公层拐角后的脚步仍需按外部规则处理。', 'SP-07', {
+        breach: false,
         location: teaPoint,
         variant: 'H07', change: false, when: ctx => ctx.teaResult === 'waived' && Boolean(state.read().events[ctx.teaViolationKey]?.waived)
       }),
@@ -307,6 +308,7 @@
   }
 
   const attendanceResult = (id, uncovered, title, level, fx, daysMatch = () => true) => outcome(level, '查看本人主楼考勤回执', title, attendanceText, fx, {
+    breach: uncovered,
     change: uncovered ? { clearFlag: `${id}-trip` } : false,
     when: ctx => ctx.timeLayer === id && Boolean(state.read().events[ctx.attendanceKey]?.attendance) &&
       Boolean(ctx.attendance?.uncovered) === uncovered && daysMatch(ctx.attendance.days)

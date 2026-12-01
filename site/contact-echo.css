@@ -1,0 +1,300 @@
+.cm-contact-echo {
+  --contact-life: 620ms;
+  --contact-hand: 1;
+  --contact-opacity: .69;
+  --contact-light: #f3fff6;
+  --contact-stroke: 2px;
+  position: fixed;
+  z-index: 68;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  user-select: none;
+  animation: cm-contact-residue var(--contact-life) linear both;
+}
+
+.cm-contact-echo[data-intensity="night"] { --contact-opacity: .86; --contact-stroke: 4px; }
+.cm-contact-echo[data-intensity="deep"] { --contact-opacity: 1; --contact-stroke: 6px; }
+
+.cm-contact-echo > span {
+  position: absolute;
+  display: block;
+  width: var(--contact-width);
+  height: var(--contact-height);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+@keyframes cm-contact-residue {
+  0% { opacity: 0; }
+  9%, 26% { opacity: var(--contact-opacity); }
+  58% { opacity: calc(var(--contact-opacity) * .69); }
+  100% { opacity: 0; }
+}
+
+/* The second reflection sits behind the first surface of the laminated glass. */
+.cm-contact-echo[data-material="glass"] {
+  --contact-width: 68px;
+  --contact-height: 46px;
+}
+
+.cm-contact-echo[data-material="glass"] :is(.cm-contact-surface, .cm-contact-edge) {
+  border-radius: 48% 51% 50% 47% / 45% 60% 42% 56%;
+  mask-image: linear-gradient(133deg, transparent 6%, #000 35%, #000 66%, transparent 93%);
+}
+
+.cm-contact-echo[data-material="glass"] .cm-contact-surface {
+  z-index: 1;
+  box-shadow: inset 1px 2px 3px #e6f7efb8, inset -2px -2px 4px #183335a8;
+  background: conic-gradient(from 195deg at 49% 49%, #17342c12 10%, transparent 28%, #c9e4da2a 52%, transparent 73%);
+  backdrop-filter: blur(1.25px) contrast(1.11) saturate(.91);
+  transform: translate(-50%, -50%) rotate(-17deg) scale(.77, .55);
+}
+
+.cm-contact-echo[data-material="glass"] .cm-contact-edge {
+  z-index: 2;
+  box-shadow: inset 1px 1px 1.4px #f3fff6bd, inset -1px -2px 1.5px #10272e8c;
+  transform: translate(calc(-50% + var(--contact-stroke)), -44%) rotate(-17deg) scale(.96, .61);
+  animation: cm-contact-back-pane var(--contact-life) ease-out both;
+}
+
+.cm-contact-echo[data-material="glass"] .cm-contact-trace {
+  z-index: 3;
+  width: 40px;
+  height: 22px;
+  background: repeating-radial-gradient(ellipse at 47% 55%, transparent 0 4px, #d1e9df36 4.7px, transparent 5.4px 7.5px);
+  mask-image: radial-gradient(ellipse at 40% 49%, #000 4%, transparent 66%);
+  transform: translate(-57%, -55%) rotate(-23deg);
+}
+
+.cm-contact-reflection {
+  overflow: hidden;
+  mask-image: radial-gradient(ellipse 45% 37%, #000 11%, #000b 54%, transparent 91%);
+}
+
+.cm-contact-reflection img {
+  position: absolute;
+  max-width: none;
+  max-height: none;
+  transform: translate(calc(var(--contact-hand) * var(--contact-stroke)), -2px);
+}
+
+.cm-contact-echo[data-material="glass"] .cm-contact-reflection {
+  filter: contrast(1.14) saturate(.70) brightness(1.11);
+  animation: cm-contact-back-pane var(--contact-life) ease-out both;
+}
+
+@keyframes cm-contact-back-pane {
+  0%, 7% { opacity: 0; }
+  19%, 49% { opacity: .96; }
+  100% { opacity: .22; }
+}
+
+/* A raised fibre edge and the carbon copy under the last part of the stroke. */
+.cm-contact-echo[data-material="paper"] {
+  --contact-width: 66px;
+  --contact-height: 36px;
+}
+
+.cm-contact-echo[data-material="paper"] .cm-contact-surface {
+  background: radial-gradient(ellipse 45% 34% at 48% 50%, #544a3235, #745d3b12 58%, transparent 93%);
+  transform: translate(-50%, -50%) rotate(-12deg);
+}
+
+.cm-contact-echo[data-material="paper"] .cm-contact-edge {
+  background: linear-gradient(174deg, transparent 32%, #fff7dfb5 42%, #6249308c 45%,
+    #473c255e 49%, #ffeecf95 53%, transparent 60%);
+  mask-image: radial-gradient(ellipse 45% 34% at 46% 50%, #000 4%, #000d 34%, transparent 97%);
+  transform: translate(-50%, -50%) rotate(-10deg) scaleY(.62);
+  animation: cm-contact-paper-set var(--contact-life) cubic-bezier(.14,.52,.22,1) both;
+}
+
+.cm-contact-echo[data-material="paper"] .cm-contact-trace {
+  background: repeating-linear-gradient(175deg, transparent 0 3px, #63492934 3.3px, #ffefb934 4px, transparent 4.7px 6.4px);
+  mask-image: radial-gradient(ellipse 33% 20% at 48% 56%, #000 5%, transparent 90%);
+  transform: translate(-47%, -46%) rotate(-9deg);
+}
+
+.cm-contact-echo > .cm-contact-ink {
+  top: var(--ink-y);
+  left: var(--ink-x);
+  z-index: 2;
+  width: max-content;
+  height: auto;
+  white-space: pre;
+  clip-path: polygon(0 58%, 89% 47%, 100% 78%, 100% 100%, 0 100%);
+  transform: translate(calc(var(--contact-hand) * var(--contact-stroke) * .57), 1px) skewX(-5deg);
+  opacity: .8;
+  text-shadow: 1px 1px .6px currentColor;
+}
+
+@keyframes cm-contact-paper-set {
+  0% { scale: .61 .45; }
+  13% { scale: 1.18 .80; }
+  36%, 100% { scale: 1 1; }
+}
+
+/* The display loses individual rows, then one row returns off-register. */
+.cm-contact-echo[data-material="circuitry"] {
+  --contact-width: 120px;
+  --contact-height: 28px;
+}
+
+.cm-contact-echo[data-material="circuitry"] > span:not(.cm-contact-reflection) {
+  mask-image: linear-gradient(90deg, transparent, #000 23%, #000 73%, transparent);
+}
+
+.cm-contact-echo[data-material="circuitry"] .cm-contact-surface {
+  z-index: 2;
+  height: 7px;
+  background: linear-gradient(transparent, #221f298f 12% 30%, #b0cdb473 30% 40%, #17191cef 42% 71%, #647e6c65 78%, transparent 98%);
+  backdrop-filter: brightness(.78) saturate(.58) contrast(1.15);
+  animation: cm-contact-blanking var(--contact-life) steps(1, end) both;
+}
+
+.cm-contact-echo[data-material="circuitry"] .cm-contact-edge {
+  z-index: 3;
+  width: min(20vw, 76px);
+  height: 4px;
+  background: linear-gradient(#d4dfbfba 22%, #a0cbbb75 23% 48%, #252d24ad 57% 72%, transparent 86%);
+  transform: translate(calc(-43% + var(--contact-hand) * var(--contact-stroke)), 5px);
+  animation: cm-contact-displaced var(--contact-life) steps(1, end) both;
+}
+
+.cm-contact-echo[data-material="circuitry"] .cm-contact-trace {
+  background: repeating-linear-gradient(0deg, #101d2055 0 1px, #b5c2a43a 1px 1.5px, transparent 1.5px 3px);
+  height: 16px;
+  opacity: .65;
+}
+
+.cm-contact-echo[data-material="circuitry"] .cm-contact-reflection {
+  z-index: 1;
+  mask-image: linear-gradient(90deg, transparent 8%, #000 24% 75%, transparent 94%);
+  height: 6px;
+  filter: brightness(1.28) contrast(1.34);
+  transform: translate(-50%, 2px);
+}
+
+@keyframes cm-contact-blanking {
+  0%, 19% { opacity: .93; }
+  26% { opacity: .46; }
+  53%, 100% { opacity: 0; }
+}
+
+@keyframes cm-contact-displaced {
+  0% { opacity: 0; }
+  18%, 73% { opacity: .90; }
+  100% { opacity: 0; }
+}
+
+/* Grazing light catches one side of a contracting wave and the sink it leaves. */
+.cm-contact-echo[data-material="water"] {
+  --contact-width: 96px;
+  --contact-height: 50px;
+}
+
+.cm-contact-echo[data-material="water"] .cm-contact-surface {
+  z-index: 1;
+  background: radial-gradient(ellipse 29% 32% at 49% 48%, #1f384849 7%, #47697534 38%,
+    #c8e6db65 48%, #4a644a30 55%, transparent 90%);
+  transform: translate(-50%, -50%) rotate(-8deg);
+}
+
+.cm-contact-echo[data-material="water"] :is(.cm-contact-edge, .cm-contact-trace) {
+  z-index: 2;
+  border-radius: 53% 46% 48% 53% / 57% 48% 53% 46%;
+  box-shadow: inset 1px 1px 1px #d7f6f2da, inset -1px -1px 1.2px #203d4adb, 1px 1px 2px #d8e9f24d;
+  mask-image: conic-gradient(from 25deg, #000a, #0003 20%, #000 33%, #0003 56%, #000 87%, #000a);
+  transform: translate(-50%, -50%) rotate(-8deg);
+  animation: cm-contact-tide var(--contact-life) cubic-bezier(.16,.57,.34,1) both;
+}
+
+.cm-contact-echo[data-material="water"] .cm-contact-edge { scale: .76 .73; }
+.cm-contact-echo[data-material="water"] .cm-contact-trace {
+  width: 76px;
+  height: 38px;
+  animation-delay: 76ms;
+}
+
+.cm-contact-echo[data-material="water"] .cm-contact-reflection { filter: contrast(1.15) saturate(.77); }
+
+@keyframes cm-contact-tide {
+  0% { opacity: 0; scale: 1.10; }
+  16% { opacity: .95; }
+  61% { opacity: .77; scale: .47 .42; }
+  100% { opacity: 0; scale: .15 .18; }
+}
+
+/* A sliver of the light fits through the jamb before the shadow returns. */
+.cm-contact-echo[data-material="threshold"] {
+  --contact-width: 40px;
+  --contact-height: 104px;
+  --contact-light: #f6e1ac;
+}
+
+.cm-contact-echo[data-material="threshold"] .cm-contact-surface {
+  background: radial-gradient(ellipse 30% 46% at 54% 48%, #14263187 7%, #15263155 39%, transparent 96%);
+  transform: translate(-50%, -50%) rotate(2deg);
+  animation: cm-contact-shadow-arrives var(--contact-life) ease-in-out both;
+}
+
+.cm-contact-echo[data-material="threshold"] :is(.cm-contact-edge, .cm-contact-trace) {
+  background: linear-gradient(90deg, transparent 38%, #574d36aa 44%, var(--contact-light) 49%, #e4cea565 54%, transparent 67%);
+  mask-image: linear-gradient(0deg, transparent, #000 29%, #000 64%, transparent);
+  clip-path: polygon(45% 0, 50% 5%, 52% 56%, 62% 100%, 57% 99%, 48% 58%, 44% 25%);
+  transform: translate(-50%, -50%) rotate(2deg);
+}
+
+.cm-contact-echo[data-material="threshold"] .cm-contact-trace {
+  transform: translate(calc(-50% + var(--contact-hand) * var(--contact-stroke)), -50%) rotate(2deg);
+  filter: blur(2px);
+  opacity: .59;
+}
+
+@keyframes cm-contact-shadow-arrives {
+  0%, 17% {
+    opacity: .20;
+    translate: calc(var(--contact-hand) * var(--contact-stroke) * 1.6) 0;
+  }
+  67%, 100% { opacity: 1; translate: 0 0; }
+}
+
+.cm-contact-echo:is([data-material="metal"], [data-material="exterior"]) {
+  --contact-width: 74px;
+  --contact-height: 31px;
+  --contact-light: #f1dcadbd;
+}
+
+.cm-contact-echo[data-material="exterior"] {
+  --contact-width: 96px;
+  --contact-height: 44px;
+  --contact-light: #dfedddae;
+}
+
+.cm-contact-echo:is([data-material="metal"], [data-material="exterior"]) .cm-contact-surface {
+  background: radial-gradient(ellipse 46% 29%, #0b202d62 8%, #19343c2e 54%, transparent 95%);
+  transform: translate(-50%, -50%) rotate(-8deg);
+}
+
+.cm-contact-echo:is([data-material="metal"], [data-material="exterior"]) .cm-contact-edge {
+  background: linear-gradient(176deg, transparent 28%, var(--contact-light) 41%, #324a4c86 44% 53%, #bacbc753 61%, transparent 70%);
+  mask-image: radial-gradient(ellipse 46% 28%, #000 16%, #000a 58%, transparent 94%);
+  transform: translate(-50%, -50%) rotate(-8deg);
+}
+
+.cm-contact-echo:is([data-material="metal"], [data-material="exterior"]) .cm-contact-trace {
+  background: repeating-linear-gradient(177deg, transparent 0 2px, var(--contact-light) 2.5px, transparent 3px 5px);
+  mask-image: radial-gradient(ellipse 42% 21% at 52% 62%, #0007 6%, transparent 94%);
+  transform: translate(calc(-50% + var(--contact-hand) * var(--contact-stroke)), -50%) rotate(-8deg);
+}
+
+.cm-contact-echo[data-static], .cm-contact-echo[data-static] > span {
+  animation: none;
+}
+.cm-contact-echo[data-static] { opacity: calc(var(--contact-opacity) * .72); }
+
+@media (prefers-reduced-motion: reduce), print {
+  .cm-contact-echo, .cm-contact-echo > span { animation: none; }
+}
+
+@media print { .cm-contact-echo { display: none; } }

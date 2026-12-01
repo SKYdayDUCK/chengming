@@ -66,7 +66,7 @@
       id: 'CA-04', title: '异常餐食检查', object: '已查验餐盘',
       when: stage('inspection'),
       actions: [
-        { label: '停止食用，离场提交上报', level: 3, title: '交接联', text: '值班台整盘接收。异常餐食已登记，合规加分 1 分，官方违规豁免权 1 次。', fx: 'A4', variant: 'received', change: reward },
+        { label: '停止食用，离场提交上报', level: 3, breach: false, title: '交接联', text: '值班台整盘接收。异常餐食已登记，合规加分 1 分，官方违规豁免权 1 次。', fx: 'A4', variant: 'received', change: reward },
         { label: '餐盘仍有异常，确认取餐', level: 3, title: '第二份签收', text: '称重票末字洇墨，秤面多出一份签收手影。', fx: 'E1' },
         { label: '丢弃所选份次', level: 1, title: '份次已丢弃', text: '本份餐食已移出餐盘，称重台按余下份数更新。', fx: 'D1', variant: 'scale' }
       ]

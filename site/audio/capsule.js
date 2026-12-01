@@ -13,6 +13,17 @@
     host.setAttribute('aria-label', '音乐与音量');
     nav.insertBefore(host, nav.querySelector(':scope > .mobile-nav'));
     const eye = CMEyeDial.mount(host, engine.getLevels);
+    const skip = document.createElement('button');
+    skip.className = 'cm-eye-next';
+    skip.type = 'button';
+    skip.setAttribute('data-cm-audio-next', '');
+    skip.setAttribute('aria-label', '下一首');
+    const controls = document.createElement('div');
+    controls.className = 'cm-eye-controls';
+    eye.slider.before(controls);
+    controls.append(eye.slider, skip);
+    const isEyeTarget = target => eye.button.contains(target) || eye.clock.contains(target);
+    const isVolumeTarget = target => isEyeTarget(target) && target !== skip;
     let state = engine.getState();
     let open = false, hovering = false, keyboardFocus = false, touchOpen = false;
     let dismissed = false, usingKeyboard = false, pointer = null;
@@ -25,6 +36,7 @@
 
     function paint(seconds = percent()) {
       host.dataset.track = state.track;
+      skip.disabled = !state.canSkip;
       eye.render({
         enabled: state.playing, volume: state.volume, remaining: seconds, open,
         channel: state.channel, title: state.title
@@ -82,16 +94,18 @@
         advance();
       } else syncOpen();
     }
-    host.addEventListener('pointerenter', enterProjection);
-    host.addEventListener('pointerleave', event => {
+    function leaveProjection(event) {
       if (event.pointerType === 'touch') return;
       hovering = false;
       // Allow the pointer to cross the projection beam without spending another tick.
       if (!keyboardFocus && !touchOpen && pointer === null) clearTimeout(timeout);
       clearTimeout(leaveTimeout);
       leaveTimeout = setTimeout(syncOpen, 160);
-    });
-    eye.clock.addEventListener('pointerenter', enterProjection);
+    }
+    for (const surface of [eye.button, eye.clock]) {
+      surface.addEventListener('pointerenter', enterProjection);
+      surface.addEventListener('pointerleave', leaveProjection);
+    }
 
     function dismiss() {
       clearTimeout(leaveTimeout);
@@ -105,7 +119,7 @@
     document.addEventListener('keydown', event => {
       if (event.key === 'Tab') {
         usingKeyboard = true;
-        if (host.contains(document.activeElement)) { dismissed = false; keyboardFocus = true; syncOpen(); }
+        if (isEyeTarget(document.activeElement)) { dismissed = false; keyboardFocus = true; syncOpen(); }
       }
       if (event.key === 'Escape' && open) {
         if (eye.clock.contains(document.activeElement)) eye.button.focus({preventScroll: true});
@@ -114,28 +128,30 @@
     }, true);
     document.addEventListener('pointerdown', event => {
       usingKeyboard = keyboardFocus = false;
-      if (!host.contains(event.target)) { dismiss(); return; }
+      if (!isEyeTarget(event.target)) { dismiss(); return; }
       if (event.pointerType === 'touch') { dismissed = false; touchOpen = true; syncOpen(); }
     }, true);
     host.addEventListener('focusin', event => {
-      if (usingKeyboard || event.target.matches(':focus-visible')) {
+      if (isEyeTarget(event.target) && (usingKeyboard || event.target.matches(':focus-visible'))) {
         dismissed = false; keyboardFocus = true; syncOpen();
       }
     });
     host.addEventListener('focusout', event => {
-      if (!host.contains(event.relatedTarget)) { keyboardFocus = false; syncOpen(); }
+      if (isEyeTarget(event.target) && !isEyeTarget(event.relatedTarget)) { keyboardFocus = false; syncOpen(); }
     });
     eye.button.addEventListener('click', () => engine.toggle());
+    skip.addEventListener('click', () => engine.nextTrack());
 
     function adjust(value) {
       engine.setVolume(Math.min(100, Math.max(0, value)) / 100);
     }
     host.addEventListener('wheel', event => {
-      if (!event.deltaY || event.ctrlKey) return;
+      if (!isVolumeTarget(event.target) || !event.deltaY || event.ctrlKey) return;
       event.preventDefault();
       adjust(percent() - Math.sign(event.deltaY) * 2);
     }, {passive: false});
     host.addEventListener('keydown', event => {
+      if (!isVolumeTarget(event.target)) return;
       if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') adjust(percent() - 2);
       else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') adjust(percent() + 2);
       else if (event.target === eye.slider && event.key === 'Home') adjust(0);

@@ -6,6 +6,25 @@
   const state = () => window.CMCaseState;
   const employee = () => window.CMEmployee?.read();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const assets = new URL('../assets/', document.currentScript.src);
+  const breachStyles = {
+    A1: 'ink', A2: 'tear', A3: 'tear', A4: 'ink',
+    B1: 'signal', B2: 'signal', B3: 'fog', B4: 'tear',
+    C1: 'glass', C2: 'signal', C3: 'fog', C4: 'fog',
+    D1: 'signal', D2: 'threshold', D3: 'fog', D4: 'acoustic',
+    E1: 'ink', E2: 'blackout', E3: 'fog', E4: 'tear',
+    'SP-02': 'threshold', 'SP-03': 'tear', 'SP-05': 'ink', 'SP-06': 'fog',
+    'SP-07': 'threshold', 'SP-08': 'acoustic', 'SP-09': 'ink', 'SP-10': 'threshold',
+    'SP-11': 'threshold', 'SP-12': 'threshold'
+  };
+  const breachByIncident = {
+    'GY-04': 'water', 'GY-05': 'water',
+    'LF-01': 'threshold', 'LF-02': 'threshold', 'LF-03': 'threshold'
+  };
+  const locationStills = {
+    'w-17': 'glasshouse', 'r-03': 'tearoom', 'b-07': 'conduit', 'a-04': 'archives',
+    showroom: 'exhibit-after', staff: 'workstation-after'
+  };
   let dialog;
   let session;
 
@@ -124,6 +143,8 @@
   function clearReceipt(record) {
     clearInterval(record.countdown);
     record.fx?.dispose();
+    record.fracture?.destroy();
+    record.fracture = null;
     if (record.level === 3) freeze(record, false);
     record.level = null;
     record.fx = null;
@@ -317,7 +338,7 @@
     if (!code || !window.CMCaseFX) return null;
     const variant = text(action.variant, ctx);
     const value = text(action.fxText, ctx) ?? (code === 'SP-03' ? ctx.dish : ctx.employee);
-    return window.CMCaseFX.play(host, code, {variant, text: value, seed: eventKey,
+    return window.CMCaseFX.play(host, code, {variant, text: value, seed: eventKey, glassImpact: receipt.glassImpact,
       fromDecision: action.level > 1, reduce: reducedMotion.matches, decorative: true});
   }
 
@@ -334,6 +355,34 @@
     const {action, eventKey, ctx} = receipt;
     const eligible = action.level === 2 ? allowed(action.eligible, ctx) : Boolean(text(action.eligible, ctx));
     return eligible && Boolean(state()?.canRedeem(eventKey));
+  }
+
+  function stageBreach(record, content, title) {
+    const {action, ctx, prior} = record.receipt;
+    if (text(action.breach, ctx) === false || (action.level === 2 && prior?.waived)) return;
+    const style = breachByIncident[record.node.id] || breachStyles[text(action.fx, ctx)] || 'signal';
+    const room = ctx.body.dataset.room;
+    let still = locationStills[ctx.room] || 'center-after';
+    if (room) still = room === 'dorm' ? 'dorm-night' : room + '-after';
+    if (style === 'water') still = 'incident-pool';
+    content.dataset.breach = style;
+    content.dataset.night = String(window.CMClock?.isNight() ?? ctx.night);
+    content.style.setProperty('--breach-photo', `url("${new URL(still + '.webp', assets).href}")`);
+    const scene = create('div', 'cm-breach-scene');
+    scene.setAttribute('aria-hidden', 'true');
+    scene.append(create('div', 'cm-breach-plate'));
+    for (let i = 0; i < 3; i++) scene.append(create('i', 'cm-breach-fragment'));
+    scene.append(create('i', 'cm-breach-trace'));
+    content.prepend(scene);
+    if (style === 'ink' || style === 'tear') {
+      const label = title.textContent;
+      const chars = Array.from(label);
+      const last = chars.pop();
+      if (last) {
+        title.setAttribute('aria-label', label);
+        title.replaceChildren(chars.join(''), create('span', 'cm-breach-last', last));
+      }
+    }
   }
 
   function showReceipt(record) {
@@ -375,7 +424,14 @@
     if (waiver) controls.append(waiver);
     record.waiverButton = waiver;
     content.append(controls);
+    stageBreach(record, content, title);
     display(record, notice ? 'l2' : 'l3', content, title);
+    if (content.dataset.breach === 'glass' && window.CMGlass) {
+      receipt.glassImpact ??= CMGlass.sampleImpact();
+      record.fracture = CMGlass.mount(content.querySelector('.cm-breach-trace'), {
+        impact: receipt.glassImpact, variant: 'breach', reduced: reducedMotion.matches
+      });
+    }
     record.fx = play(fxHost, receipt);
     if (!record.fx) fxHost.remove();
     else record.fx.ready?.then(loaded => { if (!loaded) fxHost.remove(); });
@@ -427,9 +483,11 @@
 
     clearInterval(record.countdown);
     record.fx?.dispose();
+    record.fracture?.destroy();
+    record.fracture = null;
     const {action, ctx} = receipt;
     record.receipt = {...receipt, action: {...action,
-      eligible: false, receiptType: '澄明科技 · 官方豁免权核销回执',
+      eligible: false, breach: false, receiptType: '澄明科技 · 官方豁免权核销回执',
       fx: action.waiverFx ?? action.fx, variant: action.waiverVariant ?? (action.fx === 'SP-07' ? 'H07' : action.variant),
       text: text(action.waiverText, ctx) || '本次提交已核销，处置记录已归档。'},
       meta: {...receipt.meta, title: text(action.waiverTitle, ctx) || '官方豁免权已核销'}};
@@ -537,6 +595,11 @@
   }
 
   document.addEventListener('cmpaperscollect', signalArchive);
+  document.addEventListener('cmclockchange', event => {
+    if (!session?.level || !dialog?.open) return;
+    const content = dialog.querySelector('[data-breach]');
+    if (content) content.dataset.night = String(CMClock.isNight(event.detail.date));
+  });
 
   document.addEventListener('cmcasestatechange', () => {
     const waiver = session?.level && session.waiverButton;

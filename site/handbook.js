@@ -6,6 +6,10 @@
   const companyIds = ['company-1','company-2','company-3'];
   const dormIds = ['dorm-1','dorm-2','dorm-3'];
   const issued = new Set([1,7,8]);
+  const issuedCompanyIds = companyIds.filter(id => {
+    const {page,lines} = catalog[id];
+    return lines.some((_,index) => issued.has(page + index));
+  });
 
   function onsite() {
     const room = document.body.dataset.room;
@@ -20,28 +24,39 @@
     return [];
   }
 
-  function documents(hired, date, venue) {
+  function part(id, date, allowed = () => true) {
+    const rows = shelf.active(id,date).filter(({n}) => allowed(n));
+    return {id, ordered:shelf.numbered(id), rows};
+  }
+
+  function postedDocument(ids, date, tab, source) {
+    const first = ids[0];
+    const sheet = catalog[first];
+    const dorm = dormIds.includes(first);
+    const named = first.startsWith('sticker-') || first.startsWith('hidden-') || first.endsWith('-slip');
+    return {id:dorm ? 'dorm' : first, tab, title:named ? sheet.book+' · '+sheet.label : sheet.book,
+      source:dorm ? '现场公示 · 澄明人才公寓' : source, parts:ids.map(id => part(id,date))};
+  }
+
+  function documents(hired, date) {
     const found = new Set(Object.keys(catalog).filter(shelf.owns));
     if (!hired) return [...found].filter(shelf.envelope).map(id => {
       const [title,text] = shelf.envelope(id);
       return {id, tab:'archive', title, source:'个人留存 · 行政收件联', parts:[{id, rows:[{n:0,text}]}]};
     });
-    function part(id, allowed = () => true) {
-      const rows = shelf.active(id,date).filter(({n}) => allowed(n));
-      return {id, ordered:shelf.numbered(id), rows};
-    }
     const all = [
-      {id:'company', tab:'company', title:catalog['company-1'].book, source:'员工守则 · 全员通用制度', parts:companyIds.map(id => part(id,n => found.has(id) || issued.has(n)))},
-      {id:'research', tab:'research', title:catalog['tech-1'].book, source:'员工守则 · 本岗位专属规范', parts:['tech-1','tech-2'].map(id => part(id))}
+      {id:'company', tab:'company', title:catalog['company-1'].book, source:'员工守则 · 全员通用制度',
+        parts:companyIds.filter(id => found.has(id) || issuedCompanyIds.includes(id))
+          .map(id => part(id,date,n => found.has(id) || issued.has(n)))},
+      {id:'research', tab:'research', title:catalog['tech-1'].book, source:'员工守则 · 本岗位专属规范',
+        parts:['tech-1','tech-2'].map(id => part(id,date))}
     ];
-    const dorm = dormIds.filter(id => found.has(id) || venue.includes(id));
-    if (dorm.length) all.push({id:'dorm', tab:'dorm', title:catalog[dorm[0]].book, source:'现场公示 · 澄明人才公寓', parts:dorm.map(id => part(id))});
-    for (const id of new Set([...found,...venue])) {
+    const dorm = dormIds.filter(id => found.has(id));
+    if (dorm.length) all.push(postedDocument(dorm,date,'dorm'));
+    for (const id of found) {
       if (companyIds.includes(id) || dormIds.includes(id) || id.startsWith('tech-')) continue;
-      const sheet = catalog[id];
-      const named = id.startsWith('sticker-') || id.startsWith('hidden-') || id.endsWith('-slip');
-      const source = !found.has(id) ? '澄明中心 / 场所最高优先级守则' : shelf.envelope(id) ? '个人留存 · 制度散页' : '个人留存 · 现场抄录';
-      all.push({id, tab:'archive', title:named ? sheet.book+' · '+sheet.label : sheet.book, source, parts:[part(id)]});
+      const source = shelf.envelope(id) ? '个人留存 · 制度散页' : '个人留存 · 现场抄录';
+      all.push(postedDocument([id],date,'archive',source));
     }
     return all;
   }
@@ -76,7 +91,7 @@
     return lists;
   }
 
-  function mount(root, {drawer = false, initial = '', onSelect = () => {}} = {}) {
+  function mount(root, {drawer = false, initial = '', onSelect = () => {}, onRender = () => {}} = {}) {
     root.classList.add('cm-book');
     const prefix = drawer ? 'drawer' : 'bound';
     const id = name => drawer ? prefix+name : name;
@@ -86,6 +101,7 @@
     const paper = get('.book-sheet'), title = get('#'+id('sheetTitle')), lines = get('.book-lines');
     const preferred = {}, positions = {};
     let selectedTab = '', selectedId = '', pending = initial, menuKey, contentKey, lastIdentity = '';
+    const currentChapter = () => selectedTab === 'local' ? 'local' : selectedId;
     const buttons = {};
     for (const [key,label] of Object.entries(tabs)) {
       const b = document.createElement('button');
@@ -95,7 +111,7 @@
         positions[selectedTab] = paper.scrollTop;
         selectedTab = key; selectedId = preferred[key] || ''; pending = '';
         render(); paper.scrollTop = positions[key] || 0;
-        onSelect(selectedId || selectedTab);
+        onSelect(currentChapter());
       };
     }
     rail.addEventListener('keydown',e => {
@@ -111,24 +127,25 @@
 
     function render() {
       const identity = CMEmployee.read(), hired = identity.kind === 'employee', date = CMClock.now();
+      const identityKey = hired ? CMEmployee.owner() : identity.kind;
       const venue = drawer && hired ? onsite() : [];
-      const entries = documents(hired,date,venue);
-      const local = venue.length ? locate(entries,venue[0]) : null;
-      if (lastIdentity !== identity.kind) {
-        lastIdentity = identity.kind; selectedTab = ''; selectedId = '';
+      const archived = documents(hired,date);
+      const local = venue.length ? postedDocument(venue,date,'local','澄明中心 / 场所最高优先级守则') : null;
+      const entries = local ? [...archived,local] : archived;
+      const available = new Set(entries.map(entry => entry.tab));
+      if (lastIdentity !== identityKey) {
+        lastIdentity = identityKey; selectedTab = ''; selectedId = '';
         for (const k of Object.keys(preferred)) { delete preferred[k]; delete positions[k]; }
       }
       if (pending) {
         const requested = locate(entries,pending);
         if (requested) {
-          selectedTab = local && requested === local ? 'local' : requested.tab; selectedId = requested.id;
-        } else if (hired && Object.hasOwn(tabs,pending) && (pending !== 'local' || drawer)) selectedTab = pending;
+          selectedTab = requested.tab; selectedId = requested.id;
+        } else if (available.has(pending)) selectedTab = pending;
         pending = '';
       }
-      if (!selectedTab) selectedTab = hired ? (local?'local':'company') : 'archive';
-      if (!hired) selectedTab = 'archive';
-      const options = selectedTab === 'local' ? (local ? [local] : []) : entries.filter(entry => entry.tab === selectedTab &&
-        (entry !== local || selectedTab === 'dorm' || entry.parts.some(part => shelf.owns(part.id))));
+      if (!available.has(selectedTab)) selectedTab = hired ? (local?'local':'company') : 'archive';
+      const options = entries.filter(entry => entry.tab === selectedTab);
       const current = locate(options,selectedId) || options[0];
       selectedId = current?.id || '';
       if (selectedId) preferred[selectedTab] = selectedId;
@@ -138,7 +155,7 @@
       else document.title = (!hired && entries.length ? '侧边合规手册' : '员工守则')+' | 澄明科技';
       get('#'+id('issued')).textContent = hired ? (identity.name || '新员工')+' / 研发及技术岗 / 000000' : entries.length ? '个人电子签收版' : '';
       for (const [key,b] of Object.entries(buttons)) {
-        b.hidden = !hired || (!drawer && key === 'local');
+        b.hidden = !hired || !available.has(key);
         b.tabIndex = selectedTab === key ? 0 : -1;
         b.setAttribute('aria-selected',String(selectedTab === key));
       }
@@ -154,27 +171,29 @@
       const clock = get('.book-time');
       clock.hidden = !hired; clock.textContent = hired ? '本地 '+CMClock.timeLabel(date) : '';
       get('.book-precedence').hidden = !(hired && local && selectedTab === 'local');
+      const archiveChapter = archived.some(entry => entry.id === current?.id) ? current.id : '';
+      onRender(currentChapter(),archiveChapter);
       const value = JSON.stringify([current,selectedTab,hired,current && !current.parts.some(p => p.rows.length) ? CMClock.service(current.id,date)?.title : '']);
       if (value === contentKey) return;
       contentKey = value;
-      title.textContent = current?.title || (!hired ? '当前访客权限未下发本册。' : selectedTab === 'local' ? '本页无单独签发的场所守则。' : '暂无留存件。');
+      title.textContent = current?.title || '当前访客权限未下发本册。';
       get('#'+id('sheetSource')).textContent = current?.source || '行政与合规中心留存';
       lines.replaceChildren(...(current ? printed(current,date,hired) : []));
     }
     function openChapter(value) {
       pending = value; selectedTab = ''; selectedId = ''; render(); paper.scrollTop = 0;
     }
-    select.onchange = () => { selectedId = select.value; render(); paper.scrollTop = 0; onSelect(selectedId); };
+    select.onchange = () => { selectedId = select.value; render(); paper.scrollTop = 0; onSelect(currentChapter()); };
     shelf.onChange(render);
     document.addEventListener('cmreelchange',render);
     render();
-    return {render, openChapter, current:() => selectedId || selectedTab};
+    return {render, openChapter, current:currentChapter};
   }
 
   // Build a static edition from issued and physically collected documents only.
   function archive() {
     const now = CMClock.now();
-    const entries = documents(shelf.isEmployee(),now,[]);
+    const entries = documents(shelf.isEmployee(),now);
     const doc = document.implementation.createHTMLDocument('员工守则 | 澄明科技');
     doc.documentElement.lang = 'zh-CN';
     const meta = doc.createElement('meta'); meta.charset = 'utf-8'; doc.head.prepend(meta);
@@ -198,8 +217,20 @@
   window.CMHandbook = {mount};
   const page = document.getElementById('boundBook');
   if (page) {
-    const book = mount(page,{initial:location.hash.slice(1),onSelect:key => {history.replaceState(null,'','#'+key);}});
-    window.addEventListener('hashchange',() => book.openChapter(location.hash.slice(1)));
+    let displayedHash = location.hash;
+    function setHash(chapter) {
+      const target = new URL(location.href);
+      target.hash = chapter;
+      if (target.href !== location.href) history.replaceState(history.state,'',target);
+      displayedHash = target.hash;
+    }
+    const book = mount(page,{initial:displayedHash.slice(1),onSelect:setHash,onRender:chapter => {
+      if (displayedHash && location.hash === displayedHash) setHash(chapter);
+    }});
+    window.addEventListener('hashchange',() => {
+      displayedHash = location.hash;
+      book.openChapter(displayedHash.slice(1));
+    });
     const printArea = document.getElementById('printArchive');
     function preparePrint() { printArea.replaceChildren(...Array.from(archive().body.children)); }
     window.addEventListener('beforeprint',preparePrint);

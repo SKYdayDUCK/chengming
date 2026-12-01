@@ -7,9 +7,8 @@
   const body = document.body;
   const {room, record, center} = body.dataset;
   const corridor = document.getElementById('corridor');
-  const glassDoor = corridor && document.querySelector('.door-sequence');
-  const attendance = corridor && document.getElementById('end');
   const homeNight = corridor && document.getElementById('night');
+  const homeSettleTime = 2400;
   const showroom = body.classList.contains('showroom');
   const showroomNight = showroom && document.getElementById('shift');
   const showroomNightEnd = showroom && (document.querySelector('.closing') || document.getElementById('afterFilm'));
@@ -29,6 +28,10 @@
   let flashPlayback = false;
   let appliedPool;
   let scrollFrame;
+  let homeScene = 'day';
+  let homeCandidate;
+  let homeTimer;
+  let homeCue;
 
   function visibleTicket(ticket) {
     return ticket?.open && !ticket.closest('[hidden]');
@@ -39,6 +42,78 @@
     return section && section.getBoundingClientRect().top <= middle && last.getBoundingClientRect().bottom > middle;
   }
 
+  function homePool(employee, shift) {
+    if (!body.classList.contains('locked')) {
+      // Read deeper before entering a scene, and scroll back farther before leaving it.
+      const reached = (section, wasReached) =>
+        section.getBoundingClientRect().top <= window.innerHeight * (wasReached ? .62 : .38);
+      if (reached(corridor, homeScene === 'corridor')) homeScene = 'corridor';
+      else if (reached(homeNight, homeScene !== 'day')) homeScene = 'night';
+      else homeScene = 'day';
+    }
+    if (homeScene === 'corridor') return 'HORROR_BREACH';
+    if (homeScene === 'night' || shift?.night) return 'NIGHT_GENERAL';
+    return employee ? 'DAY_OFFICE' : 'PUBLIC_HOME';
+  }
+
+  function clearHomeCandidate() {
+    clearTimeout(homeTimer);
+    homeTimer = undefined;
+    homeCandidate = undefined;
+  }
+
+  function applyPool(pool, options) {
+    if (pool === appliedPool && !options?.fromStart) return;
+    appliedPool = pool;
+    engine.setPool(pool, options);
+  }
+
+  function incidentBreach() {
+    return body.hasAttribute('data-cm-case-frozen') &&
+      document.querySelector('.cm-incident-l3[open] [data-breach]');
+  }
+
+  function refreshHome(confirmedPool) {
+    const employee = window.CMEmployee?.read().kind === 'employee';
+    const cue = employee && incidentBreach() ? 'CRISIS_TERMINATION' :
+      body.hasAttribute('data-cm-attendance-takeover') ? 'HORROR_BREACH' : undefined;
+    if (cue) {
+      clearHomeCandidate();
+      if (cue !== homeCue) {
+        homeCue = cue;
+        applyPool(cue, {fromStart: true});
+      }
+      return;
+    }
+
+    const shift = employee && window.CMClock?.shift(window.CMClock.now());
+    const pool = homePool(employee, shift);
+    if (appliedPool === undefined || homeCue) {
+      clearHomeCandidate();
+      homeCue = undefined;
+      applyPool(pool, {defer: true});
+      return;
+    }
+    if (document.hidden) {
+      clearHomeCandidate();
+      return;
+    }
+    if (pool === homeCandidate && pool !== confirmedPool) return;
+    clearHomeCandidate();
+    if (pool === appliedPool) return;
+    if (pool === confirmedPool) {
+      applyPool(pool, {defer: true});
+      return;
+    }
+
+    // Leaving a scene withdraws its queued preference before we settle on the next one.
+    const activePool = engine.getState().currentPoolId;
+    applyPool(activePool, {defer: true});
+    if (pool === appliedPool) return;
+    homeCandidate = pool;
+    homeTimer = setTimeout(() => refreshHome(pool), homeSettleTime);
+  }
+
   function selectedPool() {
     const employee = window.CMEmployee?.read().kind === 'employee';
     const shift = employee && window.CMClock?.shift(window.CMClock.now());
@@ -46,19 +121,12 @@
     const meal = standaloneMeal ? body.dataset.disposition : mealDialog?.open && mealDialog.dataset.disposition;
     const unlocked = employee && body.dataset.reelState === 'film';
 
-    const homeCrisis = body.hasAttribute('data-cm-attendance-takeover') ||
-      atViewportMiddle(corridor, glassDoor || corridor) || atViewportMiddle(attendance);
-    const employeeCrisis = employee && (body.hasAttribute('data-cm-case-frozen') ||
+    const employeeCrisis = employee && (incidentBreach() ||
       crisisMeals.has(meal) || roomPool === 'CRISIS_TERMINATION' || (record === 'r-03' && unlocked && flashPlayback));
-    if (homeCrisis || employeeCrisis) return 'CRISIS_TERMINATION';
+    if (employeeCrisis) return 'CRISIS_TERMINATION';
 
     if (shift?.focus || roomPool === 'HORROR_BREACH' || (room === 'washroom' && shift?.night)) return 'HORROR_BREACH';
 
-    // The home page visibly replaces its public copy as the visitor scrolls.
-    if (corridor) {
-      if (body.classList.contains('s3') || atViewportMiddle(homeNight) || shift?.night) return 'NIGHT_GENERAL';
-      return employee ? 'DAY_OFFICE' : 'PUBLIC_HOME';
-    }
     if (atViewportMiddle(showroomNight, showroomNightEnd || showroomNight)) return 'NIGHT_GENERAL';
     if (!employee) return showroom ? 'PUBLIC_SHOWROOM' : 'PUBLIC_CAMPUS';
 
@@ -79,10 +147,8 @@
   }
 
   function refresh() {
-    const pool = selectedPool();
-    if (pool === appliedPool) return;
-    appliedPool = pool;
-    engine.setPool(pool);
+    if (corridor) refreshHome();
+    else applyPool(selectedPool());
   }
 
   function refreshScroll() {
@@ -98,6 +164,12 @@
     window.addEventListener('resize', refreshScroll);
     window.addEventListener('load', refreshScroll, {once: true});
     window.addEventListener('hashchange', refreshScroll);
+  }
+
+  if (corridor) {
+    document.addEventListener('cm:homeaudio', () => {
+      if (homeCue || body.hasAttribute('data-cm-attendance-takeover')) refreshHome();
+    });
   }
 
   if (staffTickets.size) {
@@ -121,9 +193,12 @@
   }
 
   for (const type of ['cmidentitychange', 'cmclockchange', 'cmreelchange', 'cmcasefreeze',
-    'cm:homeaudio', 'cm:mealreceipt', 'cm:roomaudio', 'visibilitychange']) {
+    'cm:homeenter', 'cm:mealreceipt', 'cm:roomaudio', 'visibilitychange']) {
     document.addEventListener(type, refresh);
   }
+  document.addEventListener('cmcasestatechange', () => {
+    if (body.hasAttribute('data-cm-case-frozen')) refreshScroll();
+  });
   window.addEventListener('pageshow', refresh);
   window.addEventListener('focus', refresh);
   window.addEventListener('storage', event => {

@@ -13,6 +13,7 @@
   const stamp = () => now().getTime();
   const integer = value => Number.isSafeInteger(value) ? value : 0;
   const types = new Set(['stain', 'tracking']);
+  const bookingReceipt = /^attendanceBooking(?:Used)?:\d{4}-\d{2}$/;
 
   function scope(namespace) {
     const owner = window.CMEmployee?.owner?.();
@@ -45,7 +46,7 @@
     // A newer tab copy is present when the last write could not fit in local storage.
     const data = session && integer(session.revision) >= integer(local?.revision) ? session : local;
     if (!data) return defaults;
-    return {
+    const state = {
       ...defaults, ...data,
       pollution: { ...defaults.pollution, ...data.pollution },
       events: Object.assign(Object.create(null), data.events),
@@ -56,6 +57,18 @@
         flags: Object.assign(Object.create(null), data.fieldOwners?.flags)
       }
     };
+    // Booking receipts belong to all tabs, even when this one has newer ordinary progress.
+    if (data === session && local) {
+      for (const [eventKey, event] of Object.entries(local.events || {})) {
+        if (!bookingReceipt.test(eventKey)) continue;
+        state.events[eventKey] = event;
+        if (local.flags?.[eventKey]) {
+          state.flags[eventKey] = local.flags[eventKey];
+          state.fieldOwners.flags[eventKey] = local.fieldOwners?.flags?.[eventKey] || eventKey;
+        }
+      }
+    }
+    return state;
   }
 
   function counted(state) {
@@ -117,13 +130,17 @@
     }
   }
 
-  function commit(key, state, retry) {
+  function commit(key, state, retry, requireLocalStorage = false) {
     if (key !== scope('state')) return false;
     const data = JSON.stringify({...state, revision: integer(state.revision) + 1});
     try {
       localStorage.setItem(key, data);
       try { sessionStorage.removeItem(key); } catch {}
     } catch {
+      if (requireLocalStorage) {
+        reportStorageError(retry);
+        return null;
+      }
       try {
         sessionStorage.setItem(key, data);
       } catch {
@@ -212,7 +229,7 @@
     state.pollution[type] = mark;
   }
 
-  function apply(eventKey, change = {}) {
+  function apply(eventKey, change = {}, {requireLocalStorage = false} = {}) {
     const key = scope('state');
     if (!key || typeof eventKey !== 'string' || !eventKey) return false;
     const state = stored(key);
@@ -234,7 +251,7 @@
     }
     if (previous) {
       if (contactId) applyPollution(state, event, eventKey, change, contactId);
-      return commit(key, state);
+      return commit(key, state, undefined, requireLocalStorage);
     }
     event.applied = true;
     event.violation = Boolean(change.violation || change.strikes);
@@ -256,7 +273,7 @@
         (!change.stainEvent || change.stainEvent === state.pollution.stain.eventKey)) {
       state.pollution.stain.deadline -= change.stainTravelMs;
     }
-    return commit(key, state);
+    return commit(key, state, undefined, requireLocalStorage);
   }
 
   const hasWaiver = () => stored().waiver === 1;

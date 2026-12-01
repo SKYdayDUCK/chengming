@@ -24,7 +24,7 @@
       action('拍打玻璃催动门扇',3,'门内清场','第三片门翼在横档前急停。安保通道的灯由外向内亮起，门磁保持闭锁。','D2',{variant:'turnstile-strike',when:context => !readyToLeave(context)}),
       action('硬挤卡住的门扇',3,'门内清场','门扇把通道夹到一格宽，安保通道的灯由外向内亮起。门磁保持闭锁。','D2',{variant:'turnstile-force',when:context => !readyToLeave(context)}),
       action('持注销工牌走出旋转门',3,'五方签字注销完成','五枚签章齐全。机械孔穿过工牌右上角，室内 5200 K 白光退去，门外是上海的自然天光。','SP-04',{
-        when:readyToLeave, variant:'departed', change:{flag:'exitLeft',protection:false}
+        when:readyToLeave, breach:false, variant:'departed', change:{flag:'exitLeft',protection:false}
       })
     ], rotaryAvailable),
     node('LO-02','访客证回收盘','访客证回收盘','00:11 盘点。台账签发 42 张，托盘里有 43 张。多出的卡片背面看不见条码。',[

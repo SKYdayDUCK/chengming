@@ -41,6 +41,7 @@
   let selected = "";
   let groupId = "";
   let seed = .5;
+  let glassImpact;
   let animator;
   let currentFrame = -1;
   let animationId = 0;
@@ -104,7 +105,7 @@
   function mount(variant = branch.value, fromDecision = false) {
     const sample = scenario();
     art.replaceChildren();
-    animator = sample.mount(art, {variant, text: text.value, seed, fromDecision});
+    animator = sample.mount(art, {variant, text: text.value, seed, fromDecision, glassImpact});
     poster.setAttribute("display", "none");
     byId("scene-description").textContent = variant === "decision"
       ? "固定轿厢机位。跨过门槛后有三秒核销时限。"
@@ -162,6 +163,7 @@
     if (!loaded.has(id)) return;
     stop();
     if (selected !== id) seed = Math.random();
+    if (selected !== id && id === "C1") glassImpact = window.CMGlass.sampleImpact();
     selected = id;
     const group = groups.find(item => item.ids.includes(id));
     if (groupId !== group.id) {
@@ -202,9 +204,10 @@
 
   function play(reseed = false) {
     if (deadline) return;
-    if (reseed && (currentFrame !== 0 || animationId)) {
+    if (reseed && (currentFrame !== 0 || animationId || selected === "C1")) {
       stop();
       seed = Math.random();
+      if (selected === "C1") glassImpact = window.CMGlass.sampleImpact();
       mount();
     }
     if (motion.checked) {

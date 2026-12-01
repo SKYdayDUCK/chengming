@@ -375,6 +375,19 @@ html.meal-receipt-open[data-portal-mode="night"] { background-color: #10191d; }
   border: 1px solid var(--line);
 }
 
+.meal-receipt-cinema {
+  container-type: inline-size;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: #091212;
+}
+
+@container (width < 520px) {
+  .meal-receipt-cinema > [data-cm-case-fx] { --cm-case-fx-ratio: 1.38; }
+}
+
 .meal-receipt-dialog .archive-layout {
   grid-template-rows: auto;
   grid-template-areas: "reading copy";
@@ -421,10 +434,18 @@ html.meal-receipt-open[data-portal-mode="night"] { background-color: #10191d; }
   .meal-receipt-dialog .archive-layout { grid-template-areas: "reading" "copy"; }
   .meal-receipt-dialog .copy-bed { border-bottom: 0; padding: 24px 15px; }
   .meal-receipt-effect { margin: 8px 9px 0; }
+  .meal-receipt-cinema { margin: 0; }
 }
 
 @media (max-width: 355px) {
   .meal-receipt-dialog .archive-rail {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "label close" "state close";
+  }
+}
+
+@media (max-width: 530px) {
+  .meal-receipt-dialog:is([data-disposition="meal-unreported"], [data-disposition="meal-off-menu"]) .archive-rail {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "label close" "state close";
   }

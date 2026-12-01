@@ -185,6 +185,7 @@
       if (disposed) return false;
       const variant = options.variant ?? clip.options?.[0]?.value;
       const framing = clip.options?.find(choice => choice.value === variant);
+      const audio = framing?.audio ?? clip.audio;
       const text = String(options.text ?? "").trim();
       const seed = sceneSeed(options.seed);
       animator = clip.mount(art, { ...options, variant, text, seed });
@@ -211,9 +212,9 @@
         return true;
       }
       animator(0);
-      if (options.audio && clip.audio) {
+      if (options.audio && audio) {
         const audibleText = Array.from(text).slice(0, clip.input?.maxLength || text.length).join("");
-        sound = createSound(clip.audio, audibleText, context);
+        sound = createSound(audio, audibleText, context);
       }
       const start = performance.now();
       function tick(now) {

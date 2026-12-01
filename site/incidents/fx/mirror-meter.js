@@ -1,4 +1,5 @@
 (() => {
+  const assets = new URL('../../assets/', document.currentScript.src).href;
   const mono = 'Consolas, Microsoft YaHei, monospace';
   const sans = 'Microsoft YaHei, PingFang SC, sans-serif';
   const ink = '#cbdae6';
@@ -49,21 +50,27 @@
       <path d="M${x + 8} ${y + 20}v-12h12m${width - 40} 0h12v12m-12 ${height - 40}h12v12h-12m-${width - 40} 0h-12v-12" fill="none" stroke="#6e899c" opacity=".45"/>`;
   }
 
-  function mirrorFigure(name, x, y, isBarber, mirror) {
-    const color = mirror ? '#8aacc2' : '#b6cbd9';
-    return `<g transform="translate(${x} ${y})" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      ${isBarber ? '<path d="M-53 56h106v18H-53zM-46 74v31m92-31v31m-71 0h50m-25-31v31" stroke="#557187"/><path d="M-55 38v18m110-18v18" stroke="#557187" stroke-width="6"/>' : '<path d="M-64 92h128M-32 91l11-45m53 45L21 46" stroke="#486478"/>'}
-      <path d="M-42 56v-8c0-17 15-27 30-28h24c15 1 30 11 30 28v8z" fill="${mirror ? '#263b4d' : '#314655'}"/>
+  function mirrorFigure(id, name, x, y, isBarber, mirror) {
+    const color = mirror ? '#909c9a' : '#c0baa7';
+    return `<g transform="translate(${x} ${y})" fill="none" stroke="${color}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+      ${isBarber
+        ? `<path d="M-51 59q50-10 102 0l-5 17h-92zM-34 76h68v8h-68Z" fill="#192020" stroke="#686a63"/><path d="M-45 42v20m90-20v20M-36 78v24m72-24v24m-58 1h44" stroke="url(#${id}-metal)" stroke-width="5"/>`
+        : '<path d="M-64 92h128M-32 91l11-45m53 45L21 46" stroke="#677477"/>'}
+      <path d="M-47 65l5-24c5-15 19-21 26-22L-11 4h22l6 15c10 2 26 9 29 24l4 22Z" fill="url(#${id}-cape)" stroke="#6c7a75"/>
+      <path d="M-33 36q5 17 3 28m7-32 12 11 12 19m23-29q-4 11 0 28m8-20 7 18" stroke="#8a9587" opacity=".28"/>
+      <path d="M-14 18Q-1 27 16 19" stroke="#b8b1a1" stroke-width="2"/>
       <g data-part="${name}-head">
-        <path d="M-23-26c0-19 10-30 23-30s23 11 23 30c0 18-11 36-23 36s-23-18-23-36Z" fill="${mirror ? '#233747' : '#395265'}"/>
-        <path d="M-22-34c13 3 23-3 30-14 4 8 9 12 14 13m-34 9h4m16 0h4" opacity=".65"/>
-        ${isBarber ? '' : '<path d="M-4-8h8" opacity=".6"/>'}
+        <path d="M-23-24q-8-6-7 3t8 9M23-24q8-6 7 3t-8 9" fill="#7f7366" stroke="#8d8679"/>
+        <path d="M-24-31q1-24 24-26 23 2 24 26l-4 21Q17 1 7 8q-8 6-16 0-12-9-13-20Z" fill="url(#${id}-face)" stroke="#8f8d7a"/>
+        <path d="M-23-21q-7-20 7-33 22-14 36 3 7 8 3 26l-6-11q-1-9-5-10-15 15-33 9Z" fill="#272c28" stroke="#4b5048"/>
+        <path d="M-18-24q4-3 11-2m14 0q7-1 10 2M-16-21h6m19 0h6M0-21l-3 10 5 1m-8 5q6 3 12 0" stroke="#413b37" opacity=".84"/>
+        <path d="M-18-17q2 14 12 20m18-18q5 0 7-2" stroke="#c1ab92" opacity=".54"/>
       </g>
       ${isBarber ? `<g data-part="${name}-movement" transform="translate(45 -32)">
-        <path data-part="${name}-upper" d="M-5 0H28m0 0 23-3-22-4Z" fill="#7d9cb1"/>
-        <path data-part="${name}-lower" d="M-5 0H28m0 0 23 3-22 4Z" fill="#7595a9"/>
-        <circle cx="-9" cy="0" r="4"/><circle cx="1" cy="0" r="2" fill="${color}"/>
-      </g>` : `<g data-part="${name}-movement"><path d="M30 35l19 16 16-23" stroke-width="7"/><path d="M64 30l7-14m-7 14 1-15m-1 15-6-8" stroke-width="3"/></g>`}
+        <path data-part="${name}-upper" d="M0 0h29l24-3L29-5 0-1Zm0-1-8-7q-12-5-11 3t14 4" fill="url(#${id}-metal)"/>
+        <path data-part="${name}-lower" d="M0 0h29l24 3-24 2L0 1Zm0 1-8 7q-9 7-12 0t12-5" fill="url(#${id}-metal)"/>
+        <circle cx="1" cy="0" r="2.3" fill="#798b86" stroke="#e3e2d2"/>
+      </g>` : `<g data-part="${name}-movement"><path d="M30 35l19 16 16-23" stroke="#73807a" stroke-width="8"/><path d="M64 31l4-6 5-11m-6 13 1-14m-2 15-7-9" stroke="#a89a83" stroke-width="3"/></g>`}
     </g>`;
   }
 
@@ -81,15 +88,35 @@
       const isBarber = variant !== 'double';
       const delay = variant === 'normal' ? 0 : 600;
       mount(g, '光学比对记录', isBarber ? '7F 西侧 / 理发室' : '静音舱 / 门边玻璃', id => `
+        <defs>
+          <clipPath id="${id}-actual"><path d="M58 110H361V273H58Z"/></clipPath>
+          <clipPath id="${id}-reflection"><path d="M399 110H702V273H399Z"/></clipPath>
+          <linearGradient id="${id}-silver" x2="1" y2=".38">
+            <stop stop-color="#acb9b3" stop-opacity=".16"/><stop offset=".18" stop-color="#6f9693" stop-opacity=".06"/><stop offset=".73" stop-color="#8eaaa2" stop-opacity=".18"/><stop offset="1" stop-color="#c6c4b0" stop-opacity=".42"/>
+          </linearGradient>
+          <linearGradient id="${id}-face" x2="1" y2=".35"><stop stop-color="#695e54"/><stop offset=".45" stop-color="#a29481"/><stop offset="1" stop-color="#413f38"/></linearGradient>
+          <linearGradient id="${id}-cape" x2="1" y2=".7"><stop stop-color="#4e5b55"/><stop offset=".44" stop-color="#283b38"/><stop offset="1" stop-color="#16282a"/></linearGradient>
+          <linearGradient id="${id}-metal" x2="0" y2="1"><stop stop-color="#dbe1d8"/><stop offset=".5" stop-color="#627370"/><stop offset="1" stop-color="#b3b7aa"/></linearGradient>
+        </defs>
         ${panel(47, 72, 325, 239, `url(#${id}-glass)`)}
         ${panel(388, 72, 325, 239, `url(#${id}-glass)`)}
+        <g clip-path="url(#${id}-actual)">
+          <image href="${assets}${isBarber ? 'salon' : 'booth'}.webp" x="58" y="103" width="303" height="171" preserveAspectRatio="xMidYMid slice" opacity=".64"/>
+          <path d="M58 110h303v163H58Z" fill="#151e22" opacity=".35"/>
+          ${mirrorFigure(id, 'actual', 204, 180, isBarber, false)}
+        </g>
+        <g clip-path="url(#${id}-reflection)">
+          <image href="${assets}${isBarber ? 'salon' : 'booth'}.webp" x="0" y="104" width="308" height="172" preserveAspectRatio="xMidYMid slice" opacity=".48" transform="translate(705 0) scale(-1 1)"/>
+          <path d="M399 110h303v163H399Z" fill="#172827" opacity=".58"/>
+          ${mirrorFigure(id, 'reflection', 545, 180, isBarber, true)}
+          <path d="M405 110l14 163h258l11-163Z" fill="url(#${id}-silver)" stroke="#849a90" stroke-width=".8"/>
+          <path d="M410 111l14 162m246 0 11-162" stroke="#17312e" opacity=".62"/>
+        </g>
         <path d="M58 108h303m38 0h303M58 274h303m38 0h303" stroke="#506b7b" opacity=".55"/>
         <path d="M403 255l133-141h39L443 255m116 0 133-141h12L571 255" fill="#b9d9ec" opacity=".07"/>
         <path d="M58 110h303v162H58Zm341 0h303v162H399Z" fill="url(#${id}-grain)"/>
         ${label(65, 96, '实景框')} ${label(406, 96, '镜面框')}
         <circle cx="348" cy="91" r="3" fill="${ice}"/><circle data-part="light" cx="689" cy="91" r="3" fill="${ice}"/>
-        ${mirrorFigure('actual', 204, 180, isBarber, false)}
-        ${mirrorFigure('reflection', 545, 180, isBarber, true)}
         ${label(65, 296, '', { extra: 'data-part="actual-state"' })}
         ${label(406, 296, '', { extra: 'data-part="reflection-state"' })}
         ${label(710, 349, '0 ms', { size: 16, type: mono, align: 'end', fill: ice, extra: 'data-part="deviation"' })}
@@ -150,7 +177,10 @@
           <filter id="${prefix}-soft-edge"><feGaussianBlur stdDeviation="3.5"/></filter>
           <mask id="${prefix}-fog-cut" maskUnits="userSpaceOnUse" x="64" y="79" width="632" height="232"><rect x="64" y="79" width="632" height="232" fill="white"/><path d="${opening}" fill="black" filter="url(#${prefix}-soft-edge)"/></mask>
           <radialGradient id="${prefix}-steam">
-            <stop stop-color="#d0e5ea" stop-opacity=".91"/><stop offset=".59" stop-color="#c2d9df" stop-opacity=".71"/><stop offset="1" stop-color="#b7ced8" stop-opacity="0"/>
+            <stop stop-color="#d3e6e1" stop-opacity=".8"/><stop offset=".58" stop-color="#bbd4d1" stop-opacity=".58"/><stop offset="1" stop-color="#9bb8b8" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="${prefix}-bead" cx=".42" cy=".73" r=".65">
+            <stop stop-color="#263e40" stop-opacity=".2"/><stop offset=".65" stop-color="#314c51" stop-opacity=".33"/><stop offset="1" stop-color="#d3ebe8" stop-opacity=".89"/>
           </radialGradient>
           <g id="${prefix}-room">
             <rect x="54" y="69" width="652" height="252" fill="#374e5a"/>
@@ -160,6 +190,9 @@
             <path d="M290 111h185v187H290Z" fill="#1d313c"/><path d="M275 276h219m-38-45h14" stroke="#879ca3" stroke-width="4"/>
             <path d="M126 125h93M541 125h93" stroke="#bfe3e7" stroke-width="4" opacity=".57"/>
             <path d="M481 116v171" stroke="#70878f"/>
+            <image href="${assets}${face ? 'washroom-after' : 'booth'}.webp" x="54" y="69" width="652" height="252" preserveAspectRatio="xMidYMid slice" opacity=".81"/>
+            <path d="M54 69h652v252H54Z" fill="#16252e" opacity=".24"/>
+            <path d="M273 83v223m211-223v223" stroke="#577574" opacity=".33"/>
           </g>
         </defs>
         ${panel(47, 70, 666, 250, '#263946')}
@@ -170,12 +203,22 @@
             <g data-part="fog" fill="url(#${prefix}-steam)">
               ${[[87, 98], [172, 77], [271, 86], [384, 81], [505, 86], [620, 74], [686, 119], [664, 232], [674, 299], [565, 311], [460, 307], [332, 309], [209, 309], [102, 302], [69, 225], [80, 172]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="1" ry="1"/>`).join('')}
             </g>
-            <g data-part="condensation" opacity="0" fill="#e0edf3">
-              ${Array.from({ length: 155 }, (_, i) => {
+            <g data-part="condensation" opacity="0">
+              ${Array.from({ length: 208 }, (_, i) => {
                 const x = 68 + ((i * 137.57 + seed * 17) % 625);
                 const y = 80 + ((i * 83.71 + seed * 23) % 232);
-                return `<ellipse cx="${pos(x)}" cy="${pos(y)}" rx="${pos(.45 + i % 3 * .22)}" ry="${pos(.7 + i % 4 * .29)}" opacity="${pos(.12 + i % 5 * .13)}"/>`;
+                const radius = i % 13 === 0 ? 2.65 : .43 + i % 7 * .177;
+                const edgeDistance = Math.min(x - 64, 696 - x, y - 79, 311 - y);
+                return `<g data-distance="${pos(edgeDistance)}" transform="translate(${pos(x)} ${pos(y)})">
+                  <ellipse rx="${pos(radius)}" ry="${pos(radius * 1.31)}" fill="url(#${prefix}-bead)"/>
+                  <circle cx="${pos(-radius * .38)}" cy="${pos(-radius * .62)}" r="${pos(radius * .22)}" fill="#eff5e7" opacity=".66"/>
+                </g>`;
               }).join('')}
+              ${[[91,117], [124,178], [651,111], [674,164], [617,196]].map(([x, y]) => `
+                <g transform="translate(${x} ${y})">
+                  <path data-part="drip-track" d="M0 0q-3 18 0 35t-2 41" fill="none" stroke="#607d7e" stroke-width="1.2"/>
+                  <g data-part="drip-tip"><ellipse rx="2.2" ry="3.4" fill="url(#${prefix}-bead)"/><circle cx="-.65" cy="-1.2" r=".55" fill="#eef5e4"/></g>
+                </g>`).join('')}
             </g>
           </g>
           <path d="M72 208l134-125h42L101 218m439 92 154-144v34L578 310" fill="#dcf5f8" opacity=".08"/>
@@ -185,7 +228,9 @@
         <path data-part="fan" d="M63 345c1-9 7-9 6-5-1 2-3 4-6 5m0 0c-9 0-9 7-5 6 3-1 4-3 5-6m0 0c5 6 9 4 7 1-2-2-4-2-7-1Z" fill="${ice}"/>
         ${label(85, 349, '', { extra: 'data-part="fan-state"' })}
         ${label(710, 349, '', { size: 12, type: mono, align: 'end', fill: ice, extra: 'data-part="focus-value"' })}`);
-      const droplets = [...get(g, 'condensation').children];
+      const droplets = [...g.querySelectorAll('[data-distance]')].map(dot => [dot, Number(dot.dataset.distance)]);
+      const tracks = [...g.querySelectorAll('[data-part="drip-track"]')];
+      const tips = [...g.querySelectorAll('[data-part="drip-tip"]')];
       const fog = [...get(g, 'fog').children];
       const blur = g.querySelector(`[id="${id}-focus"] feGaussianBlur`);
       const openingLayer = get(g, 'opening');
@@ -198,16 +243,22 @@
         const fogged = normal ? .055 * Math.sin(Math.PI * progress) : smooth(ramp(time, 105, 1305));
         attr(blur, 'stdDeviation', pos(10 * fogged));
         attr(openingLayer, 'opacity', normal ? 0 : pos(fogged * .94));
-        attr(condensation, 'opacity', pos(fogged * .86));
+        attr(condensation, 'opacity', normal ? pos(fogged * .36) : pos(fogged * .95));
         fog.forEach((ellipse, index) => {
           attr(ellipse, 'rx', pos(mix(2, 163 + index % 4 * 16, fogged)));
           attr(ellipse, 'ry', pos(mix(1, 131 + index % 5 * 9, fogged)));
           attr(ellipse, 'opacity', pos(fogged * .92));
         });
-        droplets.forEach(dot => {
-          const x = Number(dot.getAttribute('cx'));
-          const y = Number(dot.getAttribute('cy'));
-          attr(dot, 'visibility', Math.min(x - 64, 696 - x, y - 79, 311 - y) < fogged * 114 ? 'visible' : 'hidden');
+        droplets.forEach(([dot, distance]) => {
+          attr(dot, 'opacity', pos(smooth(ramp(fogged * 128 - distance, 0, 26))));
+        });
+        tracks.forEach((track, index) => {
+          const running = normal ? 0 : smooth(ramp(time, 575 + index * 69, 1290 + index * 51));
+          const reach = running * (35 + (index % 3) * 13);
+          attr(track, 'stroke-dasharray', `${pos(reach)} 90`);
+          attr(track, 'opacity', pos(.54 * running));
+          attr(tips[index], 'transform', `translate(${pos(-2.2 * Math.sin(running * 2))} ${pos(reach)})`);
+          attr(tips[index], 'opacity', pos(smooth(ramp(running, 0, .19))));
         });
         attr(fan, 'transform', `rotate(${pos((normal ? time : Math.min(105, time)) * .68)} 63 345)`);
         attr(fan, 'fill', normal || time < 105 ? ice : dim);
@@ -266,23 +317,30 @@
       const normal = variant === 'normal';
       const dining = variant === 'dining-stare';
       const source = dining ? '员工食堂 / 靠窗餐桌' : variant === 'static' ? '大礼堂 / 主屏回放' : '展厅 / 客户素材';
+      const background = dining ? 'canteen' : variant === 'static' ? 'auditorium' : 'exhibit';
       mount(g, '光学取景 / 焦点校准', source, id => `
         <defs>
           <clipPath id="${id}-view"><rect x="61" y="77" width="638" height="236" rx="5"/></clipPath>
           <filter id="${id}-defocus" x="-30%" width="160%" y="-30%" height="160%"><feGaussianBlur data-part="defocus" stdDeviation="0"/></filter>
           <radialGradient id="${id}-vignette"><stop stop-color="#59778b" stop-opacity=".45"/><stop offset="1" stop-color="#090e17" stop-opacity=".65"/></radialGradient>
+          <linearGradient id="${id}-glass-edge" x2="1" y2=".85"><stop stop-color="#b6c0bf" stop-opacity=".32"/><stop offset=".29" stop-color="#8a9e99" stop-opacity="0"/><stop offset=".81" stop-color="#62767c" stop-opacity=".06"/><stop offset="1" stop-color="#9dbcb6" stop-opacity=".23"/></linearGradient>
           <g id="${id}-optics">${opticalArt(variant, seed)}</g>
         </defs>
         ${panel(47, 69, 666, 251, `url(#${id}-glass)`)}
         <g clip-path="url(#${id}-view)">
           <rect x="61" y="77" width="638" height="236" fill="url(#${id}-vignette)"/>
           <g data-part="view" filter="url(#${id}-defocus)">
+            <image href="${assets}${background}.webp" x="42" y="62" width="677" height="267" preserveAspectRatio="xMidYMid slice" opacity=".47"/>
+            <path d="M48 72h660v247H48Z" fill="#07131b" opacity=".49"/>
+            <ellipse data-part="lens-ghost" cx="528" cy="145" rx="27" ry="13" fill="none" stroke="#b4cbc0" stroke-width="2" opacity="0"/>
             <path d="M94 105h572v177H94Zm25 16h522v148H119Zm39 16h445v118H158Z" fill="none" stroke="#577181" opacity=".45"/>
             <path d="M94 194h97m378 0h97M380 78v15m0 201v19" stroke="#617b8e" stroke-dasharray="4 6" opacity=".64"/>
             <g data-part="red" color="#c45f7a" opacity="0"><use href="#${id}-optics"/></g>
             <g data-part="blue" color="#529ae5" opacity="0"><use href="#${id}-optics"/></g>
             <g data-part="main" color="#c5d4d8"><use href="#${id}-optics"/></g>
           </g>
+          <path d="M61 77H699V313H61Z" fill="url(#${id}-glass-edge)" pointer-events="none"/>
+          <path d="M63 311h634l-9-7H72Z" fill="#090f14" opacity=".62"/>
           <path d="M76 105V92h17m574 0h17v13m0 177v15h-17m-574 0H76v-15" stroke="#a1bbc9" fill="none"/>
           <path d="M372 194h16m-8-8v16" stroke="#c7dbe4" opacity=".38"/>
           <rect x="61" y="77" width="638" height="236" fill="url(#${id}-grain)"/>
@@ -296,6 +354,7 @@
       const scaleLabel = get(g, 'scale');
       const dinerHead = get(g, 'diner-head');
       const chopsticks = get(g, 'diner-chopsticks');
+      const ghost = get(g, 'lens-ghost');
       return progress => {
         const time = progress * C4.duration;
         if (dining) {
@@ -310,6 +369,8 @@
         const tension = 7 * separation * (1 - failure);
         attr(defocus, 'stdDeviation', pos(blur));
         attr(optics, 'transform', `translate(380 194) scale(${pos(1 - .18 * failure)}) translate(-380 -194)`);
+        attr(ghost, 'transform', `translate(${pos(separation * 40 - failure * 18)} ${pos(failure * 26)}) scale(1 ${pos(1 + failure * .4)})`);
+        attr(ghost, 'opacity', normal ? 0 : pos(separation * (.18 + .22 * failure)));
         channels.forEach((channel, index) => {
           const side = [1, -1, 0][index];
           attr(channel, 'transform', `translate(${pos(side * distance)} ${pos(-side * distance * (.23 + .08 * seed))}) rotate(${pos(tension * (side || .36))} 380 194) translate(380 194) scale(${pos(1 + .10 * separation)} ${pos(1 - .07 * separation)}) translate(-380 -194)`);
@@ -434,17 +495,24 @@
       const name = lighting ? '照度传感器 / 桌灯回路' : standby ? '展厅 / 待机遥测' : '压力传感器 / 载荷回放';
       const location = scale ? 'B1 / 电子称重台' : lift ? 'B 组二号梯 / 载荷监测'
         : standby ? '1–2F / 西翼展厅' : inspection || double || lighting ? '体验馆 / A-17' : '压力传感器 / 理发座椅';
-      mount(g, name, location, () => `
+      mount(g, name, location, id => `
+        <defs>
+          <linearGradient id="${id}-cell" x2="0" y2="1"><stop stop-color="#455853"/><stop offset=".42" stop-color="#76817a"/><stop offset=".58" stop-color="#2e3c3d"/><stop offset="1" stop-color="#576966"/></linearGradient>
+          <linearGradient id="${id}-display" x2=".8" y2="1"><stop stop-color="#b8d4cb" stop-opacity=".19"/><stop offset=".65" stop-color="#86a49f" stop-opacity=".035"/><stop offset="1" stop-color="#86a49f" stop-opacity="0"/></linearGradient>
+        </defs>
         ${panel(47, 73, 245, 240)} ${panel(306, 73, 407, 240)}
         ${label(65, 102, lighting ? '当前照度' : standby ? '总闸触点' : '当前载荷')} ${label(322, 102, standby ? '待机回传 / 心跳' : '传感器读数 / 历史曲线')}
         <circle data-part="led" cx="267" cy="96" r="4" fill="${ice}"/>
         <rect x="63" y="124" width="211" height="95" rx="4" fill="#08131c" stroke="#394c5c"/>
         <g data-part="digits" transform="translate(82 144) scale(${double ? .86 : .98})"/>
         ${label(255, 202, unit, { size: 14, align: 'end', type: mono, fill: dim })}
+        <path d="M64 125h208v13L66 174Z" fill="url(#${id}-display)"/>
+        <rect x="72" y="235" width="53" height="57" rx="3" fill="#0b151d" stroke="#435655"/>
         <g data-part="loaded" fill="#aad9e6" stroke="#aad9e6">
-          ${scale ? '<path d="M91 248h23v13H91z" fill="none"/>' : '<circle cx="100" cy="244" r="4"/><path d="M97 252h7l7 10H97Z"/>'}
+          ${scale ? '<path d="M89 247h18v10H89z" fill="none"/>' : '<circle cx="99" cy="242" r="3"/><path d="M96 249h6l5 9H93Z"/>'}
         </g>
-        <path d="M75 266h43v9H75Z" fill="#343e48" stroke="#6d8999"/>
+        <path data-part="load-plate" d="M77 266h42l-3 6H81Z" fill="url(#${id}-cell)" stroke="#a1aba0"/>
+        <path d="M81 286h35m-32-1 2-9m27 9-2-9" stroke="#576b66" stroke-width="2"/>
         ${label(130, 273, '', { extra: 'data-part="seat-state"' })}
         ${grid(366, 134, 321, 131)}
         ${label(357, 142, standby ? '在线' : `${maximum}`, { size: 12, align: 'end', type: mono, fill: dim })}
@@ -452,6 +520,8 @@
         ${label(366, 289, '0 s', { size: 11, type: mono, fill: dim })}
         ${label(687, 289, '1.8 s', { size: 11, type: mono, fill: dim, align: 'end' })}
         <path d="M${366 + 321 * release / D1.duration} 134v131" stroke="#66737e" stroke-dasharray="3 4"/>
+        <path d="M${366 + 321 * returnAt / D1.duration} 134v131" stroke="#9aae9b" stroke-dasharray="1 5" opacity=".5"/>
+        <rect data-part="locked-weight" x="${366 + 321 * finalStep / D1.duration}" y="134" width="${321 * (1 - finalStep / D1.duration)}" height="131" fill="#ae8d60" opacity="0"/>
         ${line('line', ice)}<circle data-part="cursor" r="4.5" fill="${ice}"/>
         ${label(48, 349, '', { extra: 'data-part="load-state"' })}
         ${label(710, 349, '', { size: 12, type: mono, align: 'end', fill: dim, extra: 'data-part="load-time"' })}`);
@@ -460,6 +530,8 @@
       const marker = get(g, 'cursor');
       const lamp = get(g, 'led');
       const load = get(g, 'loaded');
+      const plate = get(g, 'load-plate');
+      const lockedWeight = get(g, 'locked-weight');
       const seatState = get(g, 'seat-state');
       const loadState = get(g, 'load-state');
       const loadTime = get(g, 'load-time');
@@ -479,6 +551,9 @@
         attr(marker, 'fill', color);
         attr(lamp, 'fill', color);
         attr(load, 'opacity', unoccupied ? .16 : 1);
+        const flex = unoccupied ? 4 * (1 - smooth(ramp(time, release, release + 95))) : 4;
+        attr(plate, 'transform', `translate(0 ${pos(flex)})`);
+        attr(lockedWeight, 'opacity', returned && !standby && !lighting ? pos(.18 * smooth(ramp(time, finalStep, finalStep + 75))) : 0);
         seatState.textContent = lighting ? '座垫：62.4 kg' : standby ? (unoccupied ? '总闸断开' : '总闸接通') : unoccupied ? '载体空置' : '载荷存在';
         loadState.textContent = standby && unoccupied ? '待机回传持续更新'
           : lighting && returned ? '防误关保护 / 补光恢复' : lighting && unoccupied ? '回路断开 / 照度归零'
@@ -491,12 +566,17 @@
   function lobbyTurnstile(g, variant) {
     const safe = variant === 'turnstile';
     const struck = variant === 'turnstile-strike';
-    mount(g, '门禁仪表 / 门翼联动', '1F / 旋转门 A', () => `
+    mount(g, '门禁仪表 / 门翼联动', '1F / 旋转门 A', id => `
       ${panel(47, 72, 323, 240)} ${panel(388, 72, 325, 240)}
       ${label(65, 99, '门翼位置')} ${label(406, 99, '大厅通行记录')}
+      <clipPath id="${id}-turnstile"><circle cx="209" cy="197" r="76"/></clipPath>
+      <image href="${assets}lobby.webp" x="129" y="117" width="160" height="160" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id}-turnstile)" opacity=".21"/>
+      <circle cx="209" cy="197" r="72" fill="#17303a" fill-opacity=".4" stroke="#475e68"/>
       <circle cx="209" cy="197" r="79" fill="none" stroke="#607786" stroke-width="3"
         stroke-dasharray="195 53" transform="rotate(13 209 197)"/>
       <g data-part="wings" transform="translate(209 197)" stroke="${ice}" stroke-width="3">
+        <path d="M-3 1v-72h6v72Zm3-2 64 36-4 5-61-37Zm1 1-64 38-3-5 65-35Z" fill="#8fa8b2" fill-opacity=".41" stroke="#90a2ac" stroke-width="1"/>
+        <path d="M-2-7v-59m10 69 50 29m-65-29-51 28" stroke="#d1dfdd" stroke-width="1" opacity=".6"/>
         <path d="M0 0v-76 M0 0l65.8 38 M0 0l-65.8 38"/><circle r="5" fill="#182a34"/>
         <circle cy="-64" r="3" fill="${amber}" stroke="none"/>
       </g>
@@ -543,13 +623,30 @@
       const changeAt = 630 + seed * 40;
       const door = time => normal && time >= 350 && time < 970 ? 1 : 0;
       const count = time => time < changeAt ? start : end;
-      mount(g, '门禁仪表 / 进出回放', corridor ? '87F / 走廊 C' : 'B2 / 气密门', () => `
+      mount(g, '门禁仪表 / 进出回放', corridor ? '87F / 走廊 C' : 'B2 / 气密门', id => `
+        <defs>
+          <clipPath id="${id}-airlock"><path d="M67 130h69v80H67Z"/></clipPath>
+          <linearGradient id="${id}-airlock-steel" x2="1" y2=".25"><stop stop-color="#203340"/><stop offset=".34" stop-color="#637f85"/><stop offset=".52" stop-color="#334d59"/><stop offset=".85" stop-color="#293d4b"/><stop offset="1" stop-color="#7c9596"/></linearGradient>
+        </defs>
         ${panel(47, 72, 325, 240)} ${panel(388, 72, 325, 240)}
         ${label(64, 100, '门磁状态')} ${label(405, 100, '区域人数计数')}
         <circle data-part="door-led" cx="348" cy="94" r="4" fill="${ice}"/>
-        <path d="M68 132h66v76H68Z" fill="#152635" stroke="#4b6373" stroke-width="2"/>
-        <path data-part="door-left" d="M74 137h25v65H74Z" fill="#293e50" stroke="#8ba1ad"/><path data-part="door-right" d="M102 137h26v65h-26Z" fill="#293e50" stroke="#8ba1ad"/>
-        <path d="M94 170h4m5 0h4" stroke="#a7c2cf"/>
+        <g clip-path="url(#${id}-airlock)">
+          <path d="M68 132h66v76H68Z" fill="#0a151a" stroke="#6e8a8d" stroke-width="3"/>
+          <path d="M72 207l28-42 32 42m-57-8h53" stroke="#273941" fill="none"/>
+          <g data-part="door-left">
+            <path d="M74 137h25v65H74Z" fill="url(#${id}-airlock-steel)" stroke="#8ba1ad"/>
+            <path d="M79 143h14v42H79Z" fill="#183038" fill-opacity=".64" stroke="#65918d" stroke-width=".7"/>
+            <path d="M80 170l13-20m2 25h2" stroke="#aec7ba" stroke-width="1.1" opacity=".66"/>
+          </g>
+          <g data-part="door-right">
+            <path d="M102 137h26v65h-26Z" fill="url(#${id}-airlock-steel)" stroke="#8ba1ad"/>
+            <path d="M107 143h15v42h-15Z" fill="#183038" fill-opacity=".64" stroke="#65918d" stroke-width=".7"/>
+            <path d="M109 170l13-20m-18 25h2" stroke="#aec7ba" stroke-width="1.1" opacity=".66"/>
+          </g>
+        </g>
+        <path d="M68 132h66v76H68Z" fill="none" stroke="#6d868b" stroke-width="2"/>
+        <path data-part="bolt" d="M96 190h9" stroke="#aed9d8" stroke-width="2.5"/>
         ${label(157, 173, '', { size: 27, fill: ice, extra: 'data-part="door-state"' })}
         ${label(157, 199, '', { size: 11, fill: dim, extra: 'data-part="door-log"' })}
         <g data-part="digits" transform="translate(418 137) scale(1.12)"/>
@@ -563,6 +660,10 @@
         ${label(82, 282, '闭', { size: 10, align: 'end', fill: dim })}
         ${label(423, 237, '02', { size: 10, align: 'end', fill: dim, type: mono })}
         ${label(423, 286, '00', { size: 10, align: 'end', fill: dim, type: mono })}
+        <g data-part="event-guides" fill="none" opacity="0">
+          ${[90,431].map(x => `<path d="M${pos(x + 257 * changeAt / D2.duration)} 223v65" stroke="#bb9e7b" stroke-dasharray="2 4"/>`).join('')}
+          <circle cx="${pos(90 + 257 * changeAt / D2.duration)}" cy="280" r="5" stroke="${ice}"/>
+        </g>
         ${line('door-trace', ice)} ${line('count-trace', amber)}
         <circle data-part="door-cursor" r="3" fill="${ice}"/><circle data-part="count-cursor" r="3" fill="${amber}"/>
         ${label(48, 349, '', { extra: 'data-part="audit"' })}
@@ -571,6 +672,8 @@
       const doorLog = get(g, 'door-log');
       const left = get(g, 'door-left');
       const right = get(g, 'door-right');
+      const bolt = get(g, 'bolt');
+      const guides = get(g, 'event-guides');
       const number = get(g, 'digits');
       const occupants = ['person-a', 'person-b'].map(name => get(g, name));
       const traces = ['door-trace', 'count-trace'].map(name => get(g, name));
@@ -588,6 +691,8 @@
         const y = [value => 280 - 47 * value, value => 280 - 23.5 * value];
         attr(left, 'transform', `translate(${-12 * doorOpen} 0)`);
         attr(right, 'transform', `translate(${12 * doorOpen} 0)`);
+        attr(bolt, 'opacity', doorOpen ? 0 : .78);
+        attr(guides, 'opacity', anomaly ? pos(smooth(ramp(time, changeAt, changeAt + 145)) * .83) : 0);
         doorReadout.textContent = doorOpen ? '打开' : '闭锁';
         doorLog.textContent = normal && time >= 350 ? '刷卡记录 1 条' : '刷卡记录 0 条';
         digits(number, `0${persons}`, anomaly ? amber : ice);
@@ -607,15 +712,19 @@
   };
 
   function frost(seed) {
-    return Array.from({ length: 35 }, (_, index) => {
+    return Array.from({ length: 49 }, (_, index) => {
       const side = index % 4;
-      const long = 58 + (index * 93.27 + seed * 46) % 643;
+      const long = 56 + (index * 93.27 + seed * 46) % 647;
       const short = 82 + (index * 51.52 + seed * 17) % 219;
       const x = side === 0 ? 53 + index % 9 : side === 1 ? 708 - index % 9 : long;
       const y = side < 2 ? short : side === 2 ? 75 + index % 9 : 308 - index % 9;
       const angle = [0, 180, 90, 270][side] + (index % 5 - 2) * 12;
-      const scale = .37 + index % 8 * .105;
-      return `<path d="M0 0h19M4 0l5-5M5 0l6 5M9 0l5-3m-3 3 4 3m-12-3 2-4" transform="translate(${pos(x)} ${pos(y)}) rotate(${angle}) scale(${scale})" opacity="0"/>`;
+      const scale = .46 + index % 8 * .13;
+      return `<g transform="translate(${pos(x)} ${pos(y)}) rotate(${angle}) scale(${scale})" opacity="0">
+        <path d="M0 0h26M4 0l6-6m-4 6 7 6m-2-6 6-5m-4 5 7 5m-4-5 5-4m-1 4 5 4" opacity=".69"/>
+        <path d="M10-6v3m3 9-3-1m8-7 2-2m0 9-3-1M7-3h3" opacity=".48"/>
+        <circle cx="1" cy="0" r="2" fill="#a8d5d6" stroke="none" opacity=".48"/>
+      </g>`;
     }).join('');
   }
 
@@ -641,15 +750,23 @@
       const low = pace ? 8 : 17;
       const high = pace ? 14 : 25;
       const toY = reading => 265 - (reading - low) / (high - low) * 135;
-      mount(g, pace ? '跑步机 / 配速监测' : '冷通道 / 温湿度监测', pace ? '6F / 跑步区' : 'B2 / 核心机房', () => `
+      mount(g, pace ? '跑步机 / 配速监测' : '冷通道 / 温湿度监测', pace ? '6F / 跑步区' : 'B2 / 核心机房', id => `
+        <defs>
+          <linearGradient id="${id}-chill" x2=".95" y2="1"><stop stop-color="#c5e6e2" stop-opacity=".49"/><stop offset=".24" stop-color="#8fb7bd" stop-opacity=".04"/><stop offset=".76" stop-color="#8fb7bd" stop-opacity=".04"/><stop offset="1" stop-color="#c5e6e2" stop-opacity=".45"/></linearGradient>
+          <pattern id="${id}-screen-slots" width="4" height="3" patternUnits="userSpaceOnUse"><path d="M0 0h4" stroke="#98bfb9" stroke-width=".65" opacity=".22"/></pattern>
+        </defs>
         <g data-part="instrument">
           ${panel(47, 72, 666, 240)}
+          <path d="M48 77q0-4 6-4h653l-8 7H58v219l-10 6Z" fill="#6b8b8b" opacity=".12"/>
+          <path d="M53 306h656v-8l-5 4H58Z" fill="#060c12" opacity=".72"/>
           <path d="M314 89v205" stroke="#435869"/>
           ${label(65, 100, pace ? '配速读数' : '环境温度')}
           ${label(333, 100, pace ? '读数记录 / 设备谐振' : '采样记录 / 低温阈值')}
           <circle data-part="led" cx="286" cy="94" r="4" fill="${ice}"/>
           <rect x="65" y="120" width="226" height="104" rx="4" fill="#08131c" stroke="#405566"/>
           <g data-part="digits" transform="translate(84 144) scale(1.02)"/>
+          <path d="M67 121h222v103H67Z" fill="url(#${id}-screen-slots)" opacity=".48"/>
+          <path d="M65 121h226l-62 18H65Z" fill="#a4c4c0" opacity=".07"/>
           ${label(273, 203, pace ? 'km/h' : '°C', { size: 14, type: mono, align: 'end', fill: dim })}
           ${label(66, 252, '', { fill: dim, extra: 'data-part="secondary"' })}
           ${label(66, 281, '', { extra: 'data-part="primary"' })}
@@ -660,12 +777,14 @@
           ${label(377, 288, '0 s', { size: 11, type: mono, fill: dim })}
           ${label(684, 288, '1.64 s', { size: 11, type: mono, align: 'end', fill: dim })}
           ${line('trace', ice)}<circle data-part="cursor" r="4" fill="${ice}"/>
+          <path data-part="crystal-edge" d="M50 79 57 75H708l3 5v228h-7V87H58v216h-8Z" fill="url(#${id}-chill)" opacity="0"/>
           <g data-part="frost" stroke="#b4e6ef" fill="none" stroke-width="1.2" stroke-linecap="round">${pace || normal ? '' : frost(seed)}</g>
         </g>
         ${label(48, 349, '', { extra: 'data-part="status"' })}
         ${label(710, 349, '', { size: 12, type: mono, align: 'end', fill: dim, extra: 'data-part="clock"' })}`);
       const instrument = get(g, 'instrument');
       const flakes = [...get(g, 'frost').children];
+      const rim = get(g, 'crystal-edge');
       const reading = get(g, 'digits');
       const trace = get(g, 'trace');
       const marker = get(g, 'cursor');
@@ -688,6 +807,7 @@
         attr(marker, 'cy', toY(current));
         attr(marker, 'fill', color);
         attr(led, 'fill', color);
+        attr(rim, 'opacity', pace || normal ? 0 : pos(.89 * smooth(ramp(icy, 0, .82))));
         flakes.forEach((flake, index) => attr(flake, 'opacity', pos(smooth(ramp(icy, index % 9 * .07, .92)) * (.47 + index % 4 * .11))));
         secondary.textContent = pace ? `横向振动 ${alarm ? '15' : '0'} Hz` : `相对湿度 ${Math.round(48 + (normal ? 0 : 16 * icy))}%`;
         primary.textContent = pace ? alarm ? '配速读数冻结' : '带速采集中' : '低温阈值 18.0°C';
@@ -724,10 +844,17 @@
       ${label(63, y + 26, title)}
       ${label(209, y + 26, '', { size: 11, type: mono, fill: dim, align: 'end', extra: `data-part="level-${name}"` })}
       <path d="M224 ${y + 12}v93" stroke="#435869"/>
+      <path d="M236 ${y + 13}h459v88H236Z" fill="#0b151a" stroke="#566b6c" stroke-width=".85"/>
+      <path d="M237 ${y + 14}h458l-12 6H247Z" fill="#a4b2a3" opacity=".12"/>
       ${grid(243, y + 18, 447, 79, 2, 6)}
+      <path d="M243 ${y + 57.5}h447" stroke="#526c68" stroke-width=".7" opacity=".65"/>
       ${Array.from({ length: 12 }, (_, index) => `<rect data-meter="${name}" x="${63 + index * 12}" y="${y + 53 - index * 1.7}" width="9" height="${13 + index * 1.7}" rx="1"/>`).join('')}
+      <path data-part="peak-${name}" d="M63 ${y + 51}v19" stroke="#d1d5b4" stroke-width="1" opacity="0"/>
       ${label(63, y + 88, '−∞', { size: 11, fill: dim, type: mono })}
       ${label(209, y + 88, '0 dBFS', { size: 11, fill: dim, type: mono, align: 'end' })}
+      <g data-part="impacts-${name}" fill="#cdae80">
+        ${Array.from({ length: 7 }, () => `<path d="M-4 ${y + 20}h8l-4 3Z" opacity="0"/>`).join('')}
+      </g>
       ${line(name, name === 'left' ? ice : amber, { width: 1.6 })}
       <circle data-part="${name}-now" r="3" fill="${name === 'left' ? ice : amber}"/>`;
   }
@@ -753,15 +880,18 @@
         ${label(710, 349, '', { size: 12, type: mono, align: 'end', fill: dim, extra: 'data-part="tape-position"' })}`);
       const tracks = ['left', 'right'].map(name => ({
         trace: get(g, name), marker: get(g, `${name}-now`), level: get(g, `level-${name}`),
-        bars: [...g.querySelectorAll(`[data-meter="${name}"]`)]
+        bars: [...g.querySelectorAll(`[data-meter="${name}"]`)],
+        peakHold: get(g, `peak-${name}`),
+        impacts: [...get(g, `impacts-${name}`).children]
       }));
       const status = get(g, 'monitor-status');
       const tape = get(g, 'tape-position');
       const signal = [time => normal ? .72 * audioPulse(time, variant, seed) : 0, time => audioPulse(time, variant, seed)];
+      const interval = variant === 'steps' ? 244 : variant === 'voice' ? 430 : 291;
       return progress => {
         const time = progress * D4.duration;
         const signalPresent = time >= 235 + seed * 24;
-        tracks.forEach(({ trace, marker, level, bars }, index) => {
+        tracks.forEach(({ trace, marker, level, bars, peakHold, impacts }, index) => {
           const waveform = signal[index];
           const baseline = index ? 254.5 : 127.5;
           const y = reading => baseline - reading * 37;
@@ -769,11 +899,20 @@
           const active = peak >= .035;
           const decibels = active ? Math.round(20 * Math.log10(peak)) : null;
           const activeBars = active ? Math.max(1, Math.ceil((decibels + 31) * .39)) : 0;
+          const held = Math.max(...Array.from({ length: 31 }, (_, sample) => Math.abs(waveform(Math.max(0, time - sample * 8.5)))));
+          const holdBar = clamp((20 * Math.log10(Math.max(.025, held)) + 31) / 31) * 11;
           attr(trace, 'points', sampleLine(waveform, time, D4.duration, 243, 447, y, 3));
           attr(marker, 'cx', 243 + 447 * progress);
           attr(marker, 'cy', y(waveform(time)));
           level.textContent = active ? `${decibels} dBFS` : '静默';
           bars.forEach((bar, barIndex) => attr(bar, 'fill', barIndex < activeBars ? barIndex > 8 ? amber : ice : '#263c4b'));
+          attr(peakHold, 'transform', `translate(${pos(8 + holdBar * 12)} 0)`);
+          attr(peakHold, 'opacity', held > .035 ? .87 : 0);
+          impacts.forEach((mark, sample) => {
+            const onset = 220 + seed * 24 + (variant === 'voice' ? 6 : 0) + interval * sample;
+            attr(mark, 'transform', `translate(${pos(243 + 447 * onset / D4.duration)} 0)`);
+            attr(mark, 'opacity', (index || normal) && time >= onset ? .36 : 0);
+          });
         });
         status.textContent = !signalPresent ? '正在采集双轨' : normal ? '双轨起点同步' : '实景静默 / 备用轨检出信号';
         attr(status, 'fill', signalPresent && !normal ? amber : ink);

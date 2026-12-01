@@ -1,0 +1,1037 @@
+/* The scene is fixed to the viewport while the receipt can scroll over it. */
+.cm-incident-receipt[data-breach] {
+  --breach-paper: #f2eee4;
+  --breach-mark: #b6a18a;
+  --breach-dim: #0c0c0b;
+  --breach-grade: brightness(.83) saturate(.58) contrast(1.19);
+  --breach-fallback: radial-gradient(ellipse at 68% 35%, #73654e 0, #2b2720 40%, #0d0c0b 78%);
+  --breach-origin: 65% 41%;
+}
+
+.cm-breach-scene {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--breach-dim);
+  pointer-events: none;
+  user-select: none;
+}
+
+.cm-breach-plate,
+.cm-breach-fragment,
+.cm-breach-trace,
+.cm-breach-scene::before,
+.cm-breach-scene::after {
+  position: absolute;
+  inset: 0;
+}
+
+.cm-breach-plate,
+.cm-breach-fragment {
+  background:
+    var(--breach-photo, none) var(--breach-position, 50% 48%) / cover no-repeat,
+    var(--breach-fallback);
+  transform-origin: var(--breach-origin);
+}
+
+.cm-breach-plate { filter: var(--breach-grade); }
+.cm-breach-fragment { display: none; }
+
+html:has(.cm-incident-l3[open] .cm-incident-receipt[data-breach]) {
+  overflow: hidden;
+}
+
+.cm-incident-l3:has(.cm-incident-receipt[data-breach]),
+.cm-incident-l3:has(.cm-incident-receipt[data-breach])::backdrop {
+  background: #0c0c0b;
+}
+
+.cm-incident-l3:has(.cm-incident-receipt[data-breach]) {
+  scrollbar-width: thin;
+  scrollbar-color: #8f826e #100e0d;
+}
+
+.cm-incident-l3 .cm-incident-receipt[data-breach] {
+  --incident-ink: var(--breach-paper);
+  --incident-muted: #d6cdbf;
+  --incident-rule: #a7987d61;
+  --incident-red: #f8c09c;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--breach-dim);
+  color: var(--breach-paper);
+  color-scheme: dark;
+}
+
+.cm-incident-l3 [data-breach] .cm-breach-scene { position: fixed; }
+
+.cm-incident-l3 [data-breach] .cm-breach-plate {
+  transform: scale(1.12);
+}
+
+.cm-incident-l3 [data-breach] .cm-breach-fragment {
+  display: block;
+  opacity: var(--fragment-opacity, 1);
+  filter: var(--fragment-grade, var(--breach-grade));
+  transform: var(--fragment-move, scale(1.12));
+}
+
+.cm-incident-l3 [data-breach] .cm-breach-scene::after {
+  z-index: 5;
+  content: "";
+  background:
+    radial-gradient(ellipse at 65% 42%, transparent 22%, #0504033d 60%, #050403d9 100%),
+    linear-gradient(180deg, #070604b0 0, transparent 17% 53%, #0a0806a0 87%, #0a0806dc 100%);
+}
+
+.cm-incident-l3 [data-breach] .cm-breach-scene::before {
+  z-index: 6;
+  inset: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(11px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  content: "";
+  border: 1px solid #dfd0b831;
+  background:
+    linear-gradient(var(--breach-mark), var(--breach-mark)) left top / 20px 1px no-repeat,
+    linear-gradient(var(--breach-mark), var(--breach-mark)) left top / 1px 20px no-repeat,
+    linear-gradient(var(--breach-mark), var(--breach-mark)) right top / 20px 1px no-repeat,
+    linear-gradient(var(--breach-mark), var(--breach-mark)) right top / 1px 20px no-repeat;
+}
+
+.cm-incident-l3 [data-breach] > :is(.cm-incident-rail, .cm-incident-receipt-layout) {
+  position: relative;
+  z-index: 1;
+}
+
+.cm-incident-l3 [data-breach] .cm-incident-rail {
+  align-self: start;
+  margin: max(25px, env(safe-area-inset-top)) clamp(24px, 5.1vw, 80px) 0;
+  padding: 7px 11px;
+  border: 1px solid #dfd0b842;
+  border-radius: 0;
+  background: #151410bf;
+}
+
+.cm-incident-l3 [data-breach] .cm-incident-kicker {
+  color: #e0d4c0;
+  font-size: .79rem;
+  letter-spacing: .12em;
+}
+
+.cm-incident-l3 [data-breach] .cm-incident-receipt-layout {
+  flex: 1;
+  grid-template-columns: minmax(0, 35rem);
+  align-content: end;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px clamp(16px, 5vw, 60px);
+  box-sizing: border-box;
+  padding: clamp(102px, 24dvh, 230px) clamp(24px, 5.1vw, 80px) clamp(17px, 3.5vh, 40px);
+}
+
+.cm-incident-l3 [data-breach] .cm-incident-receipt-layout:has(.cm-incident-fx) {
+  grid-template-columns: minmax(0, 35rem);
+}
+
+.cm-incident-l3 [data-breach] .cm-incident-paper {
+  padding: clamp(15px, 2vw, 26px);
+  border: 1px solid #c9b9a653;
+  border-inline-start: 3px solid var(--breach-mark);
+  background:
+    linear-gradient(120deg, #29231ddd, #12110ff0 67%),
+    repeating-linear-gradient(0deg, #887d6a19 0 1px, transparent 1px 4px);
+  box-shadow: 0 15px 40px #02020155;
+}
+
+.cm-incident-l3 [data-breach] .cm-incident-title {
+  margin: 0 0 13px;
+  font-size: clamp(1.45rem, 3.9vw, 2.75rem);
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+.cm-incident-l3 [data-breach] .cm-incident-fields {
+  margin-block-end: 11px;
+  color: #e8dfd1;
+  font-family: "Cascadia Mono", Consolas, "Microsoft YaHei", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-incident-l3 [data-breach] .cm-incident-copy {
+  color: #ede6da;
+  font-size: .95rem;
+}
+
+.cm-incident-l3 [data-breach] .cm-incident-fx {
+  width: min(100%, 30rem);
+  border: 1px solid #c9b9a672;
+  border-radius: 0;
+  background: #141311;
+  box-shadow: 0 4px 0 #a299883a, 0 15px 40px #02020170;
+}
+
+.cm-incident-l3 [data-breach] > .cm-incident-buttons {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  padding: 10px clamp(24px, 5.1vw, 80px) max(13px, env(safe-area-inset-bottom));
+  border-block-start-color: #b3a08269;
+  background: #151411f7;
+}
+
+.cm-incident-l3 [data-breach] .cm-incident-button {
+  min-height: 44px;
+  border-color: #d7c7ad;
+  background: #e8ddc9;
+  color: #211a16;
+}
+
+.cm-incident-l3 [data-breach] .cm-incident-secondary {
+  border-color: #ae9f8a;
+  background: #28251f;
+  color: #f5ebd9;
+}
+
+.cm-incident-l3 [data-breach] .cm-incident-button:hover {
+  border-color: #fff5de;
+  background: #fff5de;
+  color: #211a16;
+}
+
+.cm-incident-l3 [data-breach] .cm-incident-button:focus-visible { outline-color: #fff0be; }
+
+@media (min-width: 820px) {
+  .cm-incident-l3 [data-breach] .cm-incident-receipt-layout:has(.cm-incident-fx) {
+    grid-template-columns: minmax(0, 35rem) minmax(0, min(33vw, 30rem));
+  }
+}
+
+@media (max-width: 520px) {
+  .cm-incident-l3 [data-breach] .cm-incident-rail {
+    margin: max(19px, env(safe-area-inset-top)) 18px 0;
+  }
+  .cm-incident-l3 [data-breach] .cm-incident-receipt-layout {
+    padding-inline: 16px;
+  }
+  .cm-incident-l3 [data-breach] > .cm-incident-buttons {
+    gap: 7px;
+    padding-inline: 16px;
+  }
+}
+
+.cm-incident-l2:has(.cm-incident-receipt[data-breach]) {
+  border-color: #67564a;
+  background: #c8bfae;
+  box-shadow: -12px -15px 55px #120b09a3;
+}
+
+.cm-incident-l2:has(.cm-incident-receipt[data-breach])::backdrop {
+  background: #251a1861;
+  backdrop-filter: saturate(.79);
+}
+
+.cm-incident-l2 .cm-incident-receipt[data-breach] {
+  --incident-ink: #2c211d;
+  --incident-muted: #55463d;
+  --incident-rule: #ac9983;
+  --incident-blue: #49382f;
+  --incident-red: #783327;
+  position: relative;
+  isolation: isolate;
+  color: var(--incident-ink);
+}
+
+.cm-incident-l2 [data-breach] .cm-breach-scene {
+  inset-block: 8% 7%;
+  inset-inline-start: 27%;
+  background: #80604e;
+}
+
+.cm-incident-l2 [data-breach] .cm-breach-plate {
+  opacity: .62;
+  clip-path: polygon(8% 0, 91% 3%, 98% 20%, 96% 50%, 100% 62%, 96% 100%, 0 96%);
+}
+
+.cm-incident-l2 [data-breach] .cm-breach-trace {
+  background:
+    radial-gradient(ellipse at 95% 34%, #4a0d19 0, transparent 22%),
+    linear-gradient(90deg, #80604e, transparent 55%);
+}
+
+.cm-incident-l2 [data-breach] .cm-incident-rail,
+.cm-incident-l2 [data-breach] > .cm-incident-buttons {
+  position: sticky;
+  z-index: 2;
+  background: #f1e8d7;
+}
+
+.cm-incident-l2 [data-breach] .cm-incident-rail { top: 0; }
+.cm-incident-l2 [data-breach] > .cm-incident-buttons { bottom: 0; }
+.cm-incident-l2 [data-breach] .cm-incident-button { min-height: 44px; }
+.cm-incident-l2 [data-breach] .cm-incident-button:hover { background: #47362e; }
+
+.cm-incident-l2 [data-breach] .cm-incident-receipt-layout {
+  position: relative;
+  background:
+    radial-gradient(ellipse 30% 64% at 101% 15%, #6e282f86 0, #9b4a3555 24%, transparent 80%),
+    linear-gradient(156deg, #f6efdf 58%, #e4d4b9);
+  margin-inline-end: 4px;
+  border-inline-end: 1px solid #a47464;
+  box-shadow: 3px 3px 0 #2b171a88;
+}
+
+.cm-incident-l2 [data-breach] .cm-incident-fx {
+  outline: 1px solid #978b79;
+  outline-offset: 2px;
+}
+
+.cm-incident-l2 [data-breach] .cm-incident-rail .cm-incident-button {
+  flex: 0 0 auto;
+}
+
+/* A bead of ink extends downward from the last visible letter. */
+.cm-incident-l3 [data-breach="tear"] .cm-breach-last,
+.cm-incident-receipt[data-breach="ink"] .cm-breach-last {
+  position: relative;
+  display: inline-block;
+  color: var(--breach-letter, #efc0b5);
+  text-shadow: 1px 2px var(--breach-letter-edge, #70232c);
+}
+
+.cm-incident-l3 [data-breach="tear"] .cm-breach-last::after,
+.cm-incident-receipt[data-breach="ink"] .cm-breach-last::after,
+.cm-incident-l3 :is([data-breach="ink"], [data-breach="tear"]) .cm-incident-title:not(:has(.cm-breach-last))::after {
+  content: "";
+  display: inline-block;
+  width: .2em;
+  height: .66em;
+  background:
+    radial-gradient(ellipse at 49% 87%, var(--breach-drop-light, #d86460) 0 10%, var(--breach-drop, #7f1821) 15% 31%, transparent 37%),
+    linear-gradient(90deg, transparent 27%, var(--breach-drop, #7f1821) 34%, var(--breach-flow, #b74147) 54%, transparent 71%);
+  filter: drop-shadow(0 1px 1px var(--breach-drop-edge, #91242886));
+  border-radius: 43% 45% 70% 72%;
+  vertical-align: -.35em;
+  transform-origin: top center;
+}
+
+.cm-incident-l3 [data-breach="tear"] .cm-breach-last::after,
+.cm-incident-receipt[data-breach="ink"] .cm-breach-last::after {
+  position: absolute;
+  top: 77%;
+  left: 57%;
+  pointer-events: none;
+}
+
+.cm-incident-l2 [data-breach="ink"] .cm-breach-last::after { height: .38em; }
+
+/* Wet ink runs carry displaced pieces of the photograph with them. */
+.cm-incident-receipt[data-breach="ink"] {
+  --breach-dim: #0b1013;
+  --breach-mark: #a7aeb2;
+  --breach-grade: brightness(1.16) saturate(.59) contrast(1.03);
+  --breach-fallback: radial-gradient(ellipse at 66% 43%, #515d63, #202e34 43%, #0b0f13 77%);
+  --breach-letter: #282c35;
+  --breach-letter-edge: #a0a9bc;
+  --breach-letter-rim: #ccd3e0;
+  --breach-drop-light: #969eaf;
+  --breach-drop: #11151c;
+  --breach-flow: #586077;
+  --breach-drop-edge: #a2adcfb0;
+}
+
+.cm-incident-receipt[data-breach="ink"][data-night="true"] {
+  --breach-letter: #ec6a68;
+  --breach-letter-edge: #761825;
+  --breach-letter-rim: #7e212a;
+  --breach-drop-light: #f17c72;
+  --breach-drop: #8d1825;
+  --breach-flow: #d64a4b;
+  --breach-drop-edge: #d23b477d;
+}
+
+.cm-incident-l3 [data-breach="ink"] .cm-breach-last {
+  -webkit-text-stroke: .65px var(--breach-letter-rim);
+}
+
+.cm-incident-l2 [data-breach="ink"] {
+  --breach-letter-edge: #333a4c83;
+}
+
+.cm-incident-l2 [data-breach="ink"][data-night="true"] {
+  --breach-letter: #9d222e;
+}
+
+.cm-incident-l3 [data-breach="ink"] .cm-breach-fragment {
+  --fragment-grade: brightness(.86) saturate(.78) contrast(1.17);
+  background:
+    linear-gradient(100deg, #07151ae9, #58717ab5 23%, #17262dba 30%, #081115e0 64%, #2e424cc9 72%, #080d13df),
+    radial-gradient(ellipse at 72% 62%, #bac6c365 0, transparent 31%),
+    var(--breach-photo, none) var(--breach-position, 50% 48%) / cover no-repeat,
+    var(--breach-fallback);
+}
+
+.cm-incident-l3 [data-breach="ink"] .cm-breach-fragment:nth-of-type(1) {
+  --fragment-move: translateY(7.5%) scale(1.14, 1.3);
+  clip-path: polygon(69% 0, 100% 0, 100% 76%, 94% 72%, 89% 62%, 87% 43%, 84% 68%, 82% 50%, 80% 66%, 79% 87%, 77% 92%, 75% 78%, 75% 57%, 73% 47%, 71% 65%, 70% 57%, 68% 30%, 65% 22%);
+}
+
+.cm-incident-l3 [data-breach="ink"] .cm-breach-fragment:nth-of-type(2) {
+  --fragment-move: translateY(13%) scale(1.13, 1.42);
+  --fragment-opacity: .76;
+  clip-path: polygon(26% 0, 41% 0, 40% 25%, 38% 44%, 36% 44%, 35% 74%, 34% 81%, 33% 77%, 33% 55%, 31% 42%, 29% 54%, 28% 43%, 28% 30%);
+}
+
+.cm-incident-l3 [data-breach="ink"] .cm-breach-fragment:nth-of-type(3) {
+  --fragment-move: translateY(6%) scale(1.12, 1.23);
+  --fragment-opacity: .48;
+  clip-path: polygon(53% 0, 61% 0, 60% 38%, 58% 42%, 57% 33%, 56% 54%, 55% 60%, 54% 53%, 54% 37%, 52% 27%);
+}
+
+.cm-incident-l3 [data-breach="ink"] .cm-breach-trace {
+  opacity: .88;
+  background:
+    radial-gradient(ellipse 3% 12% at 85% 64%, #263840 9%, #0e151ace 59%, transparent 100%),
+    radial-gradient(ellipse 1.2% 4% at 77% 77%, #33454e 8%, #182a30e3 56%, transparent 100%),
+    radial-gradient(ellipse 16% 45% at 106% 48%, #0b1116 10%, #192b34e0 38%, transparent 100%),
+    radial-gradient(ellipse 34% 22% at 59% -6%, #0c151a 10%, #15262dc9 50%, transparent 100%);
+}
+
+/* The central tear reveals raw backing between two shifted pieces of the frame. */
+.cm-incident-l3 [data-breach="tear"] {
+  --breach-mark: #d3a276;
+  --breach-grade: brightness(.67) sepia(.35) saturate(.77) contrast(1.3);
+  --breach-fallback: radial-gradient(ellipse at 62% 40%, #856149, #39281d 40%, #100a08 75%);
+  --tear-left: polygon(0 0, 73% 0, 72% 12%, 68% 16%, 69% 24%, 66% 27%, 65% 34%, 60% 42%, 62% 47%, 56% 52%, 56% 59%, 50% 66%, 52% 71%, 46% 77%, 48% 84%, 44% 90%, 43% 100%, 0 100%);
+  --tear-right: polygon(73% 0, 100% 0, 100% 100%, 43% 100%, 44% 90%, 48% 84%, 46% 77%, 52% 71%, 50% 66%, 56% 59%, 56% 52%, 62% 47%, 60% 42%, 65% 34%, 66% 27%, 69% 24%, 68% 16%, 72% 12%);
+}
+
+.cm-incident-l3 [data-breach="tear"] .cm-breach-plate { opacity: .24; }
+
+.cm-incident-l3 [data-breach="tear"] .cm-breach-fragment:nth-of-type(1) {
+  --fragment-move: translate(-2%, 1%) scale(1.1) rotate(-.9deg);
+  clip-path: var(--tear-left);
+}
+
+.cm-incident-l3 [data-breach="tear"] .cm-breach-fragment:nth-of-type(2) {
+  --fragment-move: translate(4.5%, 3%) rotate(2.1deg) scale(1.17);
+  --fragment-grade: brightness(.85) sepia(.33) saturate(.78) contrast(1.12);
+  clip-path: var(--tear-right);
+}
+
+.cm-incident-l3 [data-breach="tear"] .cm-breach-fragment:nth-of-type(3) {
+  z-index: -1;
+  --fragment-move: translate(-.85%, 1%) scale(1.1) rotate(-.9deg);
+  --fragment-grade: none;
+  clip-path: var(--tear-left);
+  background: repeating-linear-gradient(118deg, #934e35 0 1px, #d9a382 1px 3px, #21110e 3px 5px);
+}
+
+.cm-incident-l3 [data-breach="tear"] .cm-breach-trace {
+  z-index: -2;
+  background: #080505;
+  box-shadow: inset 0 0 100px #56281c8f;
+}
+
+.cm-incident-receipt[data-breach="glass"] {
+  --breach-mark: #a9bdbd;
+  --breach-grade: brightness(.79) saturate(.66) contrast(1.17);
+  --breach-fallback: linear-gradient(139deg, #344c50, #293a3d 36%, #0f1c20 83%);
+}
+
+.cm-incident-l3 [data-breach="glass"] .cm-breach-fragment { display: none; }
+
+:is(.cm-incident-l2, .cm-incident-l3) [data-breach="glass"] .cm-breach-trace {
+  z-index: 3;
+  background: radial-gradient(ellipse at var(--cm-glass-x) var(--cm-glass-y), #90b9c324, transparent 49%);
+}
+
+/* The lower half of the photograph refracts behind an irregular waterline. */
+.cm-incident-l3 [data-breach="water"] {
+  --breach-dim: #071314;
+  --breach-mark: #9fbdb3;
+  --breach-grade: brightness(.83) saturate(.61) contrast(1.18);
+  --breach-fallback: radial-gradient(ellipse at 57% 20%, #6d8781, #254145 39%, #071316 80%);
+  --water-rise: -4.6%;
+  --water-edge: polygon(0 46%, 7% 43%, 13% 44.8%, 19% 48%, 26% 47.8%, 32% 45.5%, 42% 43.4%, 51% 44.8%, 60% 48%, 66% 49.8%, 74% 48.2%, 84% 44.6%, 92% 43.7%, 100% 46%, 100% 100%, 0 100%);
+  --water-rim: polygon(0 45.7%, 7% 42.45%, 13% 44.4%, 19% 47.2%, 26% 47.1%, 32% 45%, 42% 43.1%, 51% 44.3%, 60% 47.1%, 66% 49.3%, 74% 47.8%, 84% 44%, 92% 42.9%, 100% 45.6%, 100% 46.5%, 92% 44.15%, 84% 45%, 74% 48.5%, 66% 50.2%, 60% 48.2%, 51% 45.5%, 42% 44%, 32% 46%, 26% 48.3%, 19% 48.6%, 13% 45.3%, 7% 43.7%, 0 46.6%);
+}
+
+@media (max-width: 650px) {
+  .cm-incident-l3 [data-breach="water"] {
+    --breach-position: 80% 48%;
+    --breach-grade: brightness(1.18) saturate(.73) contrast(1.04);
+    --water-rise: -7%;
+  }
+  .cm-incident-l3 [data-breach="water"] .cm-incident-receipt-layout {
+    padding-block-start: clamp(140px, 32dvh, 290px);
+  }
+}
+
+@supports (clip-path: shape(from 0 0, line to 100% 0, close)) {
+  .cm-incident-l3 [data-breach="water"] {
+    --water-edge: shape(from 0 46%, curve to 21% 47.4% with 9% 41% / 14% 48.6%,
+      curve to 44% 43.8% with 28% 47.5% / 36% 42.6%, curve to 66% 48.7% with 50% 44% / 58% 49.4%,
+      curve to 100% 45.3% with 82% 47% / 89% 40.7%, line to 100% 100%, line to 0 100%, close);
+    --water-rim: shape(from 0 45.6%, curve to 21% 47.06% with 9% 40.7% / 14% 48.1%,
+      curve to 44% 43.5% with 28% 47.05% / 36% 42.35%, curve to 66% 48.32% with 50% 43.6% / 58% 48.95%,
+      curve to 100% 45.08% with 82% 46.7% / 89% 40.4%, line to 100% 45.45%,
+      curve to 66% 48.8% with 89% 40.95% / 82% 47.4%, curve to 44% 43.93% with 58% 49.65% / 50% 44.15%,
+      curve to 21% 47.6% with 36% 42.95% / 28% 47.65%, curve to 0 46.12% with 14% 48.95% / 9% 41.2%, close);
+  }
+  .cm-incident-l3 [data-breach="ink"] .cm-breach-fragment:nth-of-type(1) {
+    clip-path: shape(from 65% 0, line to 100% 0, line to 100% 67%,
+      curve to 91% 63% with 96% 77% / 93% 79%, curve to 85% 48% with 89% 39% / 88% 43%,
+      curve to 80% 81% with 82% 55% / 83% 87%, curve to 77% 53% with 78% 78% / 78% 53%,
+      curve to 74% 70% with 73% 50% / 75% 76%, curve to 70% 34% with 70% 64% / 73% 39%,
+      curve to 65% 0 with 66% 24% / 69% 12%, close);
+  }
+  .cm-incident-l3 [data-breach="ink"] .cm-breach-fragment:nth-of-type(2) {
+    clip-path: shape(from 24% 0, line to 44% 0, curve to 39% 44% with 41% 12% / 42% 32%,
+      curve to 35% 77% with 36% 51% / 37% 80%, curve to 32% 47% with 33% 81% / 34% 52%,
+      curve to 28% 54% with 29% 40% / 29% 63%, curve to 24% 0 with 27% 44% / 29% 19%, close);
+  }
+}
+
+.cm-incident-l3 [data-breach="water"] .cm-breach-fragment:nth-of-type(1) {
+  --fragment-move: translateY(var(--water-rise)) scale(1.05, 1.15);
+  --fragment-grade: saturate(.65) contrast(1.23);
+  clip-path: var(--water-edge);
+  background:
+    linear-gradient(180deg, transparent 36%, #1f777575 49%, #114b4cc7 60%, #051c22ef 95%),
+    var(--breach-photo, none) var(--breach-position, 50% 48%) / cover no-repeat,
+    var(--breach-fallback);
+}
+
+.cm-incident-l3 [data-breach="water"] .cm-breach-fragment:nth-of-type(2) {
+  --fragment-move: translateY(var(--water-rise)) scale(1.05, 1.15);
+  --fragment-grade: none;
+  clip-path: var(--water-rim);
+  background: linear-gradient(98deg, #95bdac82, #2459574c 13%, #a7dfd183 28%, #d7e9ccb0 44%, #2e605b45 56%, #78b3a97e 68%, #b1d3d9ed 78%, #31535876 90%, #a2c4b8bd);
+}
+
+.cm-incident-l3 [data-breach="water"] .cm-breach-fragment:nth-of-type(3) {
+  --fragment-move: translateY(var(--water-rise)) scale(1.05, 1.15);
+  --fragment-grade: none;
+  clip-path: var(--water-edge);
+  background:
+    repeating-linear-gradient(178deg, transparent 0 21px, #a4c8ad38 22px 23px, #080f134b 24px 29px, transparent 31px 41px),
+    radial-gradient(ellipse at 78% 49%, #adc9aa61, transparent 44%);
+  mask-image: linear-gradient(180deg, transparent 36%, #000 49%, #000a 68%, transparent 87%);
+}
+
+.cm-incident-l3 [data-breach="water"] .cm-breach-trace {
+  background:
+    radial-gradient(ellipse 1.4% 2% at 77% 62%, transparent 56%, #b8ddd3a3 68%, transparent 93%),
+    radial-gradient(ellipse .8% 1.2% at 79% 58%, transparent 55%, #cadbcc8b 74%, transparent 94%),
+    radial-gradient(ellipse .5% .7% at 80% 54%, #aed5cfa3 54%, transparent 94%),
+    radial-gradient(ellipse 36% 34% at 84% 101%, #0c1f29e6, transparent 93%);
+}
+
+/* Fog closes from several depths, leaving only the center of the frame. */
+.cm-incident-l3 [data-breach="fog"] {
+  --breach-dim: #191b18;
+  --breach-mark: #cfbfa6;
+  --breach-grade: brightness(.76) saturate(.35) contrast(1.09);
+  --breach-fallback: radial-gradient(ellipse at 68% 37%, #8b8f82, #42473d 47%, #121713 82%);
+}
+
+.cm-incident-l3 [data-breach="fog"] .cm-breach-fragment {
+  --fragment-grade: blur(clamp(11px, 2.5vw, 34px));
+  --fragment-move: none;
+}
+
+.cm-incident-l3 [data-breach="fog"] .cm-breach-fragment:nth-of-type(1) {
+  --fragment-entry: translate(19%, 10%) scale(.88);
+  background:
+    radial-gradient(ellipse 65% 22% at 100% 64%, #d3cfb9d3 0 18%, #b9c0b396 53%, transparent 100%),
+    radial-gradient(ellipse 42% 26% at 98% 42%, #dad7c9b5 0, #9da89c8e 40%, transparent 100%),
+    radial-gradient(ellipse 25% 23% at 91% 24%, #b7bcaba3 0, transparent 100%);
+}
+
+.cm-incident-l3 [data-breach="fog"] .cm-breach-fragment:nth-of-type(2) {
+  --fragment-entry: translate(-22%, 8%) scale(.9);
+  background:
+    radial-gradient(ellipse 63% 27% at 13% 62%, #bfc3b8d9 0 13%, #9da99e9c 49%, transparent 100%),
+    radial-gradient(ellipse 42% 27% at 7% 40%, #bfc5b7ae 0, #929f9184 46%, transparent 100%);
+}
+
+.cm-incident-l3 [data-breach="fog"] .cm-breach-fragment:nth-of-type(3) {
+  --fragment-entry: translateY(23%) scale(.96);
+  background:
+    radial-gradient(ellipse 71% 45% at 48% 83%, #d5d7c8c4, #a2aa9ca1 53%, transparent 95%),
+    radial-gradient(ellipse 37% 26% at 65% 51%, #aeb5a587 0, transparent 92%);
+}
+
+.cm-incident-l3 [data-breach="fog"] .cm-breach-trace {
+  background:
+    radial-gradient(ellipse at 67% 34%, transparent 6%, #979f835c 58%, #b4b6a09e 85%),
+    linear-gradient(180deg, #24282275, transparent 37%, #3c4b4552 80%, #222b26cd);
+}
+
+/* Signal loss pulls horizontal lines out of register. */
+.cm-incident-l3 [data-breach="signal"] {
+  --breach-dim: #101314;
+  --breach-mark: #9bb6ac;
+  --breach-fallback: radial-gradient(ellipse at 68% 37%, #607a76, #243735 44%, #091516 78%);
+}
+
+.cm-incident-l3 [data-breach="signal"] .cm-breach-fragment:nth-of-type(1) {
+  --fragment-move: translateX(-4.2%) scale(1.18);
+  --fragment-grade: brightness(.75) contrast(1.4) sepia(.48) hue-rotate(109deg);
+  clip-path: polygon(0 14%, 52% 14%, 52% 17%, 100% 17%, 100% 34%, 74% 34%, 74% 32%, 0 32%);
+}
+
+.cm-incident-l3 [data-breach="signal"] .cm-breach-fragment:nth-of-type(2) {
+  --fragment-move: translateX(6%) scale(1.18);
+  --fragment-grade: brightness(.93) saturate(.4) contrast(1.39);
+  clip-path: polygon(0 38%, 35% 38%, 35% 41%, 100% 41%, 100% 54%, 63% 54%, 63% 51%, 0 51%);
+}
+
+.cm-incident-l3 [data-breach="signal"] .cm-breach-fragment:nth-of-type(3) {
+  --fragment-move: translateX(-2.8%) scale(1.18);
+  --fragment-grade: brightness(.6) sepia(.38) saturate(1.7) contrast(1.29);
+  clip-path: polygon(0 61%, 66% 61%, 66% 57%, 100% 57%, 100% 67%, 89% 67%, 89% 73%, 17% 73%, 17% 69%, 0 69%);
+}
+
+.cm-incident-l3 [data-breach="signal"] .cm-breach-trace {
+  background:
+    repeating-linear-gradient(0deg, #071e24b3 0 1px, transparent 2px 5px),
+    repeating-linear-gradient(0deg, transparent 0 43px, #09191db8 44px 45px, #9ea99b9c 46px 47px, transparent 47px 57px),
+    repeating-linear-gradient(90deg, transparent 0 17px, #9dbbb368 17px 21px, transparent 21px 25px);
+  mask-image: radial-gradient(ellipse at 73% 45%, #000 6%, #0009 42%, transparent 74%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cm-incident-l3 [data-breach] .cm-breach-plate {
+    animation: cm-breach-approach 7.5s linear both;
+  }
+  .cm-incident-l3 [data-breach] .cm-breach-fragment {
+    animation: cm-breach-shift 7.5s linear both;
+  }
+  .cm-incident-l3 [data-breach]:not([data-breach="glass"]) .cm-breach-trace {
+    animation: cm-breach-trace-in 7.5s linear both;
+  }
+  .cm-incident-l3 [data-breach="tear"] .cm-breach-last::after,
+  .cm-incident-receipt[data-breach="ink"] .cm-breach-last::after,
+  .cm-incident-l3 :is([data-breach="ink"], [data-breach="tear"]) .cm-incident-title:not(:has(.cm-breach-last))::after {
+    animation: cm-breach-drop 4.8s cubic-bezier(.42, 0, .75, .59) both;
+  }
+  .cm-incident-l3 [data-breach="tear"] .cm-breach-fragment:nth-of-type(1) {
+    --fragment-entry: scale(1.025);
+    --fragment-opacity-start: 1;
+  }
+  .cm-incident-l3 [data-breach="tear"] .cm-breach-fragment:nth-of-type(2) {
+    --fragment-entry: scale(1.025);
+    --fragment-opacity-start: 1;
+  }
+  .cm-incident-l3 [data-breach="water"] .cm-breach-fragment {
+    --fragment-entry: translateY(41%) scale(1.05, 1.15);
+    --fragment-opacity-start: .86;
+  }
+  .cm-incident-l3 [data-breach="fog"] .cm-breach-fragment {
+    --fragment-opacity-start: .22;
+  }
+  .cm-incident-l2 .cm-incident-receipt[data-breach] {
+    animation: none;
+  }
+  .cm-incident-l2 [data-breach] .cm-incident-receipt-layout {
+    animation: cm-breach-paper-slip 1.7s ease-out both;
+  }
+  .cm-incident-l2:has(.cm-incident-receipt[data-breach])::backdrop {
+    animation: cm-breach-backdrop-defocus 2.1s ease-out both;
+  }
+  body:has(.cm-incident-l2[open] .cm-incident-receipt[data-breach]) .room-picture > #roomPhoto {
+    animation: cm-breach-room-slip 1.85s ease-out;
+  }
+}
+
+@keyframes cm-breach-approach {
+  0% { transform: scale(1.025); }
+  34%, 53% { transform: translateX(-.7%) scale(1.072); }
+  76% { transform: translate(-2.1%, .7%) scale(1.176); }
+  91%, 100% { transform: translate(-2.35%, .8%) scale(1.21); }
+}
+
+@keyframes cm-breach-shift {
+  0% { opacity: var(--fragment-opacity-start, 0); transform: var(--fragment-entry, scale(1.025)); }
+  34%, 53% {
+    opacity: var(--fragment-opacity-start, .12);
+    transform: var(--fragment-entry, scale(1.072));
+    animation-timing-function: cubic-bezier(.65, 0, .4, 1);
+  }
+  84%, 100% { opacity: var(--fragment-opacity, 1); transform: var(--fragment-move, scale(1.12)); }
+}
+
+@keyframes cm-breach-trace-in {
+  0%, 34% { opacity: .08; }
+  53% { opacity: .19; }
+  81%, 100% { opacity: .92; }
+}
+
+@keyframes cm-breach-drop {
+  0%, 46% { transform: scaleY(.12); opacity: .57; }
+  62% { transform: scaleY(.87); opacity: 1; }
+  78%, 100% { transform: scaleY(1.12); opacity: 1; }
+}
+
+@keyframes cm-breach-paper-slip {
+  0% { transform: translateX(6px) skewY(-.5deg); }
+  24% { transform: translateX(-3px) skewY(.4deg); }
+  48%, 100% { transform: none; }
+}
+
+@keyframes cm-breach-backdrop-defocus {
+  0% { backdrop-filter: saturate(.9); }
+  18%, 36% { backdrop-filter: blur(2px) saturate(.44) sepia(.15); }
+  100% { backdrop-filter: saturate(.79); }
+}
+
+@keyframes cm-breach-room-slip {
+  0% { translate: 0; }
+  29%, 46% { translate: -5px 2px; }
+  83%, 100% { translate: 0; }
+}
+
+/* A stopped beam catches real shelving edges before shadows close from both sides. */
+.cm-incident-l3 [data-breach="blackout"] {
+  --breach-dim: #090b09;
+  --breach-mark: #a9b3a0;
+  --breach-origin: 58% 43%;
+  --breach-grade: brightness(.54) saturate(.65) contrast(1.08);
+  --breach-fallback: radial-gradient(ellipse at 57% 45%, #475044, #1d221b 42%, #090b09 75%);
+  --blackout-spot: radial-gradient(ellipse 27% 34% at 59% 42%, #000 0%, #000e 27%, #0006 62%, transparent 100%);
+  --blackout-camera: translate(-1.6%, .9%) scale(1.13);
+}
+
+.cm-incident-l3 [data-breach="blackout"] .cm-breach-plate {
+  transform: var(--blackout-camera);
+  opacity: .54;
+}
+
+.cm-incident-l3 [data-breach="blackout"] .cm-breach-fragment:nth-of-type(1) {
+  --fragment-opacity: .66;
+  --fragment-grade: brightness(1.23) saturate(.68);
+  --fragment-move: var(--blackout-camera);
+  mask-image: var(--blackout-spot);
+}
+
+.cm-incident-l3 [data-breach="blackout"] .cm-breach-fragment:nth-of-type(2),
+.cm-incident-l3 [data-breach="blackout"] .cm-breach-fragment:nth-of-type(3) {
+  --fragment-grade: none;
+  --fragment-move: none;
+}
+
+.cm-incident-l3 [data-breach="blackout"] .cm-breach-fragment:nth-of-type(2) {
+  --fragment-opacity: .95;
+  background:
+    linear-gradient(105deg, #060807 4%, #070a08ec 23%, #090d0bd1 37%, transparent 64%);
+  clip-path: polygon(0 0, 38% 0, 39% 11%, 44% 19%, 44% 26%, 48% 30%, 48% 58%, 55% 66%, 59% 100%, 0 100%);
+}
+
+.cm-incident-l3 [data-breach="blackout"] .cm-breach-fragment:nth-of-type(3) {
+  --fragment-opacity: .89;
+  background:
+    linear-gradient(255deg, #060806 3%, #090c09ed 24%, #080d0ac4 35%, transparent 54%);
+  clip-path: polygon(69% 0, 100% 0, 100% 100%, 61% 100%, 66% 63%, 70% 53%, 70% 31%, 67% 25%);
+}
+
+.cm-incident-l3 [data-breach="blackout"] .cm-breach-trace::before,
+.cm-incident-l3 [data-breach="blackout"] .cm-breach-trace::after,
+.cm-incident-l3 [data-breach="threshold"] .cm-breach-trace::before,
+.cm-incident-l3 [data-breach="threshold"] .cm-breach-trace::after,
+.cm-incident-l3 [data-breach="acoustic"] .cm-breach-trace::before,
+.cm-incident-l3 [data-breach="acoustic"] .cm-breach-trace::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.cm-incident-l3 [data-breach="blackout"] .cm-breach-trace::before {
+  background: linear-gradient(144deg, #c5d3b300 30%, #a7bc8782 52%, #83976a56 68%, #76875b1c 91%);
+  clip-path: polygon(55% 32%, 65% 35%, 100% 100%, 57% 100%);
+  mask-image: radial-gradient(ellipse 25% 39% at 65% 53%, #000a 0, #0005 48%, transparent 98%);
+}
+
+.cm-incident-l3 [data-breach="blackout"] .cm-breach-trace::after {
+  background:
+    radial-gradient(ellipse 13% 4px at 58% 36%, #cbd5a456, #aebf7640 46%, transparent 100%),
+    radial-gradient(ellipse 16% 5% at 58% 37%, #abbf7524, transparent 95%),
+    radial-gradient(ellipse 24% 14% at 66% 86%, #93ab7321, transparent 96%);
+}
+
+/* Two steel leaves carry faint reflections of the real foyer. */
+.cm-incident-l3 [data-breach="threshold"] {
+  --breach-dim: #0a0b0b;
+  --breach-mark: #bea98e;
+  --breach-origin: 54% 44%;
+  --breach-grade: brightness(.68) saturate(.57) contrast(1.12);
+  --breach-fallback: radial-gradient(ellipse at 54% 47%, #656052, #312c27 38%, #131211 78%);
+  --threshold-camera: translateX(-1%) scale(1.09);
+  --threshold-left: 51%;
+  --threshold-right: 44%;
+}
+
+.cm-incident-l3 [data-breach="threshold"] .cm-breach-plate {
+  transform: var(--threshold-camera);
+}
+
+.cm-incident-l3 [data-breach="threshold"] .cm-breach-fragment:nth-of-type(1) {
+  --fragment-grade: brightness(1.13) saturate(.48) contrast(1.16);
+  --fragment-move: var(--threshold-camera);
+  mask-image: radial-gradient(ellipse 16% 58% at 54% 45%, #000 31%, #0008 55%, transparent 93%);
+}
+
+.cm-incident-l3 [data-breach="threshold"] .cm-breach-fragment:nth-of-type(2),
+.cm-incident-l3 [data-breach="threshold"] .cm-breach-fragment:nth-of-type(3) {
+  --fragment-grade: none;
+  --fragment-move: none;
+}
+
+.cm-incident-l3 [data-breach="threshold"] .cm-breach-fragment:nth-of-type(2) {
+  inset-inline-end: auto;
+  inline-size: var(--threshold-left);
+  background:
+    linear-gradient(90deg, #07090aec 5%, #121314c9 54%, #242729b5 86%, #50585bb5 98%, #1d201ff7),
+    linear-gradient(166deg, transparent 22%, #75848228 54%, #141715ec 96%),
+    var(--breach-photo, none) 44% 50% / cover no-repeat,
+    #292e2d;
+  border-inline-end: 1px solid #e3e9d987;
+  box-shadow: inset -3px 0 #070808db, 5px 0 15px #050605c7;
+  clip-path: polygon(0 0, 99.2% 0, 100% 72%, 99% 100%, 0 100%);
+}
+
+.cm-incident-l3 [data-breach="threshold"] .cm-breach-fragment:nth-of-type(3) {
+  inset-inline-start: auto;
+  inline-size: var(--threshold-right);
+  background:
+    linear-gradient(90deg, #0f1113e8, #626b6cb5 1.2%, #353e43cf 3.9%, #1b2227be 21%, #101416db 62%, #07090bf0),
+    linear-gradient(66deg, #101414e0, transparent 64%, #675d4e27 85%),
+    var(--breach-photo, none) 64% 57% / cover no-repeat,
+    #292e2d;
+  border-inline-start: 1px solid #bdc9bd8a;
+  box-shadow: inset 3px 0 #0a0c0bd7, -4px 0 12px #080906c2;
+  clip-path: polygon(1% 0, 100% 0, 100% 100%, 0 100%, 1.4% 76%);
+}
+
+.cm-incident-l3 [data-breach="threshold"] .cm-breach-trace::before {
+  background:
+    linear-gradient(90deg, #111817 8%, #a49c7bae 45%, #383c359c 63%, #080a09) 54.8% 18.1% / 11% 2px no-repeat,
+    linear-gradient(90deg, #0a0e0e, #879084e0 62%, #454a45a0) 55% 18.8% / 8% 1px no-repeat,
+    radial-gradient(ellipse 13% 4px at 55% 18.65%, #d7be90a6 0, #a6966c52 37%, transparent 98%),
+    linear-gradient(0deg, transparent 81%, #11131176 82%, transparent 83%);
+  mask-image: linear-gradient(90deg, transparent 47%, #000 51%, #000 57%, transparent 61%);
+}
+
+.cm-incident-l3 [data-breach="threshold"] .cm-breach-trace::after {
+  background:
+    radial-gradient(ellipse 9% 2px at 56% 67%, #c6c1a69c 0, #8a8c798a 37%, transparent 98%),
+    radial-gradient(ellipse 14% 4px at 57% 69%, #9da69761 0, #6778703a 38%, transparent 98%),
+    radial-gradient(ellipse 20% 8% at 57% 71%, #a9baae34, transparent 87%);
+  mask-image: linear-gradient(90deg, transparent 42%, #000d 50%, #000 59%, transparent 68%);
+}
+
+/* Local reflections lag behind the image before the near-field air warps. */
+.cm-incident-l3 [data-breach="acoustic"] {
+  --breach-dim: #0b1011;
+  --breach-mark: #9eada3;
+  --breach-origin: 61% 43%;
+  --breach-grade: brightness(.9) saturate(.7) contrast(1.09);
+  --breach-fallback: radial-gradient(ellipse at 60% 46%, #55645d, #273730 51%, #0c1514 80%);
+  --sound-lens: ellipse 31% 26% at 61% 43%;
+  --sound-lens-core: ellipse 18% 15% at 62% 42%;
+}
+
+.cm-incident-l3 [data-breach="acoustic"] .cm-breach-fragment:nth-of-type(1) {
+  --fragment-opacity: .49;
+  --fragment-grade: brightness(1.1) saturate(.46) contrast(1.27);
+  --fragment-move: translate(-2.1%, .65%) scale(1.14, 1.1);
+  mix-blend-mode: screen;
+  mask-image: radial-gradient(var(--sound-lens), #000d 5%, #000c 43%, transparent 99%);
+}
+
+.cm-incident-l3 [data-breach="acoustic"] .cm-breach-fragment:nth-of-type(2) {
+  --fragment-opacity: .65;
+  --fragment-grade: brightness(.65) saturate(.46) contrast(1.3);
+  --fragment-move: translate(1.7%, -1.1%) scale(1.18, 1.12);
+  mask-image:
+    radial-gradient(var(--sound-lens-core), transparent 41%, #0009 53%, #000 65%, transparent 99%),
+    radial-gradient(ellipse 12% 31% at 74% 44%, #0007, transparent 93%);
+}
+
+.cm-incident-l3 [data-breach="acoustic"] .cm-breach-fragment:nth-of-type(3) {
+  --fragment-opacity: .69;
+  --fragment-grade: brightness(1.16) saturate(.62) contrast(1.15);
+  --fragment-move: translate(.7%, .2%) scale(1.18, 1.15);
+  mask-image:
+    radial-gradient(var(--sound-lens), transparent 61%, #0001 65%, #000 74%, #000a 78%, #0003 82%, transparent 89%),
+    conic-gradient(from 76deg at var(--breach-origin), #000 0deg 62deg, #0002 109deg, #0009 146deg, #0005 188deg, #000 231deg, #0003 279deg, #000 357deg);
+  mask-composite: intersect;
+}
+
+.cm-incident-l3 [data-breach="acoustic"] .cm-breach-trace {
+  transform-origin: var(--breach-origin);
+}
+
+.cm-incident-l3 [data-breach="acoustic"] .cm-breach-trace::before {
+  background:
+    radial-gradient(var(--sound-lens), transparent 72%, #04070698 75%, #d4d6bc5e 76.4%, #7e9c8d2a 78.3%, transparent 83%),
+    radial-gradient(var(--sound-lens-core), transparent 85%, #839f8d4d 92%, #bfbaa647 96%, transparent 100%);
+  mask-image: linear-gradient(119deg, transparent 21%, #000 41%, #0005 57%, #000f 74%, transparent 89%);
+}
+
+.cm-incident-l3 [data-breach="acoustic"] .cm-breach-trace::after {
+  background:
+    radial-gradient(ellipse 33% 28% at 61% 44%, transparent 74%, #04090783 80%, #50645848 84%, transparent 91%),
+    radial-gradient(ellipse 16% 3px at 67% 64%, #b5b5a239, transparent 93%);
+  opacity: .71;
+}
+
+@media (max-width: 650px) {
+  .cm-incident-l3 [data-breach="blackout"] {
+    --breach-position: 46% 48%;
+    --breach-grade: brightness(.61) saturate(.68) contrast(1.05);
+    --blackout-spot: radial-gradient(ellipse 42% 35% at 56% 42%, #000 0%, #000e 27%, #0007 62%, transparent 100%);
+  }
+  .cm-incident-l3 [data-breach="threshold"] {
+    --breach-position: 55% 48%;
+    --threshold-left: 47%;
+    --threshold-right: 44%;
+  }
+  .cm-incident-l3 [data-breach="acoustic"] {
+    --breach-position: 56% 48%;
+    --sound-lens: ellipse 51% 22% at 59% 36%;
+    --sound-lens-core: ellipse 27% 12% at 59% 38%;
+  }
+  .cm-incident-l3 :is([data-breach="blackout"], [data-breach="threshold"], [data-breach="acoustic"]) .cm-incident-receipt-layout {
+    padding-block-start: clamp(130px, 29dvh, 216px);
+  }
+}
+
+@media (max-width: 650px) and (orientation: portrait) {
+  .cm-incident-l3 [data-breach="blackout"] {
+    --breach-position: 40% 82%;
+  }
+  .cm-incident-l3 [data-breach="blackout"] .cm-breach-plate,
+  .cm-incident-l3 [data-breach="blackout"] .cm-breach-fragment:nth-of-type(1) {
+    background-size: auto 121%, auto;
+  }
+  .cm-incident-l3 [data-breach="blackout"] .cm-breach-fragment:nth-of-type(2) {
+    --fragment-opacity: .65;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cm-incident-l3 [data-breach="blackout"] .cm-breach-plate {
+    animation: cm-breach-blackout-camera 7s linear both;
+  }
+  .cm-incident-l3 [data-breach="blackout"] .cm-breach-fragment:nth-of-type(1) {
+    animation: cm-breach-blackout-beam 7s linear both;
+  }
+  .cm-incident-l3 [data-breach="blackout"] .cm-breach-fragment:nth-of-type(2) {
+    --blackout-shade-entry: translateX(-31%);
+    animation: cm-breach-blackout-shade 7s linear both;
+  }
+  .cm-incident-l3 [data-breach="blackout"] .cm-breach-fragment:nth-of-type(3) {
+    --blackout-shade-entry: translateX(30%);
+    animation: cm-breach-blackout-shade 7s .14s linear both;
+  }
+  .cm-incident-l3 [data-breach="blackout"] .cm-breach-trace {
+    animation: cm-breach-blackout-afterglow 7s linear both;
+  }
+  .cm-incident-l3 [data-breach="threshold"] .cm-breach-plate,
+  .cm-incident-l3 [data-breach="threshold"] .cm-breach-fragment:nth-of-type(1) {
+    animation: cm-breach-threshold-view 6.8s linear both;
+  }
+  .cm-incident-l3 [data-breach="threshold"] .cm-breach-fragment:nth-of-type(2) {
+    --threshold-slide: translateX(-29%);
+    animation: cm-breach-threshold-leaf 6.8s linear both;
+  }
+  .cm-incident-l3 [data-breach="threshold"] .cm-breach-fragment:nth-of-type(3) {
+    --threshold-slide: translateX(15%);
+    animation: cm-breach-threshold-leaf 6.8s .13s linear both;
+  }
+  .cm-incident-l3 [data-breach="threshold"] .cm-breach-trace {
+    animation: cm-breach-threshold-glint 6.8s linear both;
+  }
+  .cm-incident-l3 [data-breach="acoustic"] .cm-breach-fragment:nth-of-type(1) {
+    --echo-sway: translate(-.52%, 0) scale(1.06);
+    --echo-recoil: translate(.31%, .15%) scale(1.073);
+    animation: cm-breach-acoustic-echo 7s linear both;
+  }
+  .cm-incident-l3 [data-breach="acoustic"] .cm-breach-fragment:nth-of-type(2) {
+    --echo-sway: translate(.59%, -.25%) scale(1.08);
+    --echo-recoil: translate(-.26%, -.11%) scale(1.075);
+    animation: cm-breach-acoustic-echo 7s .34s linear both;
+  }
+  .cm-incident-l3 [data-breach="acoustic"] .cm-breach-fragment:nth-of-type(3) {
+    --echo-sway: scale(.79);
+    animation: cm-breach-acoustic-echo 7s .66s linear both;
+  }
+  .cm-incident-l3 [data-breach="acoustic"] .cm-breach-trace {
+    animation: cm-breach-acoustic-lens 7s linear both;
+  }
+}
+
+@keyframes cm-breach-blackout-camera {
+  0% { transform: scale(1.025); opacity: .92; }
+  32%, 50% { transform: translateX(-.5%) scale(1.057); opacity: 1; }
+  79%, 100% { transform: var(--blackout-camera); opacity: .54; }
+}
+
+@keyframes cm-breach-blackout-beam {
+  0% { transform: scale(1.025); opacity: .66; }
+  32%, 50% { transform: translateX(-.5%) scale(1.057); opacity: 1; }
+  71% { opacity: .79; }
+  88%, 100% { transform: var(--blackout-camera); opacity: var(--fragment-opacity); }
+}
+
+@keyframes cm-breach-blackout-shade {
+  0%, 49% { transform: var(--blackout-shade-entry); opacity: .34; }
+  81%, 100% { transform: none; opacity: var(--fragment-opacity); }
+}
+
+@keyframes cm-breach-blackout-afterglow {
+  0% { opacity: .4; }
+  32%, 51% { opacity: .85; }
+  83%, 100% { opacity: .63; }
+}
+
+@keyframes cm-breach-threshold-view {
+  0%, 7% { transform: scale(1.02); opacity: 0; }
+  29%, 50% { transform: translateX(-.55%) scale(1.049); opacity: 1; }
+  88%, 100% { transform: var(--threshold-camera); opacity: 1; }
+}
+
+@keyframes cm-breach-threshold-leaf {
+  0%, 7% { transform: none; opacity: 0; }
+  33%, 48% { transform: var(--threshold-slide); opacity: .87; }
+  86%, 100% { transform: none; opacity: 1; }
+}
+
+@keyframes cm-breach-threshold-glint {
+  0%, 42% { opacity: 0; }
+  84%, 100% { opacity: .83; }
+}
+
+@keyframes cm-breach-acoustic-echo {
+  0% { opacity: 0; transform: scale(1.02); }
+  28% { opacity: .28; transform: var(--echo-sway); }
+  36% { transform: var(--echo-recoil, scale(1.035)); }
+  47% { opacity: .17; transform: scale(1.08); }
+  78%, 100% { opacity: var(--fragment-opacity); transform: var(--fragment-move); }
+}
+
+@keyframes cm-breach-acoustic-lens {
+  0%, 18% { transform: scale(.76); opacity: 0; }
+  39% { transform: scale(.89); opacity: .25; }
+  55% { transform: scale(1.03); opacity: .65; }
+  79%, 100% { transform: scale(1.16); opacity: .81; }
+}

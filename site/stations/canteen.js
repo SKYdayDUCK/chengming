@@ -12,6 +12,8 @@
   const offZero = '二次校准仍有 8 g 底数。转人工核销。';
   const ordinaryAccess = '普通工牌可用楼层 · B1 / 1F / 2F';
   const allowedFloors = [ordinaryAccess, '工牌可用楼层 · B1 至 4F', '工牌可用楼层 · B1 至 4F / 28F / 29F'];
+  const publicFloors = ['4', '3', '2', '1', 'B1'];
+  const employeeFloors = ['29', '28', ...publicFloors];
   const defects = ['盘边压着一根毛发', '餐食里夹着一小片硬质异物', '切开后能看到尚未熟透的食材'];
   const denied = [
     '权限不足。此餐区仅向 P6 及以上职级开放。',
@@ -26,6 +28,10 @@
     } catch {
       return 0;
     }
+  }
+
+  function floorRank(floor) {
+    return Number(floor) >= 28 ? 8 : Number(floor) >= 3 ? 6 : 0;
   }
 
   function makeLateMenu() {
@@ -66,14 +72,72 @@
   }
 
   function newTray() {
-    return { step: 1, portions: [], nextId: 1, selectedId: null, message: '', receipt: null, hasMealReceipt: false };
+    return { step: 1, portions: [], nextId: 1, selectedId: null, message: '', receipt: null };
   }
 
-  function newVisit(owner) {
+  function newVisit(owner, windowId = '', floor = 'B1') {
     return {
-      schema: 1, owner, floor: 'B1', windowId: '', lateMenuId: '', lateMenu: null, tray: newTray(),
+      schema: 1, owner, floor, windowId, lateMenu: null, tray: newTray(),
       ticketScroll: 0, scale: { loaded: false, tested: false, tared: false, message: '称重台待机。' }
     };
+  }
+
+  // Keep canteen progress in the employee's existing reset scope.
+  function progressKey(owner, windowId, part) {
+    return 'chengming_case_v1:' + encodeURIComponent(owner) + ':canteen:' + windowId + ':' + part;
+  }
+
+  function readProgress(key) {
+    for (const area of ['sessionStorage', 'localStorage']) {
+      try {
+        const saved = window[area].getItem(key);
+        if (saved !== null) return JSON.parse(saved);
+      } catch {}
+    }
+    return null;
+  }
+
+  function writeProgress(key, value) {
+    const data = JSON.stringify(value);
+    try {
+      localStorage.setItem(key, data);
+    } catch {
+      try { sessionStorage.setItem(key, data); } catch {}
+      return;
+    }
+    try { sessionStorage.removeItem(key); } catch {}
+  }
+
+  const visits = new Map();
+  const legacyFloors = new Map();
+  const bonusRolls = new Set();
+
+  function loadVisit(owner, windowId, floor, fallback = null) {
+    const key = progressKey(owner, windowId, floor);
+    if (visits.has(key)) return visits.get(key);
+    const saved = windowId && readProgress(key);
+    const visit = saved?.schema === 1 && saved.owner === owner && saved.windowId === windowId && saved.floor === floor
+      ? saved : fallback || newVisit(owner, windowId, floor);
+    visits.set(key, visit);
+    return visit;
+  }
+
+  function saveVisit(visit) {
+    if (!visit.owner || !visit.windowId) return;
+    // Reopening after an exit starts at the counter again, with no tray to recover.
+    const tray = visit.tray.withdrawn ? { ...visit.tray, withdrawn: undefined } : visit.tray;
+    // The empty night counter draws a new card on a new page. A tray in play keeps its draw.
+    const lateMenu = tray.portions.length ? visit.lateMenu : null;
+    writeProgress(progressKey(visit.owner, visit.windowId, visit.floor), { ...visit, tray, lateMenu });
+  }
+
+  function keepLegacyReturn(owner, returned) {
+    if (returned?.schema !== 1 || returned.owner !== owner || !returned.windowId ||
+        !employeeFloors.includes(returned.floor)) return;
+    const visit = loadVisit(owner, returned.windowId, returned.floor, returned);
+    saveVisit(visit);
+    legacyFloors.set(progressKey(owner, returned.windowId, 'floor'), returned.floor);
+    if (returned.bonusRoll) writeProgress(progressKey(owner, returned.windowId, 'bonus'), true);
   }
 
   function closingTime(meal, date) {
@@ -99,19 +163,14 @@
   const schedule = CMClock.mealOptions.filter(meal => mealLabels[meal.key])
     .sort((a, b) => serviceHours(a).localeCompare(serviceHours(b)));
   let employeeVisit;
-  const pendingReturns = new Map();
   let seating;
-  const returnKey = (owner, windowId) => JSON.stringify([owner, windowId]);
-  function keepReturn(visit) {
-    if (visit?.windowId && (visit.tray.hasMealReceipt || visit.tray.step === 3)) {
-      pendingReturns.set(returnKey(visit.owner, visit.windowId), visit);
-    }
-  }
   // A station remount can occur at shift change while the same meal is in progress.
-  // A document opened by browser navigation starts fresh unless it has a return ticket.
+  // Clear the page cache after navigation so an empty night counter can draw again.
   window.addEventListener('pagehide', () => {
     employeeVisit = null;
-    pendingReturns.clear();
+    visits.clear();
+    legacyFloors.clear();
+    bonusRolls.clear();
     seating = null;
   });
 
@@ -197,15 +256,12 @@
     const owner = ui.hired ? CMEmployee.owner() : '';
     const returned = ui.hired && window.CMEnding?.resume();
     if (!ui.hired || employeeVisit?.owner !== owner) {
-      keepReturn(employeeVisit);
       employeeVisit = ui.hired ? newVisit(owner) : null;
       seating = null;
     }
-    if (returned?.schema === 1 && returned.owner === owner) {
-      pendingReturns.set(returnKey(owner, returned.windowId), returned);
-    }
+    if (returned) keepLegacyReturn(owner, returned);
     let visit = ui.hired ? employeeVisit : newVisit(owner);
-    const floors = ui.hired ? ['29', '28', '4', '3', '2', '1', 'B1'] : ['4', '3', '2', '1', 'B1'];
+    const floors = ui.hired ? employeeFloors : publicFloors;
     const machine = document.createElement('div');
     machine.className = 'dining-terminal' + (ui.hired ? ' dining-staff' : '');
     machine.innerHTML = [
@@ -272,7 +328,10 @@
     const discard = at('.dining-discard');
     const report = at('.dining-report');
     ticket?.addEventListener('scroll', () => {
-      if (open) visit.ticketScroll = ticket.scrollTop;
+      if (open && machine.isConnected && visit.ticketScroll !== ticket.scrollTop) {
+        visit.ticketScroll = ticket.scrollTop;
+        saveVisit(visit);
+      }
     });
 
     function renderScale() {
@@ -301,6 +360,7 @@
         if (!scale.loaded) scale.tested = true;
         scale.message = ui.hired && !ui.night && scale.tested ? offZero : '传感器已完成归零。';
       }
+      saveVisit(visit);
       renderScale();
     }
 
@@ -406,10 +466,11 @@
     }
 
     function restoreSelectionFocus() {
+      const restored = visit;
       const { selectedId } = visit.tray;
       if (!open || visit.tray.step !== 2 || selectedId === null) return;
       const focus = () => requestAnimationFrame(() => {
-        if (!open || visit.tray.step !== 2 || visit.tray.selectedId !== selectedId) return;
+        if (visit !== restored || !open || visit.tray.step !== 2 || visit.tray.selectedId !== selectedId) return;
         checkList.querySelector('button[value="' + selectedId + '"]')?.focus({ preventScroll: true });
       });
       if (document.readyState === 'complete') focus();
@@ -446,7 +507,7 @@
     function renderTray({ focusStep = false } = {}) {
       const { step, portions, nextId } = visit.tray;
       machine.dataset.step = String(step);
-      const receiptFocus = visit.windowId + '/' + nextId;
+      const receiptFocus = [visit.windowId, visit.floor, nextId].join('/');
       report.dataset.receiptFocus = receiptFocus + '/report';
       at('[data-dining-act="submit"]').dataset.receiptFocus = receiptFocus + '/submit';
       if (step === 1 && open) renderChoices();
@@ -464,7 +525,7 @@
       at('[data-dining-act="check"]').disabled = !portions.length;
       at('[data-dining-act="abandon"]').hidden = meal.key !== 'late';
       at('[data-dining-act="fruit"]').hidden = meal.key === 'late';
-      at('[data-dining-act="seat"]').hidden = seating?.owner === visit.owner;
+      at('[data-dining-act="seat"]').hidden = hasSeat();
       renderTicket();
       renderScale();
       if (focusStep) at('#dining-step-' + step).focus();
@@ -520,27 +581,23 @@
       meal = nextMeal;
       let restored = false;
       if (ui.hired) {
-        const key = returnKey(visit.owner, nextId);
-        const returned = pendingReturns.get(key);
-        if (returned || visit.windowId !== nextId) {
-          if (visit.windowId !== nextId) keepReturn(visit);
-          if (returned) pendingReturns.delete(key);
-          visit = employeeVisit = returned || {
-            ...visit, windowId: nextId, floor: Number(visit.floor) >= 3 ? 'B1' : visit.floor,
-            tray: newTray(), ticketScroll: 0, bonusRoll: false,
-            scale: { ...visit.scale }
-          };
+        const key = progressKey(visit.owner, nextId, 'floor');
+        const legacyFloor = legacyFloors.get(key);
+        if (legacyFloor || visit.windowId !== nextId) {
+          legacyFloors.delete(key);
+          const preferred = (nextId && readProgress(key)) || visit.floor;
+          const regularFloor = employeeFloors.includes(preferred) && employeeRank() >= floorRank(preferred) ? preferred : 'B1';
+          const floor = seating?.owner === visit.owner ? seating.floor :
+            nextMeal.key === 'late' ? 'B1' : legacyFloor || regularFloor;
+          visit = employeeVisit = loadVisit(visit.owner, nextId, floor);
           menuWindow = undefined;
           accessMessage = '';
           deniedFloor = undefined;
-          restored = Boolean(returned);
+          restored = true;
         }
         if (meal.key === 'late') {
-          if (visit.lateMenuId !== nextId) {
-            visit.lateMenu = makeLateMenu();
-            visit.lateMenuId = nextId;
-          }
-          menu = visit.lateMenu;
+          if (visit.floor === 'B1') visit.lateMenu ||= makeLateMenu();
+          menu = visit.lateMenu || [];
         } else {
           menu = meal.key === 'closed' ? [] : meal.menu.split('/').map(name => name.trim());
         }
@@ -556,7 +613,6 @@
       const owner = CMEmployee.owner();
       if (identity.kind === 'employee' && owner === visit.owner) return true;
       window.CMMealReceipt?.close();
-      keepReturn(visit);
       seating = null;
       if (identity.kind !== 'employee') {
         employeeVisit = null;
@@ -574,7 +630,7 @@
     function showFloor(floor, admitted = false, trigger) {
       if (ui.hired && Number(floor) >= 3 && floor !== visit.floor && !admitted) {
         const high = Number(floor) >= 28;
-        if (employeeRank() < (high ? 8 : 6)) {
+        if (employeeRank() < floorRank(floor)) {
           deniedFloor = floor;
           accessMessage = denied[Number(high)];
           accessSlot.textContent = accessMessage;
@@ -583,19 +639,38 @@
           return;
         }
         if (open && meal.key !== 'late') window.CMIncident?.resolve('CA-01', 4,
-          diningContext(trigger, 'badge', 'CA-01/' + floor + '/badge', { floorLabel: floorLabel(floor) }));
+          diningContext(trigger, 'badge', 'CA-01/' + floor + '/badge', {
+            floorLabel: floorLabel(floor), eventKey: mealEventKey('CA-01/' + floor + '/badge')
+          }));
       }
-      if (ui.hired && floor !== visit.floor) leaveSeat(trigger, false);
+      if (ui.hired && floor !== visit.floor) {
+        leaveSeat(trigger, false);
+        visit = employeeVisit = loadVisit(visit.owner, visit.windowId, floor);
+        if (visit.windowId && meal.key !== 'late') writeProgress(progressKey(visit.owner, visit.windowId, 'floor'), floor);
+        if (meal.key === 'late' && floor === 'B1') {
+          visit.lateMenu ||= makeLateMenu();
+          menu = visit.lateMenu;
+        }
+      }
       accessMessage = '';
       deniedFloor = undefined;
-      visit.floor = floor;
+      if (!ui.hired) visit.floor = floor;
       renderFloor();
+    }
+
+    function mealEventKey(key) {
+      return ['canteen', visit.windowId, key].join('/');
+    }
+
+    function floorEventKey(source, key) {
+      const floor = source.floor === 'B1' ? '' : 'floor/' + source.floor + '/';
+      return ['canteen', source.windowId, floor + key].join('/');
     }
 
     function diningContext(trigger, stage, key, options = {}) {
       return {
         trigger, stage, host: machine,
-        eventKey: ['canteen', visit.windowId, key].join('/'),
+        eventKey: floorEventKey(visit, key),
         owner: visit.owner,
         ...options
       };
@@ -609,20 +684,25 @@
     function withdraw(title, text) {
       returnTray();
       visit.tray.withdrawn = { title, text };
+      saveVisit(visit);
       renderFloor();
       at('.dining-withdrawn h3').focus();
     }
 
     function seatContext(trigger, key, options) {
       return diningContext(trigger, 'closing', key, {
-        eventKey: ['canteen', seating.windowId, key].join('/'),
+        eventKey: floorEventKey(seating, key),
         ...options
       });
     }
 
+    function hasSeat() {
+      return seating?.owner === visit.owner && seating.floor === visit.floor;
+    }
+
     function renderSeating(date = CMClock.now()) {
       const panel = at('.dining-seating');
-      const seated = seating?.owner === visit.owner;
+      const seated = hasSeat();
       panel.hidden = !seated;
       if (!seated) return;
       const closing = Number(date) >= seating.closesAt;
@@ -644,7 +724,7 @@
     }
 
     function leaveSeat(trigger, show = true) {
-      if (!seating || seating.owner !== visit.owner) return;
+      if (!hasSeat()) return;
       renderSeating();
       if (!seating.late && Number(CMClock.now()) < seating.closesAt + regularMealGrace) {
         window.CMIncident?.resolve('CA-08', 0, seatContext(trigger, 'CA-08/leave', { present: show, overdue: false }));
@@ -664,6 +744,7 @@
       tray.portions.forEach(portion => { portion.checked = true; });
       tray.selectedId = id;
       tray.step = 2;
+      saveVisit(visit);
       renderTray({ focusStep: true });
     }
 
@@ -674,19 +755,21 @@
       if (action === 'access' && deniedFloor && open && meal.key !== 'late') {
         const floor = deniedFloor;
         withCase.open('CA-01', diningContext(trigger, 'access', 'CA-01/' + floor, {
+          eventKey: mealEventKey('CA-01/' + floor),
           high: Number(floor) >= 28,
           available: () => machine.isConnected && open && deniedFloor === floor,
           enter: () => {
             if (machine.isConnected && open && deniedFloor === floor) showFloor(floor, true);
           }
         }));
-      } else if (action === 'seats' && seating?.owner === visit.owner && Number(CMClock.now()) < seating.closesAt) {
-        withCase.open('CA-03', diningContext(trigger, 'seats', 'CA-03', {
-          available: () => seating?.owner === visit.owner && Number(CMClock.now()) < seating.closesAt
+      } else if (action === 'seats' && hasSeat() && Number(CMClock.now()) < seating.closesAt) {
+        const seated = seating;
+        withCase.open('CA-03', seatContext(trigger, 'CA-03', {
+          stage: 'seats', available: () => seating === seated && hasSeat() && Number(CMClock.now()) < seated.closesAt
         }));
       } else if (action === 'leave') {
         leaveSeat(trigger);
-      } else if (action === 'overdue' && seating?.owner === visit.owner && !seating.late &&
+      } else if (action === 'overdue' && hasSeat() && !seating.late &&
           Number(CMClock.now()) >= seating.closesAt + regularMealGrace) {
         withCase.resolve('CA-08', 1, seatContext(trigger, 'CA-08/overdue', { overdue: true }));
       } else if (action === 'archive' && open && meal.key === 'late') {
@@ -701,11 +784,16 @@
     }
 
     function grantBonus(button) {
-      if (!window.CMIncident || visit.bonusRoll) return;
-      visit.bonusRoll = true;
+      if (!window.CMIncident) return;
+      const key = progressKey(visit.owner, visit.windowId, 'bonus');
+      if (bonusRolls.has(key) || readProgress(key)) return;
+      bonusRolls.add(key);
+      writeProgress(key, true);
       const high = Number(visit.floor) >= 28;
       const upper = Number(visit.floor) >= 3;
-      const ctx = diningContext(button, 'bonus', 'CA-01/bonus', { host: at('.dining-receipt') });
+      const ctx = diningContext(button, 'bonus', 'CA-01/bonus', {
+        host: at('.dining-receipt'), eventKey: mealEventKey('CA-01/bonus')
+      });
       const account = window.CMCaseState?.read();
       if (account?.events[ctx.eventKey]) return;
       const draw = Math.random();
@@ -724,6 +812,7 @@
       });
       if (issued) {
         visit.tray.bonus = { label: benefit, until };
+        saveVisit(visit);
         renderBonus(CMClock.now());
       }
     }
@@ -736,6 +825,7 @@
       const [caseId, choice, key] = reported ? ['CA-04', 0, 'CA-04/report'] :
         offMenu ? ['CA-06', 1, 'CA-06/off-menu/' + subject] : ['CA-04', 1, 'CA-04/unreported'];
       const ctx = diningContext(trigger, 'inspection', key, { dish: subject, present: false });
+      if (reported) ctx.eventKey = mealEventKey(key);
       const account = window.CMCaseState?.read();
       const summary = {
         mealLabel: mealLabels[meal.key],
@@ -747,14 +837,14 @@
           '合规加分 1 分' + (account.waiver ? '，账户已持有可用豁免权' : '，官方违规豁免权 1 次'))
       };
       if (window.CMMealReceipt?.show(id, summary, trigger)) {
-        visit.tray.hasMealReceipt = true;
         window.CMIncident?.resolve(caseId, choice, ctx);
       }
     }
 
     function handleMealAction(action, button) {
+      const previous = visit;
       refreshService();
-      if (!open || visit.tray.withdrawn) return;
+      if (visit !== previous || !open || visit.tray.withdrawn) return;
       const tray = visit.tray;
       const { portions, step } = tray;
       const value = Number(button.value);
@@ -777,6 +867,7 @@
       }
       if (action === 'counter' && step === 2) {
         window.CMIncident?.open('CA-02', diningContext(button, 'counter', 'CA-02', {
+          eventKey: mealEventKey('CA-02'),
           available: () => machine.isConnected && open && visit.tray === tray && tray.step === 2,
           leave: () => {
             if (machine.isConnected && visit.tray === tray) withdraw('丢盘上报', '整盘餐食已交给门外的值班员。');
@@ -784,8 +875,8 @@
         }));
         return;
       }
-      if (action === 'seat' && step === 3) {
-        seating = { owner: visit.owner, windowId: visit.windowId, late: meal.key === 'late',
+      if (action === 'seat' && step === 3 && !hasSeat()) {
+        seating = { owner: visit.owner, windowId: visit.windowId, floor: visit.floor, late: meal.key === 'late',
           closesAt: closingTime(meal, CMClock.now()) };
         button.hidden = true;
         renderSeating();
@@ -796,6 +887,7 @@
         if (step !== 1 || portions.some(portion => portion.checked && portion.problem)) return;
         if (action === 'add' && portions.length === 10) {
           tray.message = mealLabels[meal.key] + '虽好，可不要贪多哦';
+          saveVisit(visit);
           renderTicket();
           return;
         }
@@ -807,9 +899,9 @@
         } else {
           tray.portions = portions.filter(portion => portion.id !== value);
           if (tray.selectedId === value) tray.selectedId = null;
-          if (!tray.portions.length) tray.hasMealReceipt = false;
         }
         tray.message = '';
+        saveVisit(visit);
         renderTray();
         if (action === 'remove') {
           (ticket.querySelector('button[value="' + value + '"]') || ticket.querySelector('button') ||
@@ -824,6 +916,7 @@
         tray.step = 1;
       } else if (action === 'select' && step === 2) {
         tray.selectedId = value;
+        saveVisit(visit);
         renderSelection();
         return;
       } else if ((action === 'discard' || action === 'report') && step === 2) {
@@ -840,9 +933,9 @@
         tray.selectedId = null;
         if (!next) {
           tray.step = 1;
-          tray.hasMealReceipt = false;
           visit.ticketScroll = 0;
         }
+        saveVisit(visit);
         renderTray({ focusStep: !next });
         if (next) checkList.querySelector('button[value="' + next.id + '"]').focus({ preventScroll: true });
         return;
@@ -858,8 +951,6 @@
         }
         tray.receipt = { floor: floorLabel(visit.floor), meal: mealLabels[meal.key], time: CMClock.timeLabel() };
         tray.step = 3;
-        if (meal.key === 'late') window.CMIncident?.resolve('CA-06', 2,
-          diningContext(button, 'inspection', 'CA-06/registered/' + tray.nextId, {present: false}));
       } else if (action === 'reset' && step === 3) {
         leaveSeat(button, false);
         returnTray();
@@ -867,6 +958,9 @@
         return;
       }
       visit.tray.message = '';
+      saveVisit(visit);
+      if (action === 'submit' && meal.key === 'late') window.CMIncident?.resolve('CA-06', 2,
+        diningContext(button, 'inspection', 'CA-06/registered/' + tray.nextId, {present: false}));
       renderTray({ focusStep: true });
       if (action === 'submit') grantBonus(button);
     }
@@ -900,7 +994,6 @@
       document.removeEventListener('cmidentitychange', syncEmployee);
       window.removeEventListener('storage', syncEmployee);
       window.removeEventListener('focus', syncEmployee);
-      if (ticket && open) visit.ticketScroll = ticket.scrollTop;
       if (anchor?.parentNode && legacy) anchor.replaceWith(legacy);
     });
   };

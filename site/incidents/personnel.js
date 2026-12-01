@@ -79,10 +79,11 @@
         return '请选择本月尚未开始的安全时段。';
       }
       const booking = {room: place, start: +start, end: +start + bookingMinutes * 60000};
-      return ledger.apply(bookingKey(month), {
+      const committed = ledger.apply(bookingKey(month), {
         title: '全勤安全时段已预约', location: bookingRooms[place],
         flags: {[bookingKey(month)]: booking}
-      }) ? '' : '本月的预约资格已使用或失效。';
+      }, {requireLocalStorage: true});
+      return committed === false ? '本月的预约资格已使用或失效。' : '';
     });
   }
 
@@ -92,7 +93,7 @@
       const booking = bookingReady(state(), date);
       if (!booking || !canEnter(date)) return false;
       const key = bookingUseKey(dateKey(date).slice(0, 7));
-      if (!ledger.apply(key, {title: '全勤安全时段已使用', location: bookingRooms[room]})) return false;
+      if (!ledger.apply(key, {title: '全勤安全时段已使用', location: bookingRooms[room]}, {requireLocalStorage: true})) return false;
       enter(booking, date);
       return true;
     });
@@ -410,7 +411,7 @@
       prompt: ctx => { const item = missedPunch(ctx); return `${item.day} 已有一条正式刷卡记录，另一栏到结算仍为空。`; },
       actions: [
         {label: '核对当日门禁与 EHR 原始联', level: 1, title: '已调取考勤原联', text: '门禁和 EHR 两边同时展示，同日空栏已经定位。编制栏仍正常显示。', fx: 'B1', change: false},
-        {label: '确认当班漏卡单', level: 2, title: '月历少一枚章', text: '漏卡格保留空白，当月全勤券退回发放栏。该条打卡差异无其他旷工凭据。', fx: 'A4', variant: 'personnel-cleared', eligible: false, receiptType: '主楼 EHR · 月度考勤差异通知', eventKey: ctx => `G26:missed:${missedPunch(ctx).day}`, change: ctx => {
+        {label: '确认当班漏卡单', level: 2, breach: false, title: '月历少一枚章', text: '漏卡格保留空白，当月全勤券退回发放栏。该条打卡差异无其他旷工凭据。', fx: 'A4', variant: 'personnel-cleared', eligible: false, receiptType: '主楼 EHR · 月度考勤差异通知', eventKey: ctx => `G26:missed:${missedPunch(ctx).day}`, change: ctx => {
           const day = missedPunch(ctx).day;
           const latest = attendance(new Date(`${day}T12:00:00`), state(), ctx.date);
           if (latest.inStatus !== '漏卡' && latest.outStatus !== '漏卡') return false;
@@ -443,7 +444,7 @@
       actions: [
         {label: '核对业务、合规分项与月历', level: 1, title: '半年考核清单已核对', text: '业务占七成。组织行为占三成，生效留档逐条扣减行为分。六月和十二月发布半年考核。', fx: 'B1', change: false},
         {label: '签收本期考核单', when: ctx => unpublished(ctx) && assessment(ctx).grade !== 'C', level: 1, title: '半年考评已归档', text: '考评单归入本期档案，工牌编制继续有效。', fx: 'A4', variant: 'personnel-cleared', eventKey: termEvent('G26:assessment'), change: fileAssessment},
-        {label: '签收本期考核单', when: ctx => unpublished(ctx) && assessment(ctx).grade === 'C' && !repeatedC(ctx), level: 2, title: '首张 C 与约谈通知', text: '本期年终奖与晋升资格冻结，绩效改进约谈已有待办项。工牌在册灯仍亮。', fx: 'A4', variant: 'personnel-cleared', eligible: false, receiptType: '人力资源部 · 半年考评结果', eventKey: termEvent('G26:assessment'), change: ctx => {
+        {label: '签收本期考核单', when: ctx => unpublished(ctx) && assessment(ctx).grade === 'C' && !repeatedC(ctx), level: 2, breach: false, title: '首张 C 与约谈通知', text: '本期年终奖与晋升资格冻结，绩效改进约谈已有待办项。工牌在册灯仍亮。', fx: 'A4', variant: 'personnel-cleared', eligible: false, receiptType: '人力资源部 · 半年考评结果', eventKey: termEvent('G26:assessment'), change: ctx => {
           const current = {...ctx, state: state()};
           return unpublished(current) && assessment(current).grade === 'C' && !repeatedC(current) ? {violation: 0, ...fileAssessment(current)} : false;
         }},

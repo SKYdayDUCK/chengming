@@ -122,6 +122,7 @@ let visit;
       const left=activeDuration(i);
       unitReadouts[i].textContent=fault?(state.reported?'已报修':'门锁未闭'):isExpired(i)?'批次已失效':left?left+' min':batch(i)?'待取衣':'空闲';
       unit.classList.toggle('running',!!left);
+      unit.toggleAttribute('data-wash-engaged',hired&&state.inside&&ownBatch(i)&&!!left);
       unit.classList.toggle('wash-fault',fault&&!state.reported);
       unit.setAttribute('aria-pressed',String(i===state.current));
     });

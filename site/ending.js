@@ -7,6 +7,7 @@
       state: '异常未上报',
       ticket: '称重小票',
       fx: 'E1',
+      variant: 'meal',
       story: [
         '你看见了盘里的异常。称重台等你挪开手，才吐出小票。末行的“收”字还没印全，就沿着纸纹往下洇，在撕口积了一滴。',
         '秤台上方只亮着一盏灯。你伸手取票，秤面上却落下两道手影。你把手收回，第二道影子还压着小票，慢慢签完了自己的那一栏。'
@@ -17,6 +18,7 @@
       state: '出餐口待核',
       ticket: '夜宵出餐联',
       fx: 'SP-03',
+      variant: 'meal',
       story: [
         '点单明细上只剩下你刚点的那道菜。出票口吐出两截热敏纸。上一截印着楼层，下一截补上末位。你把两道撕口对齐，B1 的末位还是低了一行。窗口号空着。',
         '有个出餐口亮起灯，卷闸门只抬起一只碗的高度。挂单轨上，两枚空号夹轻轻碰了一下。有人从那道窄缝里，念了一遍你刚点的菜名。'
@@ -141,6 +143,35 @@
     };
   }
 
+  function receiptEffect(root) {
+    const host = element('div', '', 'meal-receipt-effect');
+    host.hidden = true;
+    host.setAttribute('aria-hidden', 'true');
+    root.querySelector('.archive-rail').after(host);
+    let animation;
+
+    function clear() {
+      animation?.dispose();
+      animation = null;
+      host.hidden = true;
+    }
+
+    function play(ending, selected) {
+      clear();
+      if (!window.CMCaseFX || !ending?.fx) return;
+      const text = typeof selected === 'string' ? selected.trim() : '';
+      host.classList.toggle('meal-receipt-cinema', ending.variant === 'meal');
+      host.hidden = false;
+      animation = window.CMCaseFX.play(host, ending.fx, {
+        text, variant: ending.variant, decorative: true,
+        audio: ending.fx === 'SP-03' && Boolean(text),
+        onError: clear
+      });
+    }
+
+    return {play, clear};
+  }
+
   function installPage() {
     const pageTitle = document.title;
     const back = document.getElementById('ending-back');
@@ -148,9 +179,18 @@
     const renderView = receiptView(document.body, {
       title: '未调取单据', state: '未调单', story: ['当前会话暂无可查看的食堂单据。']
     });
+    const effect = receiptEffect(document.body);
+    let effectRef;
 
     function render() {
-      const ending = renderView(window.CMEnding?.current());
+      const receipt = window.CMEnding?.current();
+      const ending = renderView(receipt);
+      const ref = ending?.variant === 'meal' ? receipt.ref : undefined;
+      if (ref !== effectRef) {
+        effectRef = ref;
+        if (ref) effect.play(ending, receipt.snapshot?.summary?.selected);
+        else effect.clear();
+      }
       const restoreFocus = !ending && document.activeElement === back;
       document.title = ending ? `${ending.title} | 澄明科技` : pageTitle;
       back.hidden = !ending;
@@ -164,6 +204,10 @@
     window.addEventListener('pageshow', event => {
       if (event.persisted) render();
     });
+    window.addEventListener('pagehide', () => {
+      effect.clear();
+      effectRef = undefined;
+    });
     window.addEventListener('storage', event => {
       if (event.key === null || event.key === window.CMEmployee?.key) render();
     });
@@ -174,11 +218,7 @@
     const renderView = receiptView(dialog);
     const root = document.documentElement;
     const station = document.getElementById('stationConsole');
-    const fxHost = element('div', '', 'meal-receipt-effect');
-    fxHost.hidden = true;
-    fxHost.setAttribute('aria-hidden', 'true');
-    dialog.querySelector('.archive-rail').after(fxHost);
-    let animation;
+    const effect = receiptEffect(dialog);
     let opened = null;
     let closing = false;
     let backdropDown = null;
@@ -198,9 +238,7 @@
       backdropDown = null;
       backdropUp = false;
       if (dialog.open) dialog.close();
-      animation?.dispose();
-      animation = null;
-      fxHost.hidden = true;
+      effect.clear();
       renderView(null);
       root.classList.remove('meal-receipt-open');
       document.dispatchEvent(new Event('cm:mealreceipt'));
@@ -239,11 +277,7 @@
       }
       dialog.scrollTop = 0;
       document.dispatchEvent(new Event('cm:mealreceipt'));
-      if (window.CMCaseFX && ending?.fx) {
-        fxHost.hidden = false;
-        animation = CMCaseFX.play(fxHost, ending.fx, { text: summary?.selected, variant: ending.variant,
-          onError: () => { fxHost.hidden = true; } });
-      }
+      effect.play(ending, summary?.selected);
       return true;
     }
 

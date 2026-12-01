@@ -46,8 +46,8 @@
       prompt: '签字联要求核对每次指令和员工回复。',
       actions: [
         report('inspect','查看管理岗位签字联',1,'管理线汇报单','A3','整理时须记录多次具体指令、各次日期与员工回复。签字联上的提交权限限于 P7 带团队及以上管理者。'),
-        report('review','送交指令合规复核',2,'管理线合规复核','A4','指令依据与执行边界已送合规复核。原始记录保留在签字联上。',{change:{violation:false},eligible:false}),
-        report('submit','提交多次记录至 HR',2,'管理线汇报已提交','A4','HR 收到带团队管理者的签字联及多次原始记录，员工回复与指令的合法性并入后续约谈。',{change:{flag:'manager-report',violation:false},eligible:false})
+        report('review','送交指令合规复核',2,'管理线合规复核','A4','指令依据与执行边界已送合规复核。原始记录保留在签字联上。',{breach:false,change:{violation:false},eligible:false}),
+        report('submit','提交多次记录至 HR',2,'管理线汇报已提交','A4','HR 收到带团队管理者的签字联及多次原始记录，员工回复与指令的合法性并入后续约谈。',{breach:false,change:{flag:'manager-report',violation:false},eligible:false})
       ]
     },
     {

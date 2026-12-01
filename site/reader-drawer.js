@@ -46,13 +46,13 @@
     if (!window.CMPapers) await requireLocal('rule-shelf.js');
     if (!window.CMHandbook) await requireLocal('handbook.js');
   }
-  function updateArchive() {
+  function updateArchive(chapter, archivedChapter) {
     const target = new URL(archive.href);
-    const key = book.current();
-    if (key) target.hash = key;
-    go.href = target.href;
-    if (history.state?.cmReader) {
-      history.replaceState({...history.state,cmReader:{chapter:key}},'');
+    target.hash = archivedChapter;
+    if (go.href !== target.href) go.href = target.href;
+    const saved = history.state?.cmReader;
+    if (panel.open && saved && saved.chapter !== chapter) {
+      history.replaceState({...history.state,cmReader:{chapter}},'');
     }
   }
   async function open(chapter,trigger,push) {
@@ -79,9 +79,8 @@
         await loading;
       }
       if (!panel.open || request !== serial) return;
-      if (!book) book = CMHandbook.mount(pages,{drawer:true,initial:chapter,onSelect:updateArchive});
+      if (!book) book = CMHandbook.mount(pages,{drawer:true,initial:chapter,onRender:updateArchive});
       else if (!reversing || chapter !== book.current()) book.openChapter(chapter);
-      updateArchive();
       window.CMPortal?.readBook(panel, trigger);
     } catch {
       if (panel.open && request === serial) pages.textContent = '归档服务暂不可用。';

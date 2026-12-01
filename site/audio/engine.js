@@ -60,7 +60,7 @@
     const legacyPool = Number.isInteger(saved.currentTrack) && legacyPools[saved.currentTrack];
     const id = legacyPool ? pools[legacyPool].playlist[0] : tracks.indexOf(saved.currentTrack);
     const currentTime = positionOf(saved.currentTime);
-    return { ...saved, track: id > 0 && currentTime > 0 ? id : null, currentTime };
+    return { ...saved, track: id > 0 && (currentTime > 0 || saved.queued === true) ? id : null, currentTime };
   }
 
   const previousPage = readSession();
@@ -73,8 +73,11 @@
   let currentIndex = Math.max(0, pools.PUBLIC_HOME.playlist.indexOf(previousPage?.track));
   let track = pools.PUBLIC_HOME.playlist[currentIndex];
   let poolApplied = false;
+  let preferredPoolId;
   let selectionFade = 0;
-  let pendingResume = previousPage;
+  let pendingResume = previousPage?.queued === true ? null : previousPage;
+  // An explicit skip stays selected at zero until its deck starts, including across pages.
+  let queuedTrack = previousPage?.queued === true ? previousPage.track : null;
   let pendingTail;
   let context, output, analyser, bins;
   let levelsRequested = false;
@@ -91,6 +94,7 @@
   const now = () => performance.now() / 1000;
 
   function playbackPosition() {
+    if (queuedTrack === track) return 0;
     if (selectedDeck?.track === track) return positionOf(selectedDeck.media.currentTime);
     if (pendingResume?.track === track) return pendingResume.currentTime;
     return 0;
@@ -109,6 +113,7 @@
       track: Number(channel.slice(3, 5)),
       currentPoolId, currentTrack, currentIndex, currentTime: playbackPosition(),
       channel, title: currentTrack.slice(0, -4),
+      canSkip: pool.playlist.length > 1,
       playing: soundEnabled && decks.some(deck => !deck.starting && deck.playing && canHear(deck)),
       soundEnabled, volume, muted: !soundEnabled
     };
@@ -123,7 +128,7 @@
 
   function save({ currentPoolId, currentTrack, currentIndex, currentTime, muted } = getState()) {
     if (pageHidden) return;
-    const data = JSON.stringify({ currentPoolId, currentTrack, currentIndex, currentTime,
+    const data = JSON.stringify({ currentPoolId, currentTrack, currentIndex, currentTime, queued: queuedTrack === track,
       volume, muted, soundEnabled, lastVolume, timestamp: Date.now() });
     for (const name of ["sessionStorage", "localStorage"]) write(name, data);
   }
@@ -172,7 +177,9 @@
     volumeGain.connect(masterGain).connect(context.destination);
     const syncGraph = () => {
       const time = now();
-      for (const fader of [volumeFader, muteFader, ...decks.map(deck => deck.fader)]) syncParam(fader, time);
+      for (const fader of [volumeFader, muteFader, ...decks.flatMap(deck => [deck.fader, deck.acousticFader])]) {
+        syncParam(fader, time);
+      }
     };
     syncGraph();
     context.addEventListener("statechange", () => {
@@ -185,15 +192,19 @@
     const media = new Audio();
     media.preload = "none";
     const fader = makeFader(0);
+    const acousticFader = makeFader(1);
     // A file: media source can play natively even when the browser denies Web Audio access to its samples.
     if (context && !fileMode) {
       const gain = context.createGain();
       gain.gain.value = 0;
+      const acousticGain = context.createGain();
       gain.connect(analyser);
-      context.createMediaElementSource(media).connect(gain);
+      context.createMediaElementSource(media).connect(acousticGain).connect(gain);
       fader.param = gain.gain;
+      acousticFader.param = acousticGain.gain;
     }
-    const deck = { media, fader, track: 0, request: 0, starting: false, playing: false, cue: null,
+    const deck = { media, fader, acousticFader, acousticOwner: null, acousticEpoch: 0, track: 0, request: 0,
+      starting: false, playing: false, cue: null,
       objectUrl: null, transfer: null };
     media.addEventListener("loadedmetadata", () => seekCue(deck));
     media.addEventListener("playing", () => {
@@ -203,6 +214,7 @@
     });
     for (const event of ["waiting", "pause", "ended"]) {
       media.addEventListener(event, () => {
+        if (event === "ended" && !media.ended) return;
         deck.playing = false;
         if (event === "ended") rotateAtEnd(deck);
         notifyPlayback();
@@ -220,16 +232,40 @@
 
   function rotateAtEnd(deck) {
     const {media} = deck;
-    if (!soundEnabled || pageHidden || deck !== selectedDeck || deck.track !== track || deck.starting) return;
+    if (!soundEnabled || pageHidden || deck !== selectedDeck || deck.track !== track || deck.starting || queuedTrack === track) return;
     const remaining = (media.duration - media.currentTime) / media.playbackRate;
-    if (!media.ended && (media.paused || media.seeking || !Number.isFinite(remaining) || remaining > crossfadeTime)) return;
-    const playlist = pools[currentPoolId].playlist;
-    currentIndex = (currentIndex + 1) % playlist.length;
+    if (!media.ended && (!deck.playing || deck.acousticOwner || media.paused || media.seeking ||
+        media.duration <= 0 || !Number.isFinite(remaining) || remaining > crossfadeTime)) return;
+    advancePlaylist();
+  }
+
+  function advancePlaylist(manual = false) {
+    const poolId = preferredPoolId || currentPoolId;
+    const playlist = pools[poolId].playlist;
+    const index = poolId === currentPoolId ? currentIndex : playlist.indexOf(track);
+    if (pageHidden || !playlist.length || (playlist.length === 1 && index >= 0)) return false;
+    clearAcoustics();
+    currentPoolId = poolId;
+    preferredPoolId = undefined;
+    currentIndex = (index + 1) % playlist.length;
     track = playlist[currentIndex];
     selectionFade = crossfadeTime;
     pendingResume = null;
+    if (manual) {
+      queuedTrack = track;
+      blockedTrack = undefined;
+      for (const deck of decks) {
+        if (deck.starting) pauseDeck(deck);
+      }
+    }
     publish();
-    selectTrack();
+    if (manual && soundEnabled && (!navigator.userActivation || navigator.userActivation.isActive)) unlock();
+    else selectTrack();
+    return true;
+  }
+
+  function nextTrack() {
+    return advancePlaylist(true);
   }
 
   function cuePosition({media, cue}) {
@@ -248,12 +284,14 @@
 
   function applyNativeGain(deck, time) {
     if (deck.fader.param) return;
-    const gain = valueAt(deck.fader, time) * valueAt(muteFader, time) * valueAt(volumeFader, time);
+    const gain = valueAt(deck.fader, time) * valueAt(deck.acousticFader, time) *
+      valueAt(muteFader, time) * valueAt(volumeFader, time);
     deck.media.muted = gain === 0;
     deck.media.volume = gain;
   }
 
   function pauseDeck(deck) {
+    clearAcousticEffect(deck);
     deck.request += 1;
     deck.starting = false;
     deck.playing = false;
@@ -277,7 +315,8 @@
       selectTrack();
     }
     notifyPlayback();
-    if ([muteFader, volumeFader, ...decks.map(deck => deck.fader)].some(fader => fader.end > time)) {
+    if (muteFader.end > time || volumeFader.end > time ||
+        decks.some(deck => deck.fader.end > time || deck.acousticFader.end > time)) {
       timer ||= setTimeout(updateMix, 16);
     }
   }
@@ -368,8 +407,9 @@
     if (deck.starting) return;
     const isResume = pendingResume?.track === track;
     const wasSelected = deck === selectedDeck && deck.track === track;
+    const restarting = queuedTrack === track;
     const { media } = deck;
-    const request = prepareDeck(deck, track, isResume ? pendingResume.currentTime : wasSelected ? null : 0);
+    const request = prepareDeck(deck, track, isResume ? pendingResume.currentTime : wasSelected && !restarting ? null : 0);
     playPrepared(deck, request).then(async () => {
       if (tail) await waitForTail(tail);
       if (deck.request !== request) return;
@@ -382,9 +422,10 @@
       if (tail && media.currentTime > 0) media.currentTime = 0;
       pendingResume = null;
       pendingTail = null;
+      queuedTrack = null;
       deck.cue = null;
       deck.playing = !media.paused && !media.ended;
-      if (!wasSelected || isResume) crossTo(deck, isResume ? resumeTime : selectionFade);
+      if (!wasSelected || isResume || restarting) crossTo(deck, isResume ? resumeTime : selectionFade);
       publish();
       rotateAtEnd(deck);
     }).catch(error => {
@@ -408,24 +449,32 @@
       }
       return;
     }
-    if (selectedDeck?.track === track && selectedDeck.media.ended) {
+    if (selectedDeck?.track === track && selectedDeck.media.ended && queuedTrack !== track) {
       rotateAtEnd(selectedDeck);
       return;
     }
-    const existing = decks.find(deck => deck.track === track);
-    if (existing) {
+    const existing = decks.find(deck => deck.track === track && deck.starting) ||
+      (selectedDeck?.track === track ? selectedDeck : decks.find(deck => deck.track === track));
+    const time = now();
+    // A rapid wrap can return to a song that is still audible. Cue it on the other deck.
+    const replayingAudible = queuedTrack === track && existing && !existing.starting &&
+      canHear(existing) && valueAt(existing.fader, time) > 0;
+    if (existing && !replayingAudible) {
       for (const deck of decks) {
-        if (deck !== existing && deck.starting && valueAt(deck.fader, now()) === 0) pauseDeck(deck);
+        if (deck !== existing && deck.starting && valueAt(deck.fader, time) === 0) pauseDeck(deck);
       }
       if (existing.starting) return;
       if (existing.media.paused || existing.media.ended) startDeck(existing);
-      else if (existing !== selectedDeck || retiringDeck) {
+      else if (existing !== selectedDeck || retiringDeck || queuedTrack === track) {
+        if (queuedTrack === track) {
+          existing.media.currentTime = 0;
+          queuedTrack = null;
+        }
         crossTo(existing, selectionFade);
         publish();
       }
       return;
     }
-    const time = now();
     const idle = decks.find(deck => valueAt(deck.fader, time) === 0) ||
       decks.find(deck => deck.media.paused && !deck.starting);
     if (idle) {
@@ -458,7 +507,7 @@
 
   function wake(event) {
     if (!event.isTrusted || !soundEnabled ||
-        event.target?.closest?.("[data-cm-audio-toggle]")) return;
+        event.target?.closest?.("[data-cm-audio-toggle], [data-cm-audio-next]")) return;
     if (!navigator.userActivation?.isActive) {
       if ((allowed && context?.state === "running") || performance.now() - lastWake < 750) return;
     }
@@ -466,17 +515,30 @@
     unlock();
   }
 
-  function setPool(id) {
-    if (typeof id !== "string" || !Object.hasOwn(pools, id) || (poolApplied && id === currentPoolId)) return;
+  function setPool(id, {defer = false, fromStart = false} = {}) {
+    if (typeof id !== "string" || !Object.hasOwn(pools, id)) return;
+    const playlist = pools[id].playlist;
+    if (poolApplied) {
+      if (id === currentPoolId && (!fromStart || track === playlist[0])) {
+        preferredPoolId = undefined;
+        return;
+      }
+      if (defer && !fromStart && (soundEnabled || playbackPosition() > 0 || queuedTrack === track)) {
+        preferredPoolId = id;
+        return;
+      }
+    }
+    preferredPoolId = undefined;
+    clearAcoustics();
     // An unopened, muted page has no playback position to carry into another pool.
     const initial = !poolApplied;
     const activeDeck = selectedDeck || decks.find(deck => deck.playing && !deck.media.paused);
     const active = activeDeck?.media;
     const hasPosition = active && !active.ended &&
       (!active.paused || (activeDeck.track === track && active.currentTime > 0));
-    const previousTrack = hasPosition ? activeDeck.track : pendingResume?.track || pendingTail?.track;
-    const playlist = pools[id].playlist;
-    const index = playlist.indexOf(previousTrack);
+    const previousPositionTrack = hasPosition ? activeDeck.track : pendingResume?.track || pendingTail?.track;
+    const previousTrack = playlist.includes(queuedTrack) ? queuedTrack : previousPositionTrack;
+    const index = fromStart && previousTrack !== playlist[0] ? -1 : playlist.indexOf(previousTrack);
     const nextTrack = playlist[Math.max(0, index)];
     if (previousTrack && (index < 0 || nextTrack !== track)) selectionFade = crossfadeTime;
     if (nextTrack !== track && pendingTail) {
@@ -493,6 +555,7 @@
     currentIndex = Math.max(0, index);
     track = nextTrack;
     poolApplied = true;
+    if (queuedTrack !== track) queuedTrack = null;
     if (pendingResume?.track !== track) pendingResume = null;
     blockedTrack = undefined;
     publish();
@@ -509,7 +572,10 @@
     soundEnabled = value;
     blockedTrack = undefined;
     ramp(muteFader, Number(soundEnabled && allowed), muteTime);
-    if (!soundEnabled && context) discardPendingDetents(context.currentTime);
+    if (!soundEnabled) {
+      clearAcoustics();
+      if (context) discardPendingDetents(context.currentTime);
+    }
     if (soundEnabled) unlock();
   }
 
@@ -599,7 +665,7 @@
     if (!data) return silentLevels;
     const levels = [0, 0, 0, 0];
     for (const deck of decks) {
-      const gain = valueAt(deck.fader, time) * masterLevel;
+      const gain = valueAt(deck.fader, time) * valueAt(deck.acousticFader, time) * masterLevel;
       if (gain === 0 || deck.media.paused || deck.starting) continue;
       if (!localBands.has(deck.track)) localBands.set(deck.track, atob(data.tracks[deck.track] || ""));
       const samples = localBands.get(deck.track);
@@ -641,9 +707,52 @@
     return context ? { context, output } : null;
   }
 
+  function clearAcousticEffect(deck) {
+    deck.acousticEpoch += 1;
+    if (!deck.acousticOwner) return;
+    deck.acousticOwner = null;
+    deck.media.playbackRate = 1;
+    deck.media.preservesPitch = true;
+    ramp(deck.acousticFader, 1, 0);
+    applyNativeGain(deck, now());
+  }
+
+  function clearAcoustics() {
+    for (const deck of decks) clearAcousticEffect(deck);
+  }
+
+  function getAcousticTarget() {
+    const deck = selectedDeck;
+    if (!soundEnabled || pageHidden || document.hidden || !deck || deck.track !== track ||
+        !deck.playing || !canHear(deck)) return null;
+    const {media, request, acousticEpoch} = deck;
+    const remaining = media.duration - media.currentTime;
+    if (!Number.isFinite(remaining) || remaining <= 0) return null;
+    const owner = {};
+    return {
+      trackKey: `${currentPoolId}/${track}/${decks.indexOf(deck)}/${request}`,
+      remaining,
+      apply({gain = 1, rate = 1, preservePitch = true} = {}, rampSeconds = 0) {
+        if (deck.acousticEpoch !== acousticEpoch || selectedDeck !== deck || deck.track !== track ||
+            !soundEnabled || pageHidden || document.hidden || !canHear(deck) ||
+            (deck.acousticOwner && deck.acousticOwner !== owner)) return false;
+        deck.acousticOwner = owner;
+        const nextRate = Number.isFinite(rate) ? Math.max(0.5, Math.min(2, rate)) : 1;
+        if (media.playbackRate !== nextRate) media.playbackRate = nextRate;
+        if (media.preservesPitch !== preservePitch) media.preservesPitch = preservePitch;
+        const duration = Number.isFinite(rampSeconds) ? Math.max(0, rampSeconds) : 0;
+        ramp(deck.acousticFader, setting(gain, 1), duration);
+        return true;
+      },
+      release() {
+        if (deck.acousticOwner === owner) clearAcousticEffect(deck);
+      }
+    };
+  }
+
   window.ChengmingAudioEngine = {
-    setPool, setTrack, setEnabled, toggle, setVolume,
-    getState, getLevels, getAudioGraph
+    setPool, setTrack, setEnabled, toggle, setVolume, nextTrack,
+    getState, getLevels, getAudioGraph, getAcousticTarget
   };
 
   for (const event of ["pointerdown", "pointermove", "wheel", "scroll", "keydown", "click", "touchend"]) {
@@ -652,6 +761,9 @@
   setInterval(() => {
     if (decks.some(deck => !deck.media.paused)) save();
   }, 1000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) clearAcoustics();
+  });
   window.addEventListener("beforeunload", () => save());
   window.addEventListener("pagehide", () => {
     save();
@@ -660,6 +772,7 @@
     selectedDeck = null;
     retiringDeck = null;
     pendingTail = null;
+    preferredPoolId = undefined;
     ramp(muteFader, 0, 0);
     for (const deck of decks) {
       pauseDeck(deck);
@@ -669,11 +782,13 @@
   window.addEventListener("pageshow", event => {
     if (!event.persisted) return;
     pageHidden = false;
-    pendingResume = readSession();
-    if (pendingResume) {
-      volume = setting(pendingResume.volume);
-      lastVolume = setting(pendingResume.lastVolume, volume) || defaultVolume;
-      soundEnabled = enabledIn(pendingResume) && volume > 0;
+    const resume = readSession();
+    pendingResume = resume?.queued === true ? null : resume;
+    queuedTrack = resume?.queued === true ? resume.track : null;
+    if (resume) {
+      volume = setting(resume.volume);
+      lastVolume = setting(resume.lastVolume, volume) || defaultVolume;
+      soundEnabled = enabledIn(resume) && volume > 0;
       ramp(volumeFader, volume, 0);
     }
     poolApplied = false;
