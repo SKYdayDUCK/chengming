@@ -1,0 +1,245 @@
+(() => {
+  'use strict';
+
+  const MINOR_MARKS = 50;
+  const MAJOR_INTERVAL = 5;
+  const randomBetween = (min, max) => min + Math.random() * (max - min);
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  function addMarks(scale, className) {
+    const marks = Array.from({length: MINOR_MARKS}, (_, index) => {
+      const mark = document.createElement('span');
+      mark.className = className;
+      mark.toggleAttribute('data-major', index % MAJOR_INTERVAL === 0);
+      mark.style.setProperty('--cm-mark-angle', `${index * 360 / MINOR_MARKS}deg`);
+      return mark;
+    });
+    scale.append(...marks);
+    return marks;
+  }
+
+  function addNumbers(scale) {
+    for (let value = 10; value <= 100; value += 10) {
+      const label = document.createElement('span');
+      const angle = value * Math.PI / 50;
+      label.style.left = `${50 + Math.sin(angle) * 35}%`;
+      label.style.top = `${50 - Math.cos(angle) * 35}%`;
+      label.textContent = value;
+      scale.append(label);
+    }
+  }
+
+  function mount(host) {
+    host.insertAdjacentHTML('beforeend', `
+      <button class="cm-eye-button" type="button" aria-label="开启背景音乐 · 音量 0%"
+        aria-pressed="false" aria-expanded="false" aria-controls="cm-eye-projection">
+        <span class="cm-eye-ring" aria-hidden="true"></span>
+        <span class="cm-eye-globe" aria-hidden="true">
+          <span class="cm-eye-iris"></span>
+          <span class="cm-eye-lid cm-eye-lid-upper"></span>
+          <span class="cm-eye-lid cm-eye-lid-lower"></span>
+        </span>
+      </button>
+      <div class="cm-eye-projection" id="cm-eye-projection" popover="manual" hidden>
+        <div class="cm-eye-dial" role="slider" tabindex="0" aria-label="背景音乐音量"
+          aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0%"
+          aria-describedby="cm-eye-hint">
+          <div class="cm-eye-face" aria-hidden="true">
+            <div class="cm-eye-clock-scale"></div>
+            <div class="cm-eye-clock-labels"></div>
+            <span class="cm-eye-hand"></span>
+            <span class="cm-eye-hub"></span>
+            <span class="cm-eye-readout cm-eye-percent"><b>0</b><small>%</small></span>
+            <span class="cm-eye-readout cm-eye-seconds"><b>0</b><small>秒</small></span>
+          </div>
+        </div>
+        <div class="cm-eye-hint" id="cm-eye-hint">每 2 秒降 2% · 拖动调音量</div>
+      </div>
+    `);
+
+    const button = host.querySelector('.cm-eye-button');
+    const clock = host.querySelector('.cm-eye-projection');
+    const slider = clock.querySelector('.cm-eye-dial');
+    const iris = button.querySelector('.cm-eye-iris');
+    const percentage = clock.querySelector('.cm-eye-percent b');
+    const seconds = clock.querySelector('.cm-eye-seconds b');
+    const ring = addMarks(button.querySelector('.cm-eye-ring'), 'cm-eye-ring-mark');
+    const face = addMarks(clock.querySelector('.cm-eye-clock-scale'), 'cm-eye-clock-mark');
+    addNumbers(clock.querySelector('.cm-eye-clock-labels'));
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const viewport = window.visualViewport;
+    const events = new AbortController();
+    const eventOptions = {signal: events.signal};
+    let enabled = false;
+    let open = false;
+    let moving = false;
+    let volumePercent = -1;
+    let secondsValue = -1;
+    let pointer;
+    let glancesUntilRelease = 0;
+    let blinkTimer;
+    let gazeTimer;
+    let positionFrame;
+
+    function positionClock() {
+      const bounds = button.getBoundingClientRect();
+      const width = viewport?.width ?? document.documentElement.clientWidth;
+      const height = viewport?.height ?? document.documentElement.clientHeight;
+      const leftEdge = viewport?.offsetLeft ?? 0;
+      const topEdge = viewport?.offsetTop ?? 0;
+      const margin = 8;
+      const inset = 10;
+      const verticalPadding = 42;
+      const below = topEdge + height - bounds.bottom - margin;
+      const above = bounds.top - topEdge - margin;
+      const flip = below < 144 && above > below;
+      const available = flip ? above : below;
+      const size = Math.max(0, Math.min(194, width - 2 * (margin + inset), available - verticalPadding));
+      const panelWidth = size + 2 * inset;
+      const center = bounds.left + bounds.width / 2;
+      const left = clamp(center - panelWidth / 2, leftEdge + margin, leftEdge + width - panelWidth - margin);
+      const top = clamp(flip ? bounds.top - size - verticalPadding : bounds.bottom,
+        topEdge + margin, topEdge + height - size - verticalPadding - margin);
+
+      clock.toggleAttribute('data-above', flip);
+      clock.style.setProperty('--cm-projection-size', `${size}px`);
+      clock.style.setProperty('--cm-projection-source', `${center - left}px`);
+      clock.style.width = `${panelWidth}px`;
+      clock.style.left = `${left}px`;
+      clock.style.top = `${top}px`;
+    }
+
+    function updateClockPosition() {
+      if (!open || positionFrame) return;
+      positionFrame = window.requestAnimationFrame(() => {
+        positionFrame = undefined;
+        if (open) positionClock();
+      });
+    }
+
+    function setOpen(next) {
+      if (open === next) return;
+      open = next;
+      host.toggleAttribute('data-eye-open', open);
+      button.setAttribute('aria-expanded', String(open));
+      if (open) {
+        positionClock();
+        clock.hidden = false;
+        clock.showPopover?.();
+      } else {
+        clock.hidePopover?.();
+        clock.hidden = true;
+      }
+    }
+
+    function waitForBlink() {
+      blinkTimer = window.setTimeout(() => {
+        host.setAttribute('data-eye-blinking', '');
+        blinkTimer = window.setTimeout(() => {
+          host.removeAttribute('data-eye-blinking');
+          waitForBlink();
+        }, 126);
+      }, randomBetween(3000, 20000));
+    }
+
+    function lookAround() {
+      const bounds = button.getBoundingClientRect();
+      const dx = pointer ? pointer.x - (bounds.left + bounds.width / 2) : 0;
+      const dy = pointer ? pointer.y - (bounds.top + bounds.height / 2) : 0;
+      const distance = Math.hypot(dx, dy);
+      const reach = clamp(distance / 620, 0, 1);
+      const bearing = Math.atan2(dy, dx);
+      let direction = randomBetween(0, Math.PI * 2);
+      let glance = randomBetween(.38, .88) * (1.4 + reach * 2.4);
+      if (distance > 14 && glancesUntilRelease > 0) {
+        direction = bearing + randomBetween(-.72, .72);
+        glancesUntilRelease -= 1;
+      } else if (distance > 14) {
+        direction = bearing + Math.PI + randomBetween(-.72, .72);
+        if (Math.random() < .35) glance *= .31;
+        glancesUntilRelease = Math.floor(randomBetween(2, 5));
+      }
+      const moveTime = Math.round(randomBetween(100, 160) - reach * 55);
+
+      iris.style.setProperty('--cm-saccade-time', `${moveTime}ms`);
+      iris.style.setProperty('--cm-gaze-x', `${(Math.cos(direction) * glance).toFixed(2)}px`);
+      iris.style.setProperty('--cm-gaze-y', `${(Math.sin(direction) * glance * .79).toFixed(2)}px`);
+      gazeTimer = window.setTimeout(lookAround, moveTime + randomBetween(820, 1780) - reach * 455);
+    }
+
+    function updateMotion() {
+      const next = enabled && !document.hidden && !reduced.matches;
+      if (moving === next) return;
+      moving = next;
+      if (moving) {
+        waitForBlink();
+        gazeTimer = window.setTimeout(lookAround, 360);
+      } else {
+        window.clearTimeout(blinkTimer);
+        window.clearTimeout(gazeTimer);
+        host.removeAttribute('data-eye-blinking');
+        iris.style.removeProperty('--cm-gaze-x');
+        iris.style.removeProperty('--cm-gaze-y');
+      }
+    }
+
+    function render({enabled: awake, volume, remaining, open: expanded, channel}) {
+      const percent = clamp(Math.round(volume * 100), 0, 100);
+      const remainingSeconds = clamp(Math.round(remaining), 0, 100);
+      if (enabled !== Boolean(awake) || percent !== volumePercent) {
+        enabled = Boolean(awake);
+        host.toggleAttribute('data-eye-awake', enabled);
+        button.setAttribute('aria-pressed', String(enabled));
+        button.setAttribute('aria-label', `${enabled ? '暂停' : '开启'}背景音乐 · 音量 ${percent}%`);
+        updateMotion();
+      }
+      if (percent !== volumePercent) {
+        volumePercent = percent;
+        percentage.textContent = percent;
+        slider.setAttribute('aria-valuenow', String(percent));
+        slider.setAttribute('aria-valuetext', `${percent}%`);
+        slider.style.setProperty('--cm-volume-angle', `${percent * 3.6}deg`);
+        const filled = Math.floor(percent / 2);
+        ring.forEach((mark, index) => mark.toggleAttribute('data-lit', (index || MINOR_MARKS) <= filled));
+        face.forEach((mark, index) => mark.toggleAttribute('data-lit', (index || MINOR_MARKS) <= filled));
+      }
+      if (remainingSeconds !== secondsValue) {
+        secondsValue = remainingSeconds;
+        seconds.textContent = remainingSeconds;
+      }
+      if (channel && slider.getAttribute('aria-description') !== channel) slider.setAttribute('aria-description', channel);
+      setOpen(Boolean(expanded));
+    }
+
+    window.addEventListener('pointermove', event => {
+      if (event.pointerType === 'mouse') pointer = {x: event.clientX, y: event.clientY};
+    }, {...eventOptions, passive: true});
+    document.documentElement.addEventListener('pointerleave', () => { pointer = undefined; }, eventOptions);
+    window.addEventListener('resize', updateClockPosition, eventOptions);
+    window.addEventListener('scroll', updateClockPosition, {...eventOptions, capture: true, passive: true});
+    viewport?.addEventListener('resize', updateClockPosition, eventOptions);
+    viewport?.addEventListener('scroll', updateClockPosition, eventOptions);
+    document.addEventListener('visibilitychange', updateMotion, eventOptions);
+    reduced.addEventListener('change', updateMotion, eventOptions);
+
+    return {
+      button,
+      clock,
+      slider,
+      render,
+      destroy() {
+        setOpen(false);
+        enabled = false;
+        updateMotion();
+        window.cancelAnimationFrame(positionFrame);
+        events.abort();
+        host.removeAttribute('data-eye-awake');
+        button.remove();
+        clock.remove();
+      }
+    };
+  }
+
+  window.CMEyeDial = {mount};
+})();

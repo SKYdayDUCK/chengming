@@ -4,3 +4,13 @@
 .after-hours .sport-station{background:#1e2e34;border-color:#52666c;color:#e2eae4}.after-hours .sport-plan{background:linear-gradient(125deg,#11272f,#142228)}.after-hours .sport-speed.resonance{color:#ffc1aa}.after-hours .sport-thermo select,.after-hours .sport-thermo input{background:#243941;color:#dcebe5}
 @keyframes sport-way{to{stroke-dashoffset:-32}}@keyframes sport-ghost{0%,60%,100%{opacity:.14}77%{opacity:.6}}@keyframes sport-tremor{30%{transform:translateX(1px)}65%{transform:translateX(-1px)}}
 @media(max-width:760px){.sport-station{grid-template-columns:1fr}.sport-plan svg{max-height:16rem}.sport-zones{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(prefers-reduced-motion:reduce){.sport-route,.sport-ghost,.sport-speed.resonance{animation:none!important}}
+
+.sport-help,.sport-demo p,.sport-admit p{font-size:.88rem;line-height:1.65}
+.sport-help{margin:.35rem 0 .6rem;font-weight:600}
+.sport-cycle>.sport-step:has(>[data-admit]:not([hidden]),>[data-park-card]:not([hidden])){margin-bottom:.65rem}
+.sport-step .sport-primary:not(:disabled),.sport-demo [data-demo-toggle]{background:#275853;border-color:#275853;color:#fff}
+.sport-demo{padding:.8rem;border:1px solid #a4bcc1;background:#e3edeb}
+.sport-demo p{margin:0 0 .65rem}
+.sport-demo .sport-track p{margin:.2rem 0 0}
+.after-hours .sport-demo{background:#243941;border-color:#52666c}
+.after-hours .sport-step .sport-primary:not(:disabled),.after-hours .sport-demo [data-demo-toggle]{background:#c6dbbd;border-color:#c6dbbd;color:#213d37}

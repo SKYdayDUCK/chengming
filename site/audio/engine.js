@@ -41,7 +41,7 @@
   // Use the local settings in a new tab, but only seek using this tab's session.
   const savedSettings = previousPage || read("localStorage");
   let volume = setting(savedSettings?.volume);
-  let lastVolume = volume || setting(savedSettings?.lastVolume) || defaultVolume;
+  let lastVolume = setting(savedSettings?.lastVolume, volume) || defaultVolume;
   let soundEnabled = savedSettings?.soundEnabled === true && volume > 0;
   let track = 1;
   let pendingResume = previousPage;
@@ -277,7 +277,6 @@
     createGraph();
     if (context && context.state !== "running") context.resume().catch(() => {});
     if (soundEnabled && muteFader.to === 0) ramp(muteFader, 1, muteTime);
-    if (soundEnabled) requestLocalLevels();
     selectTrack();
   }
 
@@ -362,16 +361,16 @@
     for (let i = 0; i < count; i += 1) playDetent(start + i * 0.014);
   }
 
-  function setVolume(value) {
+  function setVolume(value, {automatic = false} = {}) {
     if (!Number.isFinite(value)) return;
     const previous = volume;
     volume = clamp(value);
     if (previous === volume && (volume === 0 || soundEnabled)) return;
-    if (volume > 0) lastVolume = volume;
+    if (!automatic && volume > 0) lastVolume = volume;
     ramp(volumeFader, volume, 0.05);
     if (volume === 0) changeEnabled(false);
     else changeEnabled(true);
-    playDetents(Math.abs(Math.floor(volume * 16) - Math.floor(previous * 16)));
+    if (!automatic) playDetents(Math.abs(Math.floor(volume * 50) - Math.floor(previous * 50)));
     publish();
   }
 
@@ -402,7 +401,10 @@
     if (!soundEnabled || volume === 0) return silentLevels;
     const time = now();
     const masterLevel = valueAt(muteFader, time) * valueAt(volumeFader, time);
-    if (fileMode) return getLocalLevels(time, masterLevel);
+    if (fileMode) {
+      requestLocalLevels();
+      return getLocalLevels(time, masterLevel);
+    }
     if (!analyser || context.state !== "running") return silentLevels;
     analyser.getByteFrequencyData(bins);
     const hzPerBin = context.sampleRate / analyser.fftSize;
@@ -449,7 +451,7 @@
     pendingResume = read("sessionStorage");
     if (pendingResume) {
       volume = setting(pendingResume.volume);
-      lastVolume = volume || setting(pendingResume.lastVolume) || defaultVolume;
+      lastVolume = setting(pendingResume.lastVolume, volume) || defaultVolume;
       soundEnabled = pendingResume.soundEnabled === true && volume > 0;
       ramp(volumeFader, volume, 0);
     }

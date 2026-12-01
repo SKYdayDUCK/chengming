@@ -1,195 +1,187 @@
 (() => {
   'use strict';
 
-  function mountCapsule() {
+  function mount() {
     const engine = window.ChengmingAudioEngine;
-    const host = document.querySelector(
+    const nav = document.querySelector(
       '#nav .nav-right, #nav .nav-actions, .corp-header .bar-end, .binder-header, .record-bar, .archive-bar-inner'
     );
-    if (!engine || !host || host.querySelector('.cm-acoustic')) return;
+    if (!engine || !window.CMEyeDial || !nav || nav.querySelector('.cm-acoustic')) return;
+    const host = document.createElement('div');
+    host.className = 'cm-acoustic';
+    host.setAttribute('role', 'group');
+    host.setAttribute('aria-label', '音乐与音量');
+    nav.insertBefore(host, nav.querySelector(':scope > .mobile-nav'));
+    const eye = CMEyeDial.mount(host);
+    let state = engine.getState();
+    let open = false, hovering = false, keyboardFocus = false, touchOpen = false;
+    let dismissed = false, usingKeyboard = false, pointer = null;
+    let timeout, leaveTimeout, changingFromClock = false;
+    let startTime = 0, startVolume = 0;
+    const percent = () => Math.round(state.volume * 100);
 
-    const capsule = document.createElement('div');
-    capsule.className = 'cm-acoustic';
-    capsule.setAttribute('role', 'group');
-    capsule.setAttribute('aria-label', '背景音乐');
-    capsule.innerHTML = `
-      <div class="cm-acoustic-row">
-        <button class="cm-acoustic-mute" type="button" aria-label="背景音乐声效" aria-pressed="false">
-          <span class="cm-acoustic-spectrum" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-          <span class="cm-acoustic-label" aria-hidden="true">静音</span>
-        </button>
-        <div class="cm-acoustic-slider" id="cm-acoustic-volume" role="slider" tabindex="0"
-          aria-label="背景音乐音量" aria-valuemin="0" aria-valuemax="100">
-          <span class="cm-acoustic-scale" aria-hidden="true"></span>
-        </div>
-        <span class="cm-acoustic-value" aria-hidden="true">0%</span>
-        <button class="cm-acoustic-expand" type="button" aria-controls="cm-acoustic-volume"
-          aria-expanded="false" aria-label="展开音量刻度"></button>
-      </div>
-      <span class="cm-acoustic-channel" lang="en"></span>
-    `;
-    const mute = capsule.querySelector('.cm-acoustic-mute');
-    const label = capsule.querySelector('.cm-acoustic-label');
-    const slider = capsule.querySelector('.cm-acoustic-slider');
-    const scale = capsule.querySelector('.cm-acoustic-scale');
-    const value = capsule.querySelector('.cm-acoustic-value');
-    const expand = capsule.querySelector('.cm-acoustic-expand');
-    const channel = capsule.querySelector('.cm-acoustic-channel');
-    const frequency = [...capsule.querySelectorAll('.cm-acoustic-spectrum i')];
-    const segments = Array.from({length: 16}, () => document.createElement('i'));
-    scale.append(...segments);
+    function paint(seconds = percent()) {
+      host.dataset.track = state.track;
+      eye.render({enabled: state.soundEnabled, volume: state.volume, remaining: seconds, open, channel: state.channel});
+    }
 
-    const replace = host.querySelector('#soundBtn, #soundToggle, .sound-control');
-    if (replace) replace.replaceWith(capsule);
-    else host.insertBefore(capsule, host.querySelector(':scope > .mobile-nav'));
-
-    let percent = 0;
-    let frame = 0;
-    let lastFrame = -Infinity;
-    let peak = -1;
-    let dragPointer = null;
-    let touch = false;
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const desktop = matchMedia('(hover: hover) and (pointer: fine)');
-
-    function updateLevels(levels) {
-      for (let i = 0; i < frequency.length; i++) {
-        const magnitude = levels[i] || 0;
-        frequency[i].style.setProperty('--cm-acoustic-level', (3 + magnitude * 10).toFixed(1) + 'px');
+    function advance() {
+      const elapsed = Math.max(0, (performance.now() - startTime) / 1000);
+      const seconds = Math.max(0, Math.ceil(startVolume - elapsed));
+      const target = seconds === 0 ? 0 : startVolume - 2 * Math.floor(elapsed / 2);
+      if (percent() !== target) {
+        changingFromClock = true;
+        try { engine.setVolume(target / 100, {automatic: true}); }
+        finally { changingFromClock = false; }
       }
-      const nextPeak = Math.ceil(Math.max(0, ...levels) * segments.length) - 1;
-      if (nextPeak === peak) return;
-      segments[peak]?.removeAttribute('data-peak');
-      segments[nextPeak]?.setAttribute('data-peak', '');
-      peak = nextPeak;
-    }
-
-    function animate(now) {
-      if (now - lastFrame >= 32) {
-        updateLevels(engine.getLevels());
-        lastFrame = now;
+      paint(seconds);
+      if (seconds > 0 && open && state.soundEnabled && !document.hidden) {
+        const nextSecond = Math.floor(elapsed) + 1;
+        timeout = setTimeout(advance, Math.max(1, startTime + nextSecond * 1000 - performance.now()));
       }
-      frame = requestAnimationFrame(animate);
     }
 
-    function updateAnimation() {
-      if (capsule.hasAttribute('data-audible') && !document.hidden && !reduced.matches) {
-        if (!frame) frame = requestAnimationFrame(animate);
-        return;
-      }
-      cancelAnimationFrame(frame);
-      frame = 0;
-      updateLevels([]);
+    function resetClock() {
+      clearTimeout(timeout);
+      startTime = performance.now();
+      startVolume = percent();
+      if (open && pointer === null && state.soundEnabled && !document.hidden) advance();
+      else paint();
     }
 
-    function render() {
-      const {track, channel: channelName, soundEnabled, volume} = engine.getState();
-      const audible = soundEnabled && volume > 0;
-      percent = soundEnabled ? Math.round(volume * 100) : 0;
-      capsule.dataset.track = track;
-      capsule.toggleAttribute('data-audible', audible);
-      mute.setAttribute('aria-pressed', String(audible));
-      label.textContent = audible ? '声效' : '静音';
-      value.textContent = percent + '%';
-      slider.setAttribute('aria-valuenow', percent);
-      slider.setAttribute('aria-valuetext', percent + '%');
-      channel.textContent = channelName;
-      const filled = audible ? Math.floor(volume * segments.length) : 0;
-      segments.forEach((segment, i) => segment.toggleAttribute('data-lit', i < filled));
-      updateAnimation();
+    function syncOpen() {
+      const next = !dismissed && !document.hidden && (hovering || keyboardFocus || touchOpen || pointer !== null);
+      if (next === open) return;
+      open = next;
+      resetClock();
     }
 
-    function setVolume(next) {
-      engine.setVolume(Math.min(100, Math.max(0, next)) / 100);
-    }
-
-    function setExpanded(open) {
-      capsule.toggleAttribute('data-expanded', open);
-      expand.setAttribute('aria-expanded', String(open));
-      expand.setAttribute('aria-label', open ? '收起音量刻度' : '展开音量刻度');
-    }
-
-    function setFromPointer(event) {
-      const bounds = scale.getBoundingClientRect();
-      setVolume(Math.round((event.clientX - bounds.left) / bounds.width * 100));
-    }
-
-    mute.addEventListener('click', () => engine.toggle());
-    expand.addEventListener('click', () => {
-      const open = !capsule.hasAttribute('data-expanded');
-      setExpanded(open);
-      if (!open && touch) expand.blur();
+    document.addEventListener('cm:audiochange', () => {
+      const previous = state;
+      state = engine.getState();
+      if (changingFromClock) return;
+      if (previous.volume !== state.volume || previous.soundEnabled !== state.soundEnabled) resetClock();
+      else paint(open && state.soundEnabled ? Math.max(0, Math.ceil(startVolume - (performance.now() - startTime) / 1000)) : percent());
     });
-    capsule.addEventListener('pointerdown', event => {
-      touch = event.pointerType !== 'mouse';
-      capsule.toggleAttribute('data-touch', touch);
+
+    function enterProjection(event) {
+      if (event.pointerType === 'touch') return;
+      clearTimeout(leaveTimeout);
+      const returning = open && !hovering && !keyboardFocus && !touchOpen;
+      hovering = true;
+      dismissed = false;
+      if (returning && pointer === null && state.soundEnabled) {
+        clearTimeout(timeout);
+        advance();
+      } else syncOpen();
+    }
+    host.addEventListener('pointerenter', enterProjection);
+    host.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'touch') return;
+      hovering = false;
+      // Allow the pointer to cross the projection beam without spending another tick.
+      if (!keyboardFocus && !touchOpen && pointer === null) clearTimeout(timeout);
+      clearTimeout(leaveTimeout);
+      leaveTimeout = setTimeout(syncOpen, 160);
+    });
+    eye.clock.addEventListener('pointerenter', enterProjection);
+
+    function dismiss() {
+      clearTimeout(leaveTimeout);
+      hovering = keyboardFocus = touchOpen = false;
+      dismissed = true;
+      if (pointer !== null && eye.slider.hasPointerCapture(pointer)) eye.slider.releasePointerCapture(pointer);
+      pointer = null;
+      syncOpen();
+    }
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Tab') {
+        usingKeyboard = true;
+        if (host.contains(document.activeElement)) { dismissed = false; keyboardFocus = true; syncOpen(); }
+      }
+      if (event.key === 'Escape' && open) {
+        if (eye.clock.contains(document.activeElement)) eye.button.focus({preventScroll: true});
+        dismiss();
+      }
     }, true);
-    capsule.addEventListener('focusin', event => {
-      if (event.target.matches(':focus-visible')) capsule.setAttribute('data-keyboard', '');
-    });
-    capsule.addEventListener('focusout', event => {
-      if (!capsule.contains(event.relatedTarget)) capsule.removeAttribute('data-keyboard');
-    });
-    window.addEventListener('pointerdown', event => {
-      if (!capsule.contains(event.target)) setExpanded(false);
+    document.addEventListener('pointerdown', event => {
+      usingKeyboard = keyboardFocus = false;
+      if (!host.contains(event.target)) { dismiss(); return; }
+      if (event.pointerType === 'touch') { dismissed = false; touchOpen = true; syncOpen(); }
     }, true);
+    host.addEventListener('focusin', event => {
+      if (usingKeyboard || event.target.matches(':focus-visible')) {
+        dismissed = false; keyboardFocus = true; syncOpen();
+      }
+    });
+    host.addEventListener('focusout', event => {
+      if (!host.contains(event.relatedTarget)) { keyboardFocus = false; syncOpen(); }
+    });
+    eye.button.addEventListener('click', () => engine.toggle());
 
-    slider.addEventListener('pointerdown', event => {
-      if (event.button !== 0 || dragPointer !== null) return;
-      dragPointer = event.pointerId;
-      slider.setPointerCapture(dragPointer);
-      slider.focus({preventScroll: true});
-      setFromPointer(event);
-      event.preventDefault();
-    });
-    slider.addEventListener('pointermove', event => {
-      if (event.pointerId === dragPointer) setFromPointer(event);
-    });
-    slider.addEventListener('lostpointercapture', event => {
-      if (event.pointerId === dragPointer) dragPointer = null;
-    });
-
-    capsule.addEventListener('wheel', event => {
+    function adjust(value) {
+      engine.setVolume(Math.min(100, Math.max(0, value)) / 100);
+    }
+    host.addEventListener('wheel', event => {
       if (!event.deltaY || event.ctrlKey) return;
       event.preventDefault();
-      setVolume(percent - Math.sign(event.deltaY) * 5);
+      adjust(percent() - Math.sign(event.deltaY) * 2);
     }, {passive: false});
-
-    capsule.addEventListener('keydown', event => {
-      switch (event.key) {
-        case 'ArrowLeft':
-        case 'ArrowDown':
-          setVolume(percent - 5);
-          break;
-        case 'ArrowRight':
-        case 'ArrowUp':
-          setVolume(percent + 5);
-          break;
-        case 'Home':
-        case 'End':
-          if (event.target !== slider) return;
-          setVolume(event.key === 'Home' ? 0 : 100);
-          break;
-        case ' ':
-        case 'Enter':
-          if (event.target !== slider) return;
-          engine.toggle();
-          break;
-        default:
-          return;
-      }
+    host.addEventListener('keydown', event => {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') adjust(percent() - 2);
+      else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') adjust(percent() + 2);
+      else if (event.target === eye.slider && event.key === 'Home') adjust(0);
+      else if (event.target === eye.slider && event.key === 'End') adjust(100);
+      else if (event.target === eye.slider && (event.key === ' ' || event.key === 'Enter')) engine.toggle();
+      else return;
       event.preventDefault();
     });
-    desktop.addEventListener('change', () => setExpanded(false));
-    reduced.addEventListener('change', updateAnimation);
-    document.addEventListener('visibilitychange', updateAnimation);
-    document.addEventListener('cm:audiochange', render);
-    render();
+
+    function dialAngle(event) {
+      const rect = eye.slider.getBoundingClientRect();
+      const x = event.clientX - rect.left - rect.width / 2;
+      const y = event.clientY - rect.top - rect.height / 2;
+      if (Math.hypot(x,y) < Math.min(rect.width,rect.height) * .12) return null;
+      return (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360;
+    }
+    let lastAngle = 0, dialPercent = 0;
+    eye.slider.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || pointer !== null) return;
+      const angle = dialAngle(event);
+      if (angle === null) return;
+      pointer = event.pointerId;
+      eye.slider.setPointerCapture(pointer);
+      eye.slider.focus({preventScroll: true});
+      lastAngle = angle;
+      dialPercent = Math.round(angle / 7.2) * 2;
+      if (angle < 3.6 || angle > 356.4) dialPercent = percent() >= 50 ? 100 : 0;
+      resetClock();
+      adjust(dialPercent);
+      event.preventDefault();
+    });
+    eye.slider.addEventListener('pointermove', event => {
+      if (pointer !== event.pointerId) return;
+      const angle = dialAngle(event);
+      if (angle === null) return;
+      const delta = (angle - lastAngle + 540) % 360 - 180;
+      dialPercent = Math.min(100,Math.max(0,dialPercent + delta / 3.6));
+      lastAngle = angle;
+      adjust(2 * Math.round(dialPercent / 2));
+    });
+    eye.slider.addEventListener('lostpointercapture', event => {
+      if (pointer !== event.pointerId) return;
+      pointer = null;
+      syncOpen();
+      if (open) resetClock();
+    });
+
+    window.addEventListener('blur', dismiss);
+    window.addEventListener('pagehide', dismiss);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) dismiss(); });
+    paint();
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountCapsule, {once: true});
-  } else {
-    mountCapsule();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, {once: true});
+  else mount();
 })();

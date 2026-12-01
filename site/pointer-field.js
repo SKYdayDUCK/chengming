@@ -76,7 +76,8 @@
     // The open drawer can sit on top of a wall notice. Select the actual
     // topmost modal so a transparent effect never intercepts either dialog.
     const open = [...document.querySelectorAll('dialog[open]')];
-    return open.find(el => el.matches('#readerDrawer')) || open.find(el => el.contains(document.activeElement)) || open.at(-1) || null;
+    return open.find(el => el.matches('#readerDrawer')) || open.find(el => el.contains(document.activeElement)) ||
+      open.at(-1) || document.querySelector('.cm-eye-projection:not([hidden])');
   }
   function prepare(topDialog) {
     const nextHost = topDialog || document.body;
