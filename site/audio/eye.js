@@ -48,7 +48,7 @@
         aria-pressed="false" aria-expanded="false" aria-controls="cm-eye-projection">
         <span class="cm-eye-ring" aria-hidden="true"></span>
         <span class="cm-eye-globe" aria-hidden="true">
-          <span class="cm-eye-iris"></span>
+          <span class="cm-eye-iris"><span class="cm-eye-iris-data"></span></span>
           <span class="cm-eye-lid cm-eye-lid-upper"></span>
           <span class="cm-eye-lid cm-eye-lid-lower"></span>
         </span>
@@ -96,7 +96,9 @@
     let secondsValue = -1;
     let pointer;
     let glancesUntilRelease = 0;
+    let eyeVisible = true;
     let blinkTimer;
+    let distortionTimer;
     let gazeTimer;
     let positionFrame;
     let meterFrame;
@@ -156,12 +158,29 @@
 
     function waitForBlink() {
       blinkTimer = window.setTimeout(() => {
+        if (host.hasAttribute('data-eye-distorting')) updateDistortion();
         host.setAttribute('data-eye-blinking', '');
         blinkTimer = window.setTimeout(() => {
           host.removeAttribute('data-eye-blinking');
           waitForBlink();
         }, 126);
       }, randomBetween(3000, 20000));
+    }
+
+    function waitForDistortion() {
+      distortionTimer = window.setTimeout(() => {
+        if (host.hasAttribute('data-eye-blinking')) {
+          waitForDistortion();
+          return;
+        }
+        host.setAttribute('data-eye-distorting', '');
+      }, randomBetween(3400, 10800));
+    }
+
+    function updateDistortion() {
+      window.clearTimeout(distortionTimer);
+      host.removeAttribute('data-eye-distorting');
+      if (moving && eyeVisible) waitForDistortion();
     }
 
     function lookAround() {
@@ -220,6 +239,7 @@
       const next = enabled && bandBlends.length > 0 && !document.hidden && !reduced.matches;
       if (moving === next) return;
       moving = next;
+      updateDistortion();
       if (moving) {
         waitForBlink();
         gazeTimer = window.setTimeout(lookAround, 360);
@@ -286,6 +306,17 @@
     viewport?.addEventListener('scroll', updateClockPosition, eventOptions);
     document.addEventListener('visibilitychange', updateMotion, eventOptions);
     reduced.addEventListener('change', updateMotion, eventOptions);
+    iris.addEventListener('animationend', event => {
+      if (event.animationName === 'cm-eye-iris-distortion' && host.hasAttribute('data-eye-distorting')) {
+        updateDistortion();
+      }
+    }, eventOptions);
+    const visibilityObserver = new IntersectionObserver(([entry]) => {
+      if (eyeVisible === entry.isIntersecting) return;
+      eyeVisible = entry.isIntersecting;
+      updateDistortion();
+    });
+    visibilityObserver.observe(button);
 
     return {
       button,
@@ -296,6 +327,7 @@
         setOpen(false);
         enabled = false;
         updateMotion();
+        visibilityObserver.disconnect();
         window.cancelAnimationFrame(positionFrame);
         events.abort();
         host.removeAttribute('data-eye-awake');

@@ -77,7 +77,7 @@
 
 .cm-eye-ring {
   position: absolute;
-  inset: 0;
+  inset: -2px;
   mask-image: conic-gradient(#000 var(--cm-volume-angle, 0deg), transparent 0deg);
   pointer-events: none;
 }
@@ -101,8 +101,8 @@
 
 .cm-eye-ring-mark::before {
   left: 50%;
-  bottom: calc(50% + var(--cm-eye-globe-size) / 2 + 2px);
-  width: 1.42px;
+  bottom: calc(50% + var(--cm-eye-globe-size) / 2 + 4px);
+  width: 1.67px;
   height: calc(1px + 5px * var(--cm-bar-progress, 0));
   transform: translateX(-50%);
   background: linear-gradient(to top, #194e91, #89d9ff);
@@ -129,6 +129,7 @@
 }
 
 .cm-eye-iris {
+  --cm-eye-distortion-time: 340ms;
   position: relative;
   width: 65%;
   aspect-ratio: 1;
@@ -164,6 +165,42 @@
   width: 11%;
   height: 9%;
   opacity: .65;
+}
+
+.cm-eye-iris-data {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(90deg, #aee8ffb0 70%, transparent 70%) 10% 24% / 70% 1px no-repeat,
+    linear-gradient(90deg, transparent 24%, #ff9ccb9c 24% 64%, transparent 64% 73%, #a5ecffc4 73%) 90% 55% / 83% 2px no-repeat,
+    linear-gradient(90deg, #8fe5ffb0 38%, transparent 38%) 32% 73% / 60% 1px no-repeat,
+    repeating-linear-gradient(0deg, transparent 0 2px, #8cdeff63 2px 3px, transparent 3px 4px);
+  opacity: 0;
+}
+
+.cm-acoustic[data-eye-awake][data-eye-distorting]:not([data-eye-blinking]) .cm-eye-iris {
+  animation: cm-eye-iris-distortion var(--cm-eye-distortion-time) linear;
+}
+
+.cm-acoustic[data-eye-awake][data-eye-distorting]:not([data-eye-blinking]) .cm-eye-iris-data {
+  animation: cm-eye-iris-data var(--cm-eye-distortion-time) steps(2, end);
+}
+
+@keyframes cm-eye-iris-distortion {
+  0%, 100% { filter: none; }
+  16%, 46% {
+    filter: blur(.72px) saturate(.72) drop-shadow(.65px 0 #75d9fd9e) drop-shadow(-.65px 0 #eb83c273);
+  }
+  32%, 72% { filter: blur(.22px) saturate(.93); }
+}
+
+@keyframes cm-eye-iris-data {
+  0%, 100% { opacity: 0; }
+  16% { opacity: .74; clip-path: inset(0 0 10% 0); }
+  32% { opacity: .2; clip-path: inset(13% 0 0 0); }
+  46% { opacity: .62; clip-path: inset(0 0 28% 0); }
+  68% { opacity: .3; clip-path: inset(25% 0 4% 0); }
 }
 
 .cm-eye-lid {
@@ -518,4 +555,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cm-eye-globe::after, .cm-eye-iris, .cm-eye-lid { transition: none !important; }
+  .cm-eye-iris, .cm-eye-iris-data { animation: none !important; }
 }
