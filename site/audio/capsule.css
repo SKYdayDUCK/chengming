@@ -2,8 +2,6 @@
   --cm-eye-size: 44px;
   --cm-eye-hue: #406bb3;
   --cm-eye-light: #9ed7ff;
-  --cm-eye-metal: #e7eef7;
-  --cm-eye-rim: #8499b5;
   --cm-eye-idle: #627590;
   --cm-eye-bar: color-mix(in srgb, var(--cm-eye-hue) 66%, #101e38);
   --cm-eye-mono: "IBM Plex Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
@@ -24,8 +22,6 @@ html[data-home-shift="night"] #nav:not(.topbar) .cm-acoustic,
 html[data-portal-mode="night"] [data-room] .cm-acoustic,
 html[data-night] .corp-header .cm-acoustic,
 html[data-identity="employee"]:not([data-light="day"]) .corp-header .cm-acoustic {
-  --cm-eye-metal: #3b4d66;
-  --cm-eye-rim: #6c829e;
   --cm-eye-idle: #bbcde7;
   --cm-eye-bar: color-mix(in srgb, var(--cm-eye-light) 78%, var(--cm-eye-hue));
 }
@@ -52,22 +48,14 @@ html[data-identity="employee"]:not([data-light="day"]) .corp-header .cm-acoustic
   width: 100%;
   height: 100%;
   padding: 0;
-  border: 1px solid var(--cm-eye-rim);
+  appearance: none;
+  border: 0;
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 28% 10%, #fff9, transparent 42%),
-    linear-gradient(145deg, var(--cm-eye-metal), color-mix(in srgb, var(--cm-eye-metal) 62%, #17283d));
-  box-shadow: inset 0 1px 1px #fff9, inset 0 -1px 2px #0b153c45, 0 2px 5px #1827433d;
+  background: transparent;
+  box-shadow: none;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: box-shadow 180ms ease, border-color 180ms ease;
-}
-
-.cm-acoustic[data-eye-open] .cm-eye-button {
-  border-color: var(--cm-eye-hue);
-  box-shadow: inset 0 1px 3px #fff, 0 0 0 2px color-mix(in srgb, var(--cm-eye-light) 65%, transparent),
-    0 0 15px color-mix(in srgb, var(--cm-eye-hue) 65%, transparent), 0 0 23px var(--cm-eye-light);
 }
 
 .cm-eye-button:focus-visible, .cm-eye-dial:focus-visible {
@@ -103,27 +91,20 @@ html[data-identity="employee"]:not([data-light="day"]) .corp-header .cm-acoustic
 .cm-eye-ring-mark::before {
   left: 50%;
   bottom: calc(50% + 14.5px);
-  width: 1.25px;
-  height: 6px;
-  transform: translateX(-50%) scaleY(var(--cm-bar-scale, .25));
-  transform-origin: center bottom;
+  width: 1.6px;
+  height: calc(1px + 5px * var(--cm-bar-progress, 0));
+  transform: translateX(-50%);
   background: var(--cm-eye-idle);
   opacity: .69;
 }
 
 .cm-eye-ring-mark[data-major]::before {
-  width: 1.5px;
+  width: 1.8px;
 }
 
 .cm-acoustic[data-eye-awake] .cm-eye-ring-mark::before {
   background: var(--cm-eye-bar);
-  box-shadow: 0 0 1px #fff8;
   opacity: 1;
-}
-
-.cm-acoustic[data-eye-open][data-eye-awake] .cm-eye-ring-mark::before {
-  background: #fff;
-  box-shadow: 0 0 4px 1px var(--cm-eye-hue);
 }
 
 .cm-eye-globe {
@@ -131,15 +112,20 @@ html[data-identity="employee"]:not([data-light="day"]) .corp-header .cm-acoustic
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  width: 63.2%;
+  width: 60.32%;
   aspect-ratio: 1;
   overflow: hidden;
   isolation: isolate;
   border: 1px solid #1d2c4894;
   border-radius: 50%;
   background: radial-gradient(circle at 33% 29%, #fff, #eaf2fc 35%, #8198b1 70%, #263a58 97%);
-  box-shadow: 0 1px 1px #fff9, inset 0 0 4px #22365f7d;
+  box-shadow: inset 0 0 4px #22365f7d, 0 0 6px var(--cm-eye-glow, transparent);
+  transition: box-shadow 180ms ease;
   pointer-events: none;
+}
+
+.cm-acoustic[data-eye-open] .cm-eye-globe {
+  --cm-eye-glow: color-mix(in srgb, var(--cm-eye-hue) 48%, transparent);
 }
 
 .cm-eye-iris {
@@ -529,5 +515,5 @@ html[data-identity="employee"]:not([data-light="day"]) .corp-header .cm-acoustic
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cm-eye-button, .cm-eye-iris, .cm-eye-lid { transition: none !important; }
+  .cm-eye-globe, .cm-eye-iris, .cm-eye-lid { transition: none !important; }
 }

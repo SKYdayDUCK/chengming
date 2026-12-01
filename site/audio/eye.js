@@ -210,7 +210,7 @@
         const steps = Math.round(level ** .78 * BAR_STEPS);
         if (steps === barSteps[index]) continue;
         barSteps[index] = steps;
-        ring[index].style.setProperty('--cm-bar-scale', .25 + .75 * steps / BAR_STEPS);
+        ring[index].style.setProperty('--cm-bar-progress', steps / BAR_STEPS);
       }
     }
 
@@ -229,7 +229,7 @@
         lastMeterTime = undefined;
         bands.fill(0);
         barSteps.fill(0);
-        ring.forEach(mark => mark.style.removeProperty('--cm-bar-scale'));
+        ring.forEach(mark => mark.style.removeProperty('--cm-bar-progress'));
         host.removeAttribute('data-eye-blinking');
         iris.style.removeProperty('--cm-gaze-x');
         iris.style.removeProperty('--cm-gaze-y');
@@ -259,7 +259,7 @@
         const visibleMarks = Math.ceil(percent / 2);
         for (let index = visibleMarks; index < bandBlends.length; index += 1) {
           barSteps[index] = 0;
-          ring[index].style.removeProperty('--cm-bar-scale');
+          ring[index].style.removeProperty('--cm-bar-progress');
         }
         if (visibleMarks !== bandBlends.length) bandBlends = blendBands(visibleMarks);
       }
