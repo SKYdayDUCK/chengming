@@ -1,16 +1,120 @@
 .sport-station{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);color:#203746;background:#f0f5f5;border:1px solid #b7c9cd;overflow:hidden}.sport-plan{background:linear-gradient(130deg,#174657,#193747 60%,#264c5b);color:#e6f1ef;padding:clamp(1rem,2vw,2rem);display:flex;flex-direction:column;justify-content:center;min-width:0}.sport-plan header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #63828b;padding-bottom:.7rem}.sport-plan header b{font:600 1.4rem Consolas,monospace}.sport-plan header span{font-size:.88rem}.sport-plan h2{font-size:clamp(1.55rem,2.4vw,2.35rem);margin:.8rem 0 .3rem}.sport-plan svg{width:100%;height:auto;color:#8aaeb6}.sport-plan [data-space].selected{stroke:#cce397;fill:#688d7457}.sport-route{animation:sport-way 4s linear infinite}.sport-zones{display:grid;grid-template-columns:repeat(2,1fr);gap:.4rem}.sport-zones button{color:#e2e9e6;border:1px solid #76909a;padding:.5rem .35rem;font-size:.86rem}.sport-zones button[aria-pressed=true]{background:#d2e4b0;color:#233a36;border-color:#d2e4b0}.sport-guide{font-size:.9rem;line-height:1.7;min-height:2.95em;margin:.75rem 0 0!important}
 .sport-instruments{padding:clamp(.9rem,1.7vw,1.6rem);display:grid;align-content:center;gap:1rem}.sport-instruments h3{font-size:1.1rem;margin:0 0 .6rem}.sport-admit ol{margin:.5rem 0;padding-left:1.4rem;line-height:2.2}.sport-aqua,.sport-cycle,.sport-lock{border-top:1px solid #a4bcc1;padding-top:.8rem}.sport-aqua dl,.sport-step,.sport-thermo,.sport-track>div{display:flex;align-items:center;gap:.45rem .8rem;flex-wrap:wrap}.sport-aqua dl{gap:1.4rem;margin:.6rem 0}.sport-aqua dd{margin:0;font:500 1.4rem Consolas,'Microsoft YaHei',sans-serif}.sport-aqua dt,.sport-thermo,.sport-track,.sport-speed label,.sport-lockers{font-size:.83rem}.sport-aqua p,.sport-result,.sport-speed p,.sport-lock p{font-size:.88rem;line-height:1.65;margin:.4rem 0 0!important}
-.sport-speed{border-left:3px solid #83a077;padding-left:.8rem}.sport-dial{display:flex;align-items:baseline;gap:.5rem}.sport-dial output{font:600 clamp(1.75rem,3vw,2.65rem) Consolas,monospace}.sport-dial span{font:.85rem Consolas,monospace}.sport-speed input{width:100%;accent-color:#3c7470}.sport-speed.resonance{border-color:#b14f41;color:#943b33;animation:sport-tremor .42s ease-in-out 1}.sport-thermo select,.sport-thermo input{font:inherit;max-width:6.4rem;border:1px solid #7d969b;background:#f3f8f7;color:#233e48;padding:.3rem}.sport-thermo input{width:3.2rem}.sport-track{margin:.55rem 0}.sport-track>div{justify-content:space-between}.sport-track output{font:.8rem Consolas,monospace}.sport-track progress{width:100%;height:6px;accent-color:#6d9481}.sport-step button{padding:.45rem .6rem;border:1px solid #8aa0a3;font:inherit;font-size:.87rem;color:inherit}.sport-step button:disabled{opacity:.46}.sport-lockers{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}.sport-lockers>*{border:1px solid #9ab1b3;display:grid;place-items:center;min-height:1.7rem;font:500 .81rem Consolas,monospace}.sport-ghost{background:transparent;color:inherit;opacity:.4;animation:sport-ghost 9s ease-in-out infinite}.sport-ghost:is(:where(html:not([data-pointer-lag])) :hover,.cm-lag-hover),.sport-ghost:focus-visible{opacity:1!important;animation:none}
+.sport-speed{border-left:3px solid #83a077;padding-left:.8rem}.sport-dial{display:flex;align-items:baseline;gap:.5rem}.sport-dial output{font:600 clamp(1.75rem,3vw,2.65rem) Consolas,monospace}.sport-dial span{font:.85rem Consolas,monospace}.sport-speed input{width:100%;accent-color:#3c7470}.sport-speed.resonance{border-color:#b14f41;color:#943b33;animation:sport-tremor .42s ease-in-out 1}.sport-thermo select,.sport-thermo input{font:inherit;max-width:6.4rem;border:1px solid #7d969b;background:#f3f8f7;color:#233e48;padding:.3rem}.sport-thermo input{width:3.2rem}.sport-track{margin:.55rem 0}.sport-track>div{justify-content:space-between}.sport-track output{font:.8rem Consolas,monospace}.sport-track progress{width:100%;height:6px;accent-color:#6d9481}.sport-step button{padding:.45rem .6rem;border:1px solid #8aa0a3;font:inherit;font-size:.87rem;color:inherit}.sport-step button:disabled{opacity:.46}.sport-ghost{background:transparent;color:inherit;opacity:.4;animation:sport-ghost 9s ease-in-out infinite}.sport-ghost:is(:where(html:not([data-pointer-lag])) :hover,.cm-lag-hover),.sport-ghost:focus-visible{opacity:1!important;animation:none}
 .after-hours .sport-station{background:#1e2e34;border-color:#52666c;color:#e2eae4}.after-hours .sport-plan{background:linear-gradient(125deg,#11272f,#142228)}.after-hours .sport-speed.resonance{color:#ffc1aa}.after-hours .sport-thermo select,.after-hours .sport-thermo input{background:#243941;color:#dcebe5}
 @keyframes sport-way{to{stroke-dashoffset:-32}}@keyframes sport-ghost{0%,60%,100%{opacity:.14}77%{opacity:.6}}@keyframes sport-tremor{30%{transform:translateX(1px)}65%{transform:translateX(-1px)}}
 @media(max-width:760px){.sport-station{grid-template-columns:1fr}.sport-plan svg{max-height:16rem}.sport-zones{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(prefers-reduced-motion:reduce){.sport-route,.sport-ghost,.sport-speed.resonance{animation:none!important}}
 
 .sport-help,.sport-demo p,.sport-admit p{font-size:.88rem;line-height:1.65}
 .sport-help{margin:.35rem 0 .6rem;font-weight:600}
-.sport-cycle>.sport-step:has(>[data-admit]:not([hidden]),>[data-park-card]:not([hidden])){margin-bottom:.65rem}
+.sport-cycle>.sport-step:has(>[data-admit]:not([hidden])){margin-bottom:.65rem}
 .sport-step .sport-primary:not(:disabled),.sport-demo [data-demo-toggle]{background:#275853;border-color:#275853;color:#fff}
 .sport-demo{padding:.8rem;border:1px solid #a4bcc1;background:#e3edeb}
 .sport-demo p{margin:0 0 .65rem}
 .sport-demo .sport-track p{margin:.2rem 0 0}
 .after-hours .sport-demo{background:#243941;border-color:#52666c}
 .after-hours .sport-step .sport-primary:not(:disabled),.after-hours .sport-demo [data-demo-toggle]{background:#c6dbbd;border-color:#c6dbbd;color:#213d37}
+
+.sport-lock {
+  --door: #edf3f1;
+  --rim: #829e99;
+  --plate: #f9fcfa;
+  --label: #37534f;
+  --handle: #74928c;
+  container: gym-lockers / inline-size;
+}
+.sport-lockers {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .32rem;
+  padding: .38rem;
+  background: #c6d5d1;
+  border: 1px solid var(--rim);
+  border-radius: .2rem;
+}
+.sport-locker, .sport-lockers .sport-ghost {
+  position: relative;
+  display: grid;
+  place-items: start;
+  align-content: space-between;
+  min-height: 3.7rem;
+  padding: .48rem .46rem;
+  background: var(--door);
+  color: var(--label);
+  border: 1px solid var(--rim);
+  border-radius: .12rem;
+  box-shadow: inset 0 1px var(--plate);
+}
+.sport-locker::before {
+  content: "";
+  position: absolute;
+  top: .55rem;
+  right: .43rem;
+  width: .64rem;
+  height: .33rem;
+  border-block: 1px solid var(--handle);
+}
+.sport-locker-number {
+  font: 600 1rem/1 Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.sport-locker-status {
+  display: flex;
+  align-items: center;
+  gap: .27em;
+  font: 500 .7rem/1.3 system-ui, sans-serif;
+}
+.sport-locker-status::before {
+  content: "";
+  width: .45em;
+  height: .45em;
+  border-radius: 50%;
+  background: #39785e;
+}
+.sport-locker[data-locker-state="occupied"] {
+  --door: #dbe3e0;
+  --label: #56645f;
+  --plate: #e1e8e5;
+}
+.sport-locker[data-locker-state="occupied"] .sport-locker-status::before { background: var(--handle) }
+.sport-locker[data-locker-state="own"] {
+  --door: #27594f;
+  --rim: #27594f;
+  --label: #f7fff7;
+  --handle: #bdd6c7;
+  --plate: #719d84;
+}
+.sport-locker[data-locker-state="own"] .sport-locker-status::before { background: #d5f397 }
+.sport-locker:disabled { cursor: default; opacity: 1 }
+.sport-locker:is(:where(html:not([data-pointer-lag])) :hover,.cm-lag-hover):enabled,
+.sport-locker:focus-visible {
+  outline: 2px solid var(--label);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 3px var(--plate);
+}
+.sport-lock [data-lock-actions]:not(:empty) { margin-top: .55rem }
+.after-hours .sport-lock {
+  --door: #304743;
+  --rim: #617973;
+  --plate: #536b65;
+  --label: #e2ece4;
+  --handle: #b0bdb5;
+}
+.after-hours .sport-lockers { background: #172825 }
+.after-hours .sport-locker-status::before { background: #b7dcae }
+.after-hours .sport-locker[data-locker-state="occupied"] {
+  --door: #253633;
+  --plate: #394b47;
+  --label: #b6c5bd;
+}
+.after-hours .sport-locker[data-locker-state="own"] {
+  --door: #c7dbad;
+  --rim: #c7dbad;
+  --label: #23392d;
+  --handle: #41624b;
+  --plate: #e0ebce;
+}
+.after-hours .sport-locker[data-locker-state="own"] .sport-locker-status::before { background: #345d3e }
+@container gym-lockers (max-width: 21rem) {
+  .sport-lockers { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+}

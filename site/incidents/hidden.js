@@ -708,39 +708,82 @@
   function mountLeaveDesk() {
     const anchor = document.getElementById('staffRecords');
     if (!anchor) return;
-    const section = element('section', '', 'service-docket');
+    const section = element('section', '', 'leave-desk');
     section.id = 'ehr-leave-desk';
     section.hidden = true;
-    const side = element('div', '', 'docket-side');
-    side.append(element('p', '人力资源 / 主楼 EHR', 'center-eyebrow'), element('h2', '休假审批与考勤核销'));
-    const body = element('div', '', 'ticket-queue');
-    const form = element('form');
-    form.append(element('p', '请提前三天提交申请。单次可申请一至两天，返岗后以主楼 EHR 为准。'));
+    const header = element('header', '', 'leave-desk__header');
+    const intro = element('div');
+    const title = element('h2', '休假审批与考勤核销');
+    title.id = 'ehr-leave-title';
+    section.setAttribute('aria-labelledby', title.id);
+    const instructions = element('p', '请提前三天提交申请，单次可申请一至两天。返岗考勤以主楼 EHR 为准。', 'leave-desk__instructions');
+    instructions.id = 'ehr-leave-rules';
+    intro.append(element('p', '人力资源 / 主楼 EHR', 'center-eyebrow'), title, instructions);
+    const allowance = element('dl', '', 'leave-desk__allowance');
+    const allowanceValue = element('dd');
+    const balance = element('strong');
+    allowanceValue.append(balance, element('span', '天'));
+    allowance.append(element('dt', '可用年假'), allowanceValue);
+    header.append(intro, allowance);
+
+    const form = element('form', '', 'leave-desk__form');
+    form.setAttribute('aria-label', '休假申请');
+    form.setAttribute('aria-describedby', instructions.id);
+    const fields = element('div', '', 'leave-desk__fields');
     const start = element('input');
     start.type = 'date';
+    start.name = 'start';
+    start.max = '9999-12-31';
     start.required = true;
+    const earliest = element('time');
+    const hint = element('p', '最早可选日期 ', 'leave-desk__hint');
+    hint.id = 'ehr-leave-earliest';
+    hint.append(earliest);
+    start.setAttribute('aria-describedby', hint.id);
     const days = element('select');
+    days.name = 'days';
     for (const count of [1, 2]) {
       const option = element('option', `${count} 天`);
       option.value = count;
       days.append(option);
     }
-    const first = element('label', '休假首日 ');
-    const length = element('label', '天数 ');
+    const first = element('label');
+    first.append(element('span', '休假首日'), start);
+    const length = element('label');
+    length.append(element('span', '休假天数'), days);
     const submit = element('button', '提交本人休假申请', 'center-cta');
     submit.type = 'submit';
-    first.append(start);
-    length.append(days);
-    form.append(first, length, submit);
-    const status = element('p');
+    fields.append(first, length, hint, submit);
+    const status = element('p', '', 'leave-desk__status');
     status.setAttribute('role', 'status');
-    const balance = element('p');
-    const receipts = element('ul');
-    body.append(form, status, balance, receipts);
-    section.append(side, body);
+    status.setAttribute('aria-atomic', 'true');
+    form.append(fields, status);
+
+    const history = element('div', '', 'leave-desk__history');
+    const empty = element('p', '暂无获批假单。', 'leave-desk__empty');
+    const receipts = element('ul', '', 'leave-desk__receipts');
+    receipts.setAttribute('role', 'list');
+    history.append(element('h3', '休假审批记录'), empty, receipts);
+    section.append(header, form, history);
     anchor.after(section);
     let owner;
-    let key;
+    let receiptKey;
+
+    function clearStatus() {
+      status.replaceChildren();
+      delete status.dataset.result;
+    }
+
+    function dateLabel(value) {
+      const date = element('time', value);
+      date.dateTime = value;
+      return date;
+    }
+
+    function showPeriod(target, start, end) {
+      target.append(dateLabel(start));
+      if (start !== end) target.append(' 至 ', dateLabel(end));
+    }
 
     function render() {
       const identity = scope();
@@ -748,35 +791,56 @@
       section.hidden = !identity || !profile.protection;
       if (owner !== identity) {
         owner = identity;
-        key = null;
         form.reset();
-        status.textContent = '';
+        clearStatus();
       }
       if (section.hidden) {
         receipts.replaceChildren();
         balance.textContent = '';
-        key = null;
+        receiptKey = null;
         return;
       }
-      start.min = nextDay(state.dateKey(), 3);
-      const next = [start.min, Object.keys(profile.events).length, profile.leave].join('|');
-      if (key === next) return;
-      key = next;
-      balance.textContent = `可用年假 ${profile.leave} 天。`;
+      const min = nextDay(state.dateKey(), 3);
+      if (start.min !== min) {
+        start.min = min;
+        earliest.textContent = min;
+        earliest.dateTime = min;
+      }
+      const available = String(profile.leave);
+      if (balance.textContent !== available) balance.textContent = available;
       const approvals = Object.values(profile.events).filter(event => event.leaveApproval).sort((a, b) => b.at - a.at);
+      const next = JSON.stringify(approvals.map(({ leaveApproval, at }) => [leaveApproval.start, leaveApproval.end, at]));
+      if (receiptKey === next) return;
+      receiptKey = next;
+      empty.hidden = approvals.length > 0;
+      receipts.hidden = !approvals.length;
       receipts.replaceChildren(...approvals.map(({ leaveApproval, at }) => {
-        return element('li', `${leaveApproval.start} 至 ${leaveApproval.end} · 已批，申请于 ${state.dateKey(new Date(at))}`);
+        const row = element('li');
+        const period = element('span', '', 'leave-desk__period');
+        showPeriod(period, leaveApproval.start, leaveApproval.end);
+        const filed = element('span', '申请于 ', 'leave-desk__filed');
+        filed.append(dateLabel(state.dateKey(new Date(at))));
+        row.append(period, element('span', '已批准', 'leave-desk__approved'), filed);
+        return row;
       }));
     }
 
+    form.addEventListener('input', clearStatus);
     form.addEventListener('submit', e => {
       e.preventDefault();
       if (!scope() || !state.read().protection || !form.reportValidity()) return;
-      const end = nextDay(start.value, Number(days.value) - 1);
-      const eventKey = `EHR:leave:${start.value}:${end}`;
-      const ok = state.requestLeave(eventKey, start.value, end);
-      status.textContent = ok ? `休假已批准，${start.value} 至 ${end}。` : '未能批准。请核对提前三天的要求及已有假单。';
-      window.CMCompany?.leaveReceipt?.({ start: start.value, end }, ok, { anchor: form, trigger: submit, eventKey });
+      const firstDay = start.value;
+      const end = nextDay(firstDay, Number(days.value) - 1);
+      const eventKey = `EHR:leave:${firstDay}:${end}`;
+      const ok = state.requestLeave(eventKey, firstDay, end);
+      const detail = element('span', ok ? '批准日期 ' : '请核对申请日期是否提前三天，以及是否与已有假单重叠。');
+      if (ok) {
+        showPeriod(detail, firstDay, end);
+        detail.append('。');
+      }
+      status.dataset.result = ok ? 'approved' : 'declined';
+      status.replaceChildren(element('strong', ok ? '休假已批准' : '申请未获批准'), ' ', detail);
+      window.CMCompany?.leaveReceipt?.({ start: firstDay, end }, ok, { anchor: form, trigger: submit, eventKey });
       render();
     });
     document.addEventListener('cmcasestatechange', render);
