@@ -19,13 +19,20 @@
     let timeout, leaveTimeout, changingFromClock = false;
     let startTime = 0, startVolume = 0;
     const percent = () => Math.round(state.volume * 100);
+    const canCountDown = () => open && state.playing && pointer === null && !document.hidden &&
+      (hovering || keyboardFocus || touchOpen);
+    const secondsLeft = () => Math.max(0, Math.ceil(startVolume - (performance.now() - startTime) / 1000));
 
     function paint(seconds = percent()) {
       host.dataset.track = state.track;
-      eye.render({enabled: state.soundEnabled, volume: state.volume, remaining: seconds, open, channel: state.channel});
+      eye.render({
+        enabled: state.playing, volume: state.volume, remaining: seconds, open,
+        channel: state.channel, title: state.title
+      });
     }
 
     function advance() {
+      if (!canCountDown()) return;
       const elapsed = Math.max(0, (performance.now() - startTime) / 1000);
       const seconds = Math.max(0, Math.ceil(startVolume - elapsed));
       const target = seconds === 0 ? 0 : startVolume - 2 * Math.floor(elapsed / 2);
@@ -35,7 +42,7 @@
         finally { changingFromClock = false; }
       }
       paint(seconds);
-      if (seconds > 0 && open && state.soundEnabled && !document.hidden) {
+      if (seconds > 0 && canCountDown()) {
         const nextSecond = Math.floor(elapsed) + 1;
         timeout = setTimeout(advance, Math.max(1, startTime + nextSecond * 1000 - performance.now()));
       }
@@ -45,7 +52,7 @@
       clearTimeout(timeout);
       startTime = performance.now();
       startVolume = percent();
-      if (open && pointer === null && state.soundEnabled && !document.hidden) advance();
+      if (canCountDown()) advance();
       else paint();
     }
 
@@ -60,8 +67,8 @@
       const previous = state;
       state = engine.getState();
       if (changingFromClock) return;
-      if (previous.volume !== state.volume || previous.soundEnabled !== state.soundEnabled) resetClock();
-      else paint(open && state.soundEnabled ? Math.max(0, Math.ceil(startVolume - (performance.now() - startTime) / 1000)) : percent());
+      if (previous.volume !== state.volume || previous.playing !== state.playing) resetClock();
+      else paint(canCountDown() ? secondsLeft() : percent());
     });
 
     function enterProjection(event) {
@@ -70,7 +77,7 @@
       const returning = open && !hovering && !keyboardFocus && !touchOpen;
       hovering = true;
       dismissed = false;
-      if (returning && pointer === null && state.soundEnabled) {
+      if (returning && canCountDown()) {
         clearTimeout(timeout);
         advance();
       } else syncOpen();

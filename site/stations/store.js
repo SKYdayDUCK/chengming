@@ -44,7 +44,6 @@ window.CMStations.store = function (ui) {
   const stain=()=>state()?.pollution.stain;
   const outsideFull=()=>!adjacent && !doorReleased && (night || area==='residence');
   const hasMirror=()=>night && !adjacent;
-  let mirrorRevealed=false, mirrorChoice=false;
   const elapsed=()=>enteredAt===null?0:((frozenClock ?? performance.now())-enteredClock)/1000;
   const remaining=()=>Math.max(0,Math.ceil(stayDuration-elapsed()));
   const uniformTime=()=>Math.max(0,Math.ceil(((stain()?.deadline ?? 0)-ui.date.getTime())/1000));
@@ -79,8 +78,7 @@ window.CMStations.store = function (ui) {
   }
   function clock(){
     if(!hired)return;
-    const blocked=enteredAt===null&&outsideFull()||doorVisitor();
-    ui.setAudioTrack(blocked||dark()||mirrorRevealed||mirrorChoice?8:0);
+    ui.setAudioTrack(hasMirror()||dark()?8:0);
     const seconds=remaining();
     const mark=stain();
     if (uniformOwner!==mark?.eventKey) {
@@ -121,7 +119,7 @@ window.CMStations.store = function (ui) {
     const next=location.hash==='#residence'?'residence':'office';
     const nextAdjacent=location.hash==='#adjacent';
     if(next===area && nextAdjacent===adjacent)return;
-    area=next;adjacent=nextAdjacent;slot=0;doorReleased=false;mirrorRevealed=false;renderStock();
+    area=next;adjacent=nextAdjacent;slot=0;doorReleased=false;renderStock();
     if(hired){
       enteredAt=null;
       clock();
@@ -170,7 +168,6 @@ window.CMStations.store = function (ui) {
         break;
       case 'leaveStore':
         enteredAt=null;
-        mirrorRevealed=false;
         attendance.textContent='出库时间已登记，库门已关闭。';
         break;
       case 'readOldStock':
@@ -185,7 +182,6 @@ window.CMStations.store = function (ui) {
         transfer(false);
         break;
       case 'readMirror':
-        mirrorRevealed=true;
         depot.classList.add('sr-reflection');
         mirrorStatus.textContent=mirrorWarning;
         find('[data-adjacent]').hidden=false;
@@ -278,11 +274,7 @@ window.CMStations.store = function (ui) {
       window.CMIncident.resolve('SR-04',0,ctx);
     }
     if(night && b.hasAttribute('data-mirror') && !adjacent){
-      mirrorChoice=window.CMIncident.open('SR-06',{
-        ...ctx,
-        onClose(){mirrorChoice=false;clock();}
-      });
-      clock();
+      window.CMIncident.open('SR-06',ctx);
     }
     if(night && b.hasAttribute('data-adjacent')){
       const selection=stain() && uniformTime()<=90 ? uniformExpiry()?3:2 : 1;

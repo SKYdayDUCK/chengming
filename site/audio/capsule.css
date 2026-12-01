@@ -78,6 +78,7 @@
 .cm-eye-ring {
   position: absolute;
   inset: -5px;
+  overflow: hidden;
   mask-image: conic-gradient(#000 var(--cm-volume-angle, 0deg), transparent 0deg);
   pointer-events: none;
 }

@@ -44,7 +44,7 @@
 
   function mount(host, getLevels) {
     host.insertAdjacentHTML('beforeend', `
-      <button class="cm-eye-button" type="button" aria-label="开启背景音乐 · 音量 0%"
+      <button class="cm-eye-button" type="button" data-cm-audio-toggle aria-label="开启背景音乐 · 音量 0%"
         aria-pressed="false" aria-expanded="false" aria-controls="cm-eye-projection">
         <span class="cm-eye-ring" aria-hidden="true"></span>
         <span class="cm-eye-globe" aria-hidden="true">
@@ -56,7 +56,7 @@
       <div class="cm-eye-projection" id="cm-eye-projection" popover="manual" hidden>
         <div class="cm-eye-dial" role="slider" tabindex="0" aria-label="背景音乐音量"
           aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0%"
-          aria-describedby="cm-eye-hint">
+          aria-describedby="cm-eye-hint cm-eye-track">
           <div class="cm-eye-face" aria-hidden="true">
             <div class="cm-eye-clock-scale"></div>
             <div class="cm-eye-clock-labels"></div>
@@ -67,12 +67,14 @@
           </div>
         </div>
         <div class="cm-eye-hint" id="cm-eye-hint">每 2 秒降 2% · 拖动调音量</div>
+        <span id="cm-eye-track" hidden></span>
       </div>
     `);
 
     const button = host.querySelector('.cm-eye-button');
     const clock = host.querySelector('.cm-eye-projection');
     const slider = clock.querySelector('.cm-eye-dial');
+    const track = clock.querySelector('#cm-eye-track');
     const iris = button.querySelector('.cm-eye-iris');
     const percentage = clock.querySelector('.cm-eye-percent b');
     const seconds = clock.querySelector('.cm-eye-seconds b');
@@ -258,7 +260,7 @@
       }
     }
 
-    function render({enabled: awake, volume, remaining, open: expanded, channel}) {
+    function render({enabled: awake, volume, remaining, open: expanded, channel, title}) {
       const nextVolume = clamp(volume, 0, 1);
       const percent = Math.round(nextVolume * 100);
       const remainingSeconds = clamp(Math.round(remaining), 0, 100);
@@ -292,7 +294,11 @@
         secondsValue = remainingSeconds;
         seconds.textContent = remainingSeconds;
       }
-      if (channel && slider.getAttribute('aria-description') !== channel) slider.setAttribute('aria-description', channel);
+      const nowPlaying = title ? `${channel} · ${title}` : (channel || '');
+      if (track.textContent !== nowPlaying) {
+        track.textContent = nowPlaying;
+        button.title = nowPlaying;
+      }
       setOpen(Boolean(expanded));
     }
 

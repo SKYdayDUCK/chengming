@@ -8,63 +8,81 @@
   const {room, record, center} = body.dataset;
   const corridor = document.getElementById('corridor');
   const glassDoor = corridor && document.querySelector('.door-sequence');
-  const showroomNight = body.classList.contains('showroom') && document.getElementById('shift');
-  const recordTracks = {'r-03': 4, 'w-17': 5, 'b-07': 6, 'a-04': 7};
-  const roomTracks = {server: 6, library: 7};
+  const attendance = corridor && document.getElementById('end');
+  const homeNight = corridor && document.getElementById('night');
+  const showroom = body.classList.contains('showroom');
+  const showroomNight = showroom && document.getElementById('shift');
+  const showroomNightEnd = showroom && (document.querySelector('.closing') || document.getElementById('afterFilm'));
+  const recordPools = {'r-03': 'R03', 'w-17': 'W17', 'b-07': 'B07', 'a-04': 'A04'};
+  const quietRooms = new Set(['library', 'exhibit', 'auditorium', 'lounge']);
+  const lifeRooms = new Set(['dorm', 'laundry', 'canteen', 'pantry', 'gym', 'clinic', 'massage', 'salon', 'washroom']);
+  const nightQuietRooms = new Set(['lift', 'stairs', 'booth', 'library']);
   const crisisMeals = new Set(['meal-unreported', 'meal-off-menu']);
   const mealDialog = document.getElementById('meal-receipt');
   const standaloneMeal = body.classList.contains('ending-page');
   const staffTickets = center === 'staff' ? new Map([
-    [document.querySelector('#staffRecords details[data-mark="cupReceipt"]'), 4],
-    [document.querySelector('#staffRecords details[data-mark="leave"]'), 7]
+    [document.querySelector('#staffRecords details[data-mark="cupReceipt"]'), 'R03'],
+    [document.querySelector('#staffRecords details[data-mark="leave"]'), 'A04']
   ].filter(([ticket]) => ticket)) : new Map();
 
   let latestTicket;
   let flashPlayback = false;
-  let appliedTrack;
+  let appliedPool;
   let scrollFrame;
 
   function visibleTicket(ticket) {
     return ticket?.open && !ticket.closest('[hidden]');
   }
 
-  function selectedTrack() {
+  function atViewportMiddle(section, last = section) {
+    const middle = window.innerHeight * .5;
+    return section && section.getBoundingClientRect().top <= middle && last.getBoundingClientRect().bottom > middle;
+  }
+
+  function selectedPool() {
     const employee = window.CMEmployee?.read().kind === 'employee';
-    const night = employee && window.CMClock?.isNight();
-    const roomTrack = employee && room ? window.CMRoomAudioTrack?.() || 0 : 0;
-    const viewportMiddle = window.innerHeight * .5;
-    const inCorridor = corridor && corridor.getBoundingClientRect().top <= viewportMiddle &&
-      (glassDoor || corridor).getBoundingClientRect().bottom > viewportMiddle;
+    const shift = employee && window.CMClock?.shift(window.CMClock.now());
+    const roomPool = employee && room ? window.CMRoomAudioPool?.() : null;
     const meal = standaloneMeal ? body.dataset.disposition : mealDialog?.open && mealDialog.dataset.disposition;
     const unlocked = employee && body.dataset.reelState === 'film';
 
-    if (roomTrack === 9 || body.hasAttribute('data-cm-case-frozen') ||
-        body.hasAttribute('data-cm-attendance-takeover') || inCorridor || crisisMeals.has(meal) ||
-        (record === 'r-03' && unlocked && flashPlayback)) return 9;
+    const homeCrisis = body.hasAttribute('data-cm-attendance-takeover') ||
+      atViewportMiddle(corridor, glassDoor || corridor) || atViewportMiddle(attendance);
+    const employeeCrisis = employee && (body.hasAttribute('data-cm-case-frozen') ||
+      crisisMeals.has(meal) || roomPool === 'CRISIS_TERMINATION' || (record === 'r-03' && unlocked && flashPlayback));
+    if (homeCrisis || employeeCrisis) return 'CRISIS_TERMINATION';
 
-    if (roomTrack === 8 || (room === 'washroom' && night)) return 8;
+    if (shift?.focus || roomPool === 'HORROR_BREACH' || (room === 'washroom' && shift?.night)) return 'HORROR_BREACH';
 
-    if (roomTrack >= 4 && roomTrack <= 7) return roomTrack;
-    if (record) return unlocked ? recordTracks[record] || 7 : 7;
-    if (employee && roomTracks[room]) return roomTracks[room];
-    if (employee && staffTickets.size) {
+    // The home page visibly replaces its public copy as the visitor scrolls.
+    if (corridor) {
+      if (body.classList.contains('s3') || atViewportMiddle(homeNight) || shift?.night) return 'NIGHT_GENERAL';
+      return employee ? 'DAY_OFFICE' : 'PUBLIC_HOME';
+    }
+    if (atViewportMiddle(showroomNight, showroomNightEnd || showroomNight)) return 'NIGHT_GENERAL';
+    if (!employee) return showroom ? 'PUBLIC_SHOWROOM' : 'PUBLIC_CAMPUS';
+
+    if (roomPool) return roomPool;
+    if (record) return unlocked ? recordPools[record] || 'A04' : 'A04';
+    if (room === 'server') return 'B07';
+    if (staffTickets.size) {
       if (visibleTicket(latestTicket)) return staffTickets.get(latestTicket);
-      for (const [ticket, track] of staffTickets) {
-        if (visibleTicket(ticket)) return track;
+      for (const [ticket, pool] of staffTickets) {
+        if (visibleTicket(ticket)) return pool;
       }
     }
 
-    // The home page first replaces public copy at the third scroll stage.
-    if (corridor) return body.classList.contains('s3') ? 3 : 1;
-    if (showroomNight && showroomNight.getBoundingClientRect().top <= window.innerHeight * .4) return 3;
-    return employee ? (night ? 3 : 2) : 1;
+    if (shift?.night) return nightQuietRooms.has(room) ? 'NIGHT_QUIET' : 'NIGHT_GENERAL';
+    if (quietRooms.has(room)) return 'DAY_QUIET';
+    if (lifeRooms.has(room) || standaloneMeal) return 'DAY_LIFE';
+    return 'DAY_OFFICE';
   }
 
   function refresh() {
-    const track = selectedTrack();
-    if (track === appliedTrack) return;
-    appliedTrack = track;
-    engine.setTrack(track);
+    const pool = selectedPool();
+    if (pool === appliedPool) return;
+    appliedPool = pool;
+    engine.setPool(pool);
   }
 
   function refreshScroll() {

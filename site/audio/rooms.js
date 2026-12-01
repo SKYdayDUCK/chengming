@@ -4,12 +4,16 @@
   const room = document.body.dataset.room;
   if (!room) return;
 
+  const stationPools = new Map([
+    [4, 'R03'], [5, 'W17'], [6, 'B07'], [7, 'A04'],
+    [8, 'HORROR_BREACH'], [9, 'CRISIS_TERMINATION']
+  ]);
   let prescriptionReceipt = false;
-  window.CMRoomAudioTrack = () => {
-    const station = Number(document.getElementById('stationConsole')?.dataset.roomAudio) || 0;
-    if (station >= 8) return station;
+  window.CMRoomAudioPool = () => {
+    const station = stationPools.get(Number(document.getElementById('stationConsole')?.dataset.roomAudio));
+    if (station === 'CRISIS_TERMINATION') return station;
     if (prescriptionReceipt || document.querySelector('.duty-desk:not([hidden]) > details[data-room-breach][open]')) {
-      return 8;
+      return 'HORROR_BREACH';
     }
     return station;
   };

@@ -648,7 +648,7 @@ function loop(now) {
   const delayed = window.CMPointerField?.point;
   if (delayed) {
     state.fx = delayed.x; state.fy = delayed.y;
-  } else {
+  } else if (!root.hasAttribute('data-pointer-lag')) {
     state.fx += (state.mx - state.fx) * (motion.matches ? 1 : .14);
     state.fy += (state.my - state.fy) * (motion.matches ? 1 : .14);
   }
@@ -689,7 +689,10 @@ new IntersectionObserver(es => es.forEach(e => {
 }), { threshold: .3 }).observe(endSec);
 
 const pd = e => e.preventDefault();
-const pk = e => { if ([32, 33, 34, 35, 36, 38, 40].includes(e.keyCode)) e.preventDefault(); };
+const pk = e => {
+  if (e.defaultPrevented || e.target.closest?.('button, input, select, textarea, [role="slider"]')) return;
+  if ([' ', 'PageUp', 'PageDown', 'End', 'Home', 'ArrowUp', 'ArrowDown'].includes(e.key)) e.preventDefault();
+};
 function lockScroll(on) {
   const f = on ? 'addEventListener' : 'removeEventListener';
   window[f]('wheel', pd, { passive: false });

@@ -68,7 +68,9 @@
       active = next;
       tape.length = 0;
       root.toggleAttribute('data-pointer-lag',active);
-      if (active && raw) aim(raw,false); else clearPoint();
+      clearPoint();
+      point = null;
+      if (active && raw) tape.push({at:performance.now(),p:raw});
     }
   }
   function schedule() { if (!frame) frame = requestAnimationFrame(paint); }
@@ -129,12 +131,12 @@
     while (count<tape.length && tape[count].at+delay<=now) count++;
     const pending=count ? tape[count-1].p : null;
     if (count) tape.splice(0,count);
-    if (active && (pending || rehit)) aim(pending || point || raw,!!pending);
+    if (active && (pending || (rehit && point))) aim(pending || point,!!pending);
     rehit=false;
-    if (active && point) {
+    if (active && raw) {
       prepare(container());
-      arrow.removeAttribute('hidden');
-      arrow.style.transform='translate('+(point.x-bounds.left)+'px,'+(point.y-bounds.top)+'px)';
+      arrow.toggleAttribute('hidden',!point);
+      if (point) arrow.style.transform='translate('+(point.x-bounds.left)+'px,'+(point.y-bounds.top)+'px)';
       liveArrow.removeAttribute('hidden');
       liveArrow.style.transform='translate('+(raw.x-bounds.left)+'px,'+(raw.y-bounds.top)+'px)';
     } else hideArrows();
@@ -169,6 +171,7 @@
     window.addEventListener(type,e=>{
       if (replay.has(e) || e.pointerType!=='mouse') return;
       if (type==='pointerout' && !e.relatedTarget) {reset();return;}
+      if (type==='pointerover' && !present && mouse.matches && !motion.matches && anomalous()) updateRaw(e);
       if (active && !e.buttons) e.stopImmediatePropagation();
     },true);
   }

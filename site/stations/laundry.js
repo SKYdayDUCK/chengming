@@ -17,6 +17,7 @@ let visit;
   const state=visit||{owner,current:0,reported:false,reached:false,entered:seed,inside:true,
     batches:machines.map(m=>m.duration?{start:seed,finish:seed+m.duration*60, expires:CMClock.shift(CMClock.now()).lightsOut?currentDay(CMClock.now()):midnight(CMClock.now())}:null)};
   if(hired) visit=state;
+  let foamInspection=false;
   root.innerHTML=`<section class="wash-rack"><header class="wash-rail"><div><span>宿舍洗护设备</span><h2>${hired?'设备运行台账':'自助洗烘机位'}</h2></div>${hired?'<div class="wash-clock"><span>单次停留剩余</span><output>15:00</output><progress max="900" value="900"></progress></div>':''}</header><div class="wash-field">
   ${machines.map((m,i)=>`<button type="button" class="wash-unit" data-unit="${i}" aria-label="${i+1} 号机，${m.program}" aria-pressed="false"><span class="wash-top"><b>${String(i+1).padStart(2,'0')}</b><i></i></span><span class="wash-rim"><span class="wash-glass"><i></i></span></span><span class="wash-strip"><span>${m.program}</span><strong></strong></span></button>`).join('')}
   </div><div class="wash-console"><div><b data-machine></b><p data-mode></p></div><div class="wash-actions"></div></div><p class="wash-alert" role="status"></p><p class="wash-cutoff"></p>${hired?'<div class="wash-actions" data-door></div>':''}</section>`;
@@ -35,6 +36,11 @@ let visit;
   function phase(){
     const d=CMClock.now(), m=d.getHours()*60+d.getMinutes();
     return m<360?'overnight':m>=1410?'curfew':'day';
+  }
+  function updateAudio(stage=phase()) {
+    const machineFault=state.current===1&&!state.reported&&(ui.night||state.reached);
+    const foamInside=state.inside&&stage==='overnight';
+    ui.setAudioTrack(hired&&(foamInspection||foamInside||(state.inside&&machineFault))?8:0);
   }
   const action=(label,fn,key,host=actions)=>residence.button(host,label,fn,key);
   const context=(trigger,values)=>({trigger,host:root,...values});
@@ -92,10 +98,17 @@ let visit;
         action('退出并关门',exit,'laundry-door-exit',door);
       } else act('LW-06','finish','结束暂避并关门',()=>({complete:exit}),door);
     }
-    if(stage==='overnight') choice('LW-05','查看门槛与泡沫',()=>({inside:state.inside,complete(key){
-      if(key==='exit')exit();
-      if(key==='step')render();
-    }}),door);
+    if(stage==='overnight') action('查看门槛与泡沫',trigger=>{
+      const opened=residence.open('LW-05',context(trigger,{
+        inside:state.inside,
+        complete(key){
+          if(key==='exit')exit();
+          if(key==='step')render();
+        },
+        onClose(){foamInspection=false;updateAudio();}
+      }));
+      if(opened){foamInspection=true;updateAudio();}
+    },'LW-05',door);
     if(window.CMCaseState?.read()?.pollution.tracking) {
       const link=document.createElement('a');link.href='gym.html';link.textContent='退出并前往 6F 健身房';door.append(link);
     }
@@ -111,8 +124,7 @@ let visit;
       unit.setAttribute('aria-pressed',String(i===state.current));
     });
     const i=state.current,m=machines[i];
-    const activeFault=!state.reported&&(state.reached&&i===1||stage==='overnight');
-    ui.setAudioTrack(hired&&state.inside&&activeFault?8:0);
+    updateAudio(stage);
     root.querySelector('[data-machine]').textContent=String(i+1).padStart(2,'0')+' 号机';
     mode.textContent=m.program+' · '+m.temp+'°C';
     noteElement.classList.toggle('danger',state.reached&&i===1);

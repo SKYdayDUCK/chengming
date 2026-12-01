@@ -175,9 +175,11 @@
     const partnerStatus=ui.textSlot(el('[data-partner-status]'),partnerReadouts);
     const opticsStatus=ui.textSlot(el('[data-optics-status]'),hired?[statuses.pane,statuses.normal]:['西翼立面反射 · 90°']);
     const west = hired && window.CMWest?.exhibit(ui, stage, changeYear);
-    let zoom=1, illumination=.5, gapTimer, logoTimer,logoTarget, wasAligned=false, gapVisible=false, disposed=false;
-    function updateAudio() {
-      ui.setAudioTrack(!hired?0:wasAligned?5:gapVisible||Number(year.value)===2021?7:0);
+    let zoom=1, illumination=.5, gapTimer, logoTimer,logoTarget, wasAligned=false, disposed=false;
+    function updateAudio(preferLog=false) {
+      if (!hired) return;
+      const logVisible=year.value==='2021';
+      ui.setAudioTrack(logVisible&&(preferLog||!wasAligned)?7:wasAligned?5:0);
     }
     function relight(x=.5,y=.5) {
       illumination=Math.max(0,Math.min(1,.7*x+.3*(1-y)));
@@ -189,8 +191,6 @@
     function stopGap() {
       clearTimeout(gapTimer);gapTimer=0;
       if(gapAlert)gapAlert.textContent='';
-      gapVisible=false;
-      updateAudio();
     }
     function floorChange() {
       stopGap();
@@ -206,8 +206,6 @@
         const start=()=>{if(gapTimer)return;gapTimer=setTimeout(()=>{
           if(disposed||document.hidden)return;
           gapAlert.textContent=statuses.gap;
-          gapVisible=true;
-          updateAudio();
           west?.warnGap?.();
         },4000);};
         cavity.addEventListener('pointerenter',start);
@@ -240,7 +238,7 @@
       el('[data-curve]').setAttribute('d',record.path);
       el('[data-energy]').textContent=record.relative+'%';
       history.textContent=yearReadout[version];
-      updateAudio();
+      updateAudio(true);
       if (trigger && sample === 2021 && previous !== '2021') west?.historic?.(trigger);
     }
     el('[data-reference]').setAttribute('d',energyCurve(0).path);
