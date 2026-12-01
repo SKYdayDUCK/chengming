@@ -1,8 +1,9 @@
 (() => {
   'use strict';
 
-  const MINOR_MARKS = 50;
-  const MAJOR_INTERVAL = 5;
+  const METER_MARKS = 25;
+  const CLOCK_MARKS = 50;
+  const CLOCK_MAJOR_INTERVAL = 5;
   const BAND_COUNT = 4;
   const METER_INTERVAL = 1000 / 30;
   const BAR_STEPS = 60;
@@ -18,12 +19,12 @@
     });
   }
 
-  function addMarks(scale, className, offset = 0) {
-    const marks = Array.from({length: MINOR_MARKS}, (_, index) => {
+  function addMarks(scale, className, count, {offset = 0, majorInterval = 0} = {}) {
+    const marks = Array.from({length: count}, (_, index) => {
       const mark = document.createElement('span');
       mark.className = className;
-      mark.toggleAttribute('data-major', index % MAJOR_INTERVAL === 0);
-      mark.style.setProperty('--cm-mark-angle', `${(index + offset) * 360 / MINOR_MARKS}deg`);
+      mark.toggleAttribute('data-major', majorInterval > 0 && index % majorInterval === 0);
+      mark.style.setProperty('--cm-mark-angle', `${(index + offset) * 360 / count}deg`);
       return mark;
     });
     scale.append(...marks);
@@ -76,8 +77,9 @@
     const percentage = clock.querySelector('.cm-eye-percent b');
     const seconds = clock.querySelector('.cm-eye-seconds b');
     const ringScale = button.querySelector('.cm-eye-ring');
-    const ring = addMarks(ringScale, 'cm-eye-ring-mark', .5);
-    const face = addMarks(clock.querySelector('.cm-eye-clock-scale'), 'cm-eye-clock-mark');
+    const ring = addMarks(ringScale, 'cm-eye-ring-mark', METER_MARKS, {offset: .5});
+    const face = addMarks(clock.querySelector('.cm-eye-clock-scale'), 'cm-eye-clock-mark', CLOCK_MARKS,
+      {majorInterval: CLOCK_MAJOR_INTERVAL});
     addNumbers(clock.querySelector('.cm-eye-clock-labels'));
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -85,11 +87,11 @@
     const events = new AbortController();
     const eventOptions = {signal: events.signal};
     const bands = new Float32Array(BAND_COUNT);
-    const barSteps = new Uint8Array(MINOR_MARKS);
+    const barSteps = new Uint8Array(METER_MARKS);
     let enabled = false;
     let open = false;
     let moving = false;
-    let volumeLevel = 0;
+    let volumeLevel;
     let volumePercent = -1;
     let secondsValue = -1;
     let pointer;
@@ -237,9 +239,9 @@
     }
 
     function render({enabled: awake, volume, remaining, open: expanded, channel}) {
-      const percent = clamp(Math.round(volume * 100), 0, 100);
+      const nextVolume = clamp(volume, 0, 1);
+      const percent = Math.round(nextVolume * 100);
       const remainingSeconds = clamp(Math.round(remaining), 0, 100);
-      volumeLevel = volume;
       if (enabled !== Boolean(awake) || percent !== volumePercent) {
         enabled = Boolean(awake);
         host.toggleAttribute('data-eye-awake', enabled);
@@ -251,12 +253,14 @@
         percentage.textContent = percent;
         slider.setAttribute('aria-valuenow', String(percent));
         slider.setAttribute('aria-valuetext', `${percent}%`);
-        const angle = `${percent * 3.6}deg`;
-        slider.style.setProperty('--cm-volume-angle', angle);
-        ringScale.style.setProperty('--cm-volume-angle', angle);
-        const filled = Math.floor(percent / 2);
-        face.forEach((mark, index) => mark.toggleAttribute('data-lit', (index || MINOR_MARKS) <= filled));
-        const visibleMarks = Math.ceil(percent / 2);
+        slider.style.setProperty('--cm-volume-angle', `${percent * 3.6}deg`);
+        const filled = Math.floor(percent * CLOCK_MARKS / 100);
+        face.forEach((mark, index) => mark.toggleAttribute('data-lit', (index || CLOCK_MARKS) <= filled));
+      }
+      if (volumeLevel !== nextVolume) {
+        volumeLevel = nextVolume;
+        ringScale.style.setProperty('--cm-volume-angle', `${volumeLevel * 360}deg`);
+        const visibleMarks = Math.ceil(volumeLevel * METER_MARKS);
         for (let index = visibleMarks; index < bandBlends.length; index += 1) {
           barSteps[index] = 0;
           ring[index].style.removeProperty('--cm-bar-progress');

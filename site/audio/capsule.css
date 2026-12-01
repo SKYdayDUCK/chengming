@@ -1,9 +1,8 @@
 .cm-acoustic {
   --cm-eye-size: 44px;
+  --cm-eye-globe-size: 26.54px;
   --cm-eye-hue: #406bb3;
   --cm-eye-light: #9ed7ff;
-  --cm-eye-idle: #627590;
-  --cm-eye-bar: color-mix(in srgb, var(--cm-eye-hue) 66%, #101e38);
   --cm-eye-mono: "IBM Plex Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
   position: relative;
   display: grid;
@@ -13,17 +12,6 @@
   height: var(--cm-eye-size);
   pointer-events: auto;
   user-select: none;
-}
-
-.record-site .cm-acoustic,
-.center-publication[data-period="night"] .cm-acoustic,
-body:is(.s3, .s4) .cm-acoustic,
-html[data-home-shift="night"] #nav:not(.topbar) .cm-acoustic,
-html[data-portal-mode="night"] [data-room] .cm-acoustic,
-html[data-night] .corp-header .cm-acoustic,
-html[data-identity="employee"]:not([data-light="day"]) .corp-header .cm-acoustic {
-  --cm-eye-idle: #bbcde7;
-  --cm-eye-bar: color-mix(in srgb, var(--cm-eye-light) 78%, var(--cm-eye-hue));
 }
 
 .cm-acoustic[data-track="2"], .cm-acoustic[data-track="3"] {
@@ -50,7 +38,7 @@ html[data-identity="employee"]:not([data-light="day"]) .corp-header .cm-acoustic
   padding: 0;
   appearance: none;
   border: 0;
-  border-radius: 50%;
+  border-radius: 0;
   background: transparent;
   box-shadow: none;
   cursor: pointer;
@@ -58,7 +46,31 @@ html[data-identity="employee"]:not([data-light="day"]) .corp-header .cm-acoustic
   -webkit-tap-highlight-color: transparent;
 }
 
-.cm-eye-button:focus-visible, .cm-eye-dial:focus-visible {
+.cm-acoustic .cm-eye-button:focus-visible {
+  outline: none !important;
+}
+
+.cm-eye-button:focus-visible::before, .cm-eye-button:focus-visible::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  width: 6px;
+  height: 5px;
+  border-bottom: 2px solid #397bd1;
+  pointer-events: none;
+}
+
+.cm-eye-button:focus-visible::before {
+  left: 2px;
+  border-left: 2px solid #397bd1;
+}
+
+.cm-eye-button:focus-visible::after {
+  right: 2px;
+  border-right: 2px solid #397bd1;
+}
+
+.cm-eye-dial:focus-visible {
   outline: 2px solid var(--cm-eye-hue);
   outline-offset: 3px;
 }
@@ -66,7 +78,6 @@ html[data-identity="employee"]:not([data-light="day"]) .corp-header .cm-acoustic
 .cm-eye-ring {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
   mask-image: conic-gradient(#000 var(--cm-volume-angle, 0deg), transparent 0deg);
   pointer-events: none;
 }
@@ -90,21 +101,11 @@ html[data-identity="employee"]:not([data-light="day"]) .corp-header .cm-acoustic
 
 .cm-eye-ring-mark::before {
   left: 50%;
-  bottom: calc(50% + 14.5px);
-  width: 1.6px;
+  bottom: calc(50% + var(--cm-eye-globe-size) / 2 + 2px);
+  width: 3.36px;
   height: calc(1px + 5px * var(--cm-bar-progress, 0));
   transform: translateX(-50%);
-  background: var(--cm-eye-idle);
-  opacity: .69;
-}
-
-.cm-eye-ring-mark[data-major]::before {
-  width: 1.8px;
-}
-
-.cm-acoustic[data-eye-awake] .cm-eye-ring-mark::before {
-  background: var(--cm-eye-bar);
-  opacity: 1;
+  background: linear-gradient(to top, #194e91, #89d9ff);
 }
 
 .cm-eye-globe {
@@ -112,20 +113,19 @@ html[data-identity="employee"]:not([data-light="day"]) .corp-header .cm-acoustic
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  width: 60.32%;
+  width: var(--cm-eye-globe-size);
   aspect-ratio: 1;
   overflow: hidden;
   isolation: isolate;
   border: 1px solid #1d2c4894;
   border-radius: 50%;
   background: radial-gradient(circle at 33% 29%, #fff, #eaf2fc 35%, #8198b1 70%, #263a58 97%);
-  box-shadow: inset 0 0 4px #22365f7d, 0 0 6px var(--cm-eye-glow, transparent);
-  transition: box-shadow 180ms ease;
+  box-shadow: inset 0 0 4px #22365f7d;
   pointer-events: none;
 }
 
 .cm-acoustic[data-eye-open] .cm-eye-globe {
-  --cm-eye-glow: color-mix(in srgb, var(--cm-eye-hue) 48%, transparent);
+  --cm-eye-glow: color-mix(in srgb, var(--cm-eye-light) 45%, transparent);
 }
 
 .cm-eye-iris {
@@ -209,7 +209,9 @@ html[data-identity="employee"]:not([data-light="day"]) .corp-header .cm-acoustic
   inset: 0;
   border-radius: inherit;
   background: radial-gradient(ellipse at 34% 12%, #fff9, transparent 32%);
-  box-shadow: inset 0 1px 1px #ffffffe0, inset 1px 0 3px #fff5, inset -1px -2px 4px #05142c66;
+  box-shadow: inset 0 1px 1px #ffffffe0, inset 1px 0 3px #fff5, inset -1px -2px 4px #05142c66,
+    inset 0 0 6px var(--cm-eye-glow, transparent);
+  transition: box-shadow 180ms ease;
   pointer-events: none;
 }
 
@@ -515,5 +517,5 @@ html[data-identity="employee"]:not([data-light="day"]) .corp-header .cm-acoustic
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cm-eye-globe, .cm-eye-iris, .cm-eye-lid { transition: none !important; }
+  .cm-eye-globe::after, .cm-eye-iris, .cm-eye-lid { transition: none !important; }
 }
