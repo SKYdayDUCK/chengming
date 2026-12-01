@@ -3,15 +3,27 @@
 
   const MINOR_MARKS = 50;
   const MAJOR_INTERVAL = 5;
+  const BAND_COUNT = 4;
+  const METER_INTERVAL = 1000 / 30;
+  const BAR_STEPS = 60;
   const randomBetween = (min, max) => min + Math.random() * (max - min);
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-  function addMarks(scale, className) {
+  function blendBands(markCount) {
+    return Array.from({length: markCount}, (_, index) => {
+      const position = index * BAND_COUNT / markCount;
+      const lower = Math.floor(position);
+      const fraction = position - lower;
+      return {lower, upper: (lower + 1) % BAND_COUNT, mix: fraction * fraction * (3 - 2 * fraction)};
+    });
+  }
+
+  function addMarks(scale, className, offset = 0) {
     const marks = Array.from({length: MINOR_MARKS}, (_, index) => {
       const mark = document.createElement('span');
       mark.className = className;
       mark.toggleAttribute('data-major', index % MAJOR_INTERVAL === 0);
-      mark.style.setProperty('--cm-mark-angle', `${index * 360 / MINOR_MARKS}deg`);
+      mark.style.setProperty('--cm-mark-angle', `${(index + offset) * 360 / MINOR_MARKS}deg`);
       return mark;
     });
     scale.append(...marks);
@@ -29,7 +41,7 @@
     }
   }
 
-  function mount(host) {
+  function mount(host, getLevels) {
     host.insertAdjacentHTML('beforeend', `
       <button class="cm-eye-button" type="button" aria-label="开启背景音乐 · 音量 0%"
         aria-pressed="false" aria-expanded="false" aria-controls="cm-eye-projection">
@@ -63,7 +75,8 @@
     const iris = button.querySelector('.cm-eye-iris');
     const percentage = clock.querySelector('.cm-eye-percent b');
     const seconds = clock.querySelector('.cm-eye-seconds b');
-    const ring = addMarks(button.querySelector('.cm-eye-ring'), 'cm-eye-ring-mark');
+    const ringScale = button.querySelector('.cm-eye-ring');
+    const ring = addMarks(ringScale, 'cm-eye-ring-mark', .5);
     const face = addMarks(clock.querySelector('.cm-eye-clock-scale'), 'cm-eye-clock-mark');
     addNumbers(clock.querySelector('.cm-eye-clock-labels'));
 
@@ -71,9 +84,12 @@
     const viewport = window.visualViewport;
     const events = new AbortController();
     const eventOptions = {signal: events.signal};
+    const bands = new Float32Array(BAND_COUNT);
+    const barSteps = new Uint8Array(MINOR_MARKS);
     let enabled = false;
     let open = false;
     let moving = false;
+    let volumeLevel = 0;
     let volumePercent = -1;
     let secondsValue = -1;
     let pointer;
@@ -81,6 +97,9 @@
     let blinkTimer;
     let gazeTimer;
     let positionFrame;
+    let meterFrame;
+    let lastMeterTime;
+    let bandBlends = [];
 
     function positionClock() {
       const bounds = button.getBoundingClientRect();
@@ -151,7 +170,7 @@
       const reach = clamp(distance / 620, 0, 1);
       const bearing = Math.atan2(dy, dx);
       let direction = randomBetween(0, Math.PI * 2);
-      let glance = randomBetween(.38, .88) * (1.4 + reach * 2.4);
+      let glance = randomBetween(.38, .88) * (1.4 + reach * 2.4) * .8;
       if (distance > 14 && glancesUntilRelease > 0) {
         direction = bearing + randomBetween(-.72, .72);
         glancesUntilRelease -= 1;
@@ -168,16 +187,49 @@
       gazeTimer = window.setTimeout(lookAround, moveTime + randomBetween(820, 1780) - reach * 455);
     }
 
+    function updateMeter(time) {
+      meterFrame = window.requestAnimationFrame(updateMeter);
+      const elapsed = lastMeterTime === undefined ? METER_INTERVAL : time - lastMeterTime;
+      if (elapsed < METER_INTERVAL - 1) return;
+      lastMeterTime = time;
+
+      const levels = getLevels();
+      const attack = 1 - Math.exp(-elapsed / 48);
+      const release = 1 - Math.exp(-elapsed / 110);
+      for (let band = 0; band < bands.length; band += 1) {
+        const delta = levels[band] - bands[band];
+        bands[band] += delta * (delta > 0 ? attack : release);
+      }
+
+      const compactArc = bandBlends.length <= 2;
+      const combinedLevel = compactArc ? Math.hypot(...bands) / Math.sqrt(BAND_COUNT) : 0;
+      for (let index = 0; index < bandBlends.length; index += 1) {
+        const {lower, upper, mix} = bandBlends[index];
+        const signal = compactArc ? combinedLevel : bands[lower] + (bands[upper] - bands[lower]) * mix;
+        const level = Math.min(volumeLevel, signal);
+        const steps = Math.round(level ** .78 * BAR_STEPS);
+        if (steps === barSteps[index]) continue;
+        barSteps[index] = steps;
+        ring[index].style.setProperty('--cm-bar-scale', .25 + .75 * steps / BAR_STEPS);
+      }
+    }
+
     function updateMotion() {
-      const next = enabled && !document.hidden && !reduced.matches;
+      const next = enabled && bandBlends.length > 0 && !document.hidden && !reduced.matches;
       if (moving === next) return;
       moving = next;
       if (moving) {
         waitForBlink();
         gazeTimer = window.setTimeout(lookAround, 360);
+        meterFrame = window.requestAnimationFrame(updateMeter);
       } else {
         window.clearTimeout(blinkTimer);
         window.clearTimeout(gazeTimer);
+        window.cancelAnimationFrame(meterFrame);
+        lastMeterTime = undefined;
+        bands.fill(0);
+        barSteps.fill(0);
+        ring.forEach(mark => mark.style.removeProperty('--cm-bar-scale'));
         host.removeAttribute('data-eye-blinking');
         iris.style.removeProperty('--cm-gaze-x');
         iris.style.removeProperty('--cm-gaze-y');
@@ -187,23 +239,31 @@
     function render({enabled: awake, volume, remaining, open: expanded, channel}) {
       const percent = clamp(Math.round(volume * 100), 0, 100);
       const remainingSeconds = clamp(Math.round(remaining), 0, 100);
+      volumeLevel = volume;
       if (enabled !== Boolean(awake) || percent !== volumePercent) {
         enabled = Boolean(awake);
         host.toggleAttribute('data-eye-awake', enabled);
         button.setAttribute('aria-pressed', String(enabled));
         button.setAttribute('aria-label', `${enabled ? '暂停' : '开启'}背景音乐 · 音量 ${percent}%`);
-        updateMotion();
       }
       if (percent !== volumePercent) {
         volumePercent = percent;
         percentage.textContent = percent;
         slider.setAttribute('aria-valuenow', String(percent));
         slider.setAttribute('aria-valuetext', `${percent}%`);
-        slider.style.setProperty('--cm-volume-angle', `${percent * 3.6}deg`);
+        const angle = `${percent * 3.6}deg`;
+        slider.style.setProperty('--cm-volume-angle', angle);
+        ringScale.style.setProperty('--cm-volume-angle', angle);
         const filled = Math.floor(percent / 2);
-        ring.forEach((mark, index) => mark.toggleAttribute('data-lit', (index || MINOR_MARKS) <= filled));
         face.forEach((mark, index) => mark.toggleAttribute('data-lit', (index || MINOR_MARKS) <= filled));
+        const visibleMarks = Math.ceil(percent / 2);
+        for (let index = visibleMarks; index < bandBlends.length; index += 1) {
+          barSteps[index] = 0;
+          ring[index].style.removeProperty('--cm-bar-scale');
+        }
+        if (visibleMarks !== bandBlends.length) bandBlends = blendBands(visibleMarks);
       }
+      updateMotion();
       if (remainingSeconds !== secondsValue) {
         secondsValue = remainingSeconds;
         seconds.textContent = remainingSeconds;

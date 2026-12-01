@@ -5,6 +5,7 @@
   --cm-eye-metal: #e7eef7;
   --cm-eye-rim: #8499b5;
   --cm-eye-idle: #627590;
+  --cm-eye-bar: color-mix(in srgb, var(--cm-eye-hue) 66%, #101e38);
   --cm-eye-mono: "IBM Plex Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
   position: relative;
   display: grid;
@@ -26,6 +27,7 @@ html[data-identity="employee"]:not([data-light="day"]) .corp-header .cm-acoustic
   --cm-eye-metal: #3b4d66;
   --cm-eye-rim: #6c829e;
   --cm-eye-idle: #bbcde7;
+  --cm-eye-bar: color-mix(in srgb, var(--cm-eye-light) 78%, var(--cm-eye-hue));
 }
 
 .cm-acoustic[data-track="2"], .cm-acoustic[data-track="3"] {
@@ -75,8 +77,9 @@ html[data-identity="employee"]:not([data-light="day"]) .corp-header .cm-acoustic
 
 .cm-eye-ring {
   position: absolute;
-  inset: 1px;
+  inset: 0;
   border-radius: 50%;
+  mask-image: conic-gradient(#000 var(--cm-volume-angle, 0deg), transparent 0deg);
   pointer-events: none;
 }
 
@@ -89,30 +92,36 @@ html[data-identity="employee"]:not([data-light="day"]) .corp-header .cm-acoustic
 .cm-eye-ring-mark::before, .cm-eye-clock-mark::before {
   content: "";
   position: absolute;
+}
+
+.cm-eye-clock-mark::before {
   inset: 0 auto auto 50%;
   border-radius: 1px;
   transform: translateX(-50%);
 }
 
 .cm-eye-ring-mark::before {
-  width: 1px;
-  height: 2px;
+  left: 50%;
+  bottom: calc(50% + 14.5px);
+  width: 1.25px;
+  height: 6px;
+  transform: translateX(-50%) scaleY(var(--cm-bar-scale, .25));
+  transform-origin: center bottom;
   background: var(--cm-eye-idle);
-  opacity: .72;
+  opacity: .69;
 }
 
 .cm-eye-ring-mark[data-major]::before {
-  width: 1.4px;
-  height: 3px;
+  width: 1.5px;
 }
 
-.cm-eye-ring-mark[data-lit]::before {
-  background: color-mix(in srgb, var(--cm-eye-hue) 78%, #021333);
+.cm-acoustic[data-eye-awake] .cm-eye-ring-mark::before {
+  background: var(--cm-eye-bar);
   box-shadow: 0 0 1px #fff8;
   opacity: 1;
 }
 
-.cm-acoustic[data-eye-open] .cm-eye-ring-mark[data-lit]::before {
+.cm-acoustic[data-eye-open][data-eye-awake] .cm-eye-ring-mark::before {
   background: #fff;
   box-shadow: 0 0 4px 1px var(--cm-eye-hue);
 }
@@ -121,7 +130,8 @@ html[data-identity="employee"]:not([data-light="day"]) .corp-header .cm-acoustic
   position: relative;
   display: grid;
   place-items: center;
-  width: 79%;
+  box-sizing: border-box;
+  width: 63.2%;
   aspect-ratio: 1;
   overflow: hidden;
   isolation: isolate;

@@ -12,7 +12,7 @@
     host.setAttribute('role', 'group');
     host.setAttribute('aria-label', '音乐与音量');
     nav.insertBefore(host, nav.querySelector(':scope > .mobile-nav'));
-    const eye = CMEyeDial.mount(host);
+    const eye = CMEyeDial.mount(host, engine.getLevels);
     let state = engine.getState();
     let open = false, hovering = false, keyboardFocus = false, touchOpen = false;
     let dismissed = false, usingKeyboard = false, pointer = null;
