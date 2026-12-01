@@ -21,17 +21,43 @@
   const copyEffects = new Set(['afterimage', 'ink', 'reflection', 'crease']);
   const glyphEffects = new Set(['garble', 'ink-eye']);
   const photoEffects = new Set(['reflection', 'crease', 'scan', 'lines']);
+  const intruderEffects = new Set(['backseat', 'door-chain', 'blind-slat', 'under-door', 'lift-gap']);
+  const imprintEffects = new Set(['carbon-hand', 'type-sink', 'redaction-return', 'signal-backfeed']);
   const historyKey = 'chengming_ambient_order_v1';
 
   const effects = {
     melt: 5600, glass: 5200, afterimage: 4200, lines: 4600, crease: 4900,
     ink: 6100, reflection: 5700, shadow: 6100, door: 6500, footsteps: 5200,
     hand: 5900, fog: 6500, breath: 5900, shutter: 5400, scan: 4700, eye: 8400,
-    garble: 5200, 'ink-eye': 6400
+    garble: 5200, 'ink-eye': 6400, backseat: 7800, 'door-chain': 6800, 'blind-slat': 7600,
+    'under-door': 7800, 'lift-gap': 8500, 'carbon-hand': 7800, 'type-sink': 8200,
+    'redaction-return': 7600, 'signal-backfeed': 8800
   };
-  const dayEffects = ['melt', 'glass', 'afterimage', 'lines', 'crease', 'ink', 'reflection', 'fog', 'breath', 'scan', 'garble'];
+  const dayAdditions = [
+    ['melt', 'glass', 'afterimage', 'lines', 'crease', 'ink', 'reflection', 'fog', 'breath', 'scan', 'garble', 'blind-slat', 'carbon-hand', 'type-sink'],
+    ['shadow', 'footsteps', 'door-chain'],
+    ['door', 'hand', 'shutter', 'redaction-return', 'signal-backfeed'],
+    ['backseat', 'under-door', 'lift-gap']
+  ];
+  const dayByTier = dayAdditions.map((_, index) => dayAdditions.slice(0, index + 1).flat());
   const lateEffects = Object.keys(effects);
-  const strongEffects = new Set(['eye', 'ink-eye', 'shadow', 'door', 'hand', 'shutter']);
+  const strongEffects = new Set(['eye', 'ink-eye', 'shadow', 'door', 'hand', 'shutter', 'backseat', 'door-chain', 'under-door', 'lift-gap', 'redaction-return', 'signal-backfeed']);
+  const families = [
+    new Set(['shadow', 'door', 'footsteps', 'hand', 'fog', 'breath', ...intruderEffects]),
+    new Set(['melt', 'afterimage', 'ink', 'garble', 'ink-eye', 'carbon-hand', 'type-sink', 'redaction-return']),
+    new Set(['lines', 'scan', 'shutter', 'signal-backfeed']),
+    new Set(['glass', 'crease', 'reflection'])
+  ];
+
+  // Continuous idle starts over on actual activity or when the page becomes unavailable.
+  const idleThresholds = [0, 120000, 270000, 480000];
+  const rests = {
+    day: [[84, 144], [63, 93], [38, 59], [23, 37]],
+    night: [[64, 105], [44, 70], [25, 41], [15, 25]],
+    late: [[64, 105], [38, 64], [19, 33], [11, 20]],
+    deep: [[49, 83], [32, 52], [19, 31], [10, 18]],
+    deepLate: [[49, 83], [26, 42], [15, 26], [8, 14]]
+  };
   const fade = 420;
   const randomBetween = (from, to) => from + Math.random() * (to - from);
   const clamp = (value, lower, upper) => Math.max(lower, Math.min(upper, value));
@@ -45,7 +71,9 @@
   let zoneScroll;
   let lastInput = performance.now();
   let idleGap = 0;
-  let cooldown = 0;
+  let pageCooldown = 0;
+  let lastEffectEnd = 0;
+  let restRoll = 0;
   let holdUntil = 0;
   let wakeTimer;
   let wakeAt = Infinity;
@@ -108,38 +136,58 @@
     return state.night ? randomBetween(24000, 42000) : randomBetween(45000, 75000);
   }
 
-  function restFor(state) {
-    if (state.intensity === 'deep') return randomBetween(49000, 83000);
-    return state.night ? randomBetween(64000, 105000) : randomBetween(84000, 144000);
+  function idleTier(now) {
+    return idleThresholds.findLastIndex(threshold => now - lastInput >= threshold);
+  }
+
+  function lateNight(state) {
+    const hour = clock.now().getHours();
+    return state.night && (hour >= 23 || hour < 5);
+  }
+
+  function restFor(state, tier) {
+    const late = lateNight(state);
+    const profile = state.intensity === 'deep' ? (late ? 'deepLate' : 'deep') : late ? 'late' : state.intensity;
+    const [from, to] = rests[profile][tier];
+    return (from + restRoll * (to - from)) * 1000;
   }
 
   function restoreOrder() {
     history = [];
+    pageCooldown = 0;
     if (!owner) return;
     try {
       const record = JSON.parse(sessionStorage.getItem(historyKey));
       if (record?.owner === owner && Array.isArray(record.order)) {
         history = record.order.filter(effect => Object.hasOwn(effects, effect)).slice(-lateEffects.length);
-        if (Number.isFinite(record.until)) cooldown = clamp(record.until - performance.timeOrigin, 0, performance.now() + 155000);
+        if (Number.isFinite(record.until)) pageCooldown = clamp(record.until - performance.timeOrigin, 0, performance.now() + 155000);
       }
     } catch {}
   }
 
-  function choose(state, target, skipped) {
-    const pool = (state.intensity === 'day' ? dayEffects : lateEffects).filter(effect => {
+  function choose(state, tier, target, skipped) {
+    const pool = (state.intensity === 'day' ? dayByTier[tier] : lateEffects).filter(effect => {
       if (skipped.has(effect)) return false;
       if (effect === 'melt') return Boolean(window.CMTypeMelt?.start);
       if (effect === 'glass') return Boolean(window.CMGlass?.mount);
       if (glyphEffects.has(effect)) return Boolean(target && window.CMGlyphAnomalies?.start);
+      if (intruderEffects.has(effect)) return Boolean(window.CMIdleIntruder?.start);
+      if (imprintEffects.has(effect)) return Boolean(window.CMIdleImprint?.start);
       return target || effect === 'crease' || !copyEffects.has(effect);
     });
     let choices = pool.filter(effect => !history.includes(effect));
     if (!choices.length) {
-      const last = history.at(-1);
-      history = pool.includes(last) ? [last] : [];
-      choices = pool.filter(effect => effect !== last);
+      history = history.slice(-3);
+      choices = pool.filter(effect => !history.includes(effect));
     }
-    if (state.intensity === 'deep') choices = [...choices, ...choices.filter(effect => strongEffects.has(effect))];
+    const lastFamily = families.find(family => family.has(history.at(-1)));
+    if (lastFamily) {
+      const otherFamilies = choices.filter(effect => !lastFamily.has(effect));
+      if (otherFamilies.length) choices = otherFamilies;
+    }
+    if (state.intensity === 'deep' || lateNight(state) || tier >= 2) {
+      choices = [...choices, ...choices.filter(effect => strongEffects.has(effect))];
+    }
     return choices[Math.floor(Math.random() * choices.length)];
   }
 
@@ -156,8 +204,14 @@
     wakeTimer = setTimeout(wake, Math.max(0, deadline - performance.now()));
   }
 
-  function deadline() {
-    return Math.max(lastInput + idleGap, cooldown, holdUntil);
+  function deadline(state, now) {
+    const rest = lastEffectEnd && lastEffectEnd + restFor(state, idleTier(now));
+    return Math.max(lastInput + idleGap, pageCooldown, holdUntil, rest);
+  }
+
+  function nextWake(state, now) {
+    const nextTier = idleThresholds[idleTier(now) + 1] ?? Infinity;
+    return Math.min(deadline(state, now), lastInput + nextTier);
   }
 
   function presentBox(element, minWidth, minHeight) {
@@ -251,16 +305,15 @@
     shift.style.setProperty('--ambient-eye-y', `${((clamp(y / innerHeight, 0, 1) - .5) * 60).toFixed(1)}px`);
   }
 
-  function begin(state, skipped = new Set()) {
-    const target = visibleCopy('main [data-cm-ambient-target], main h1, main h2, .book-cover h1') ||
-      visibleCopy('main h3, main p:not([role], [aria-hidden], .kicker, .eyebrow), footer small, footer p');
-    const effect = choose(state, target, skipped);
+  function begin(state, tier, target, skipped = new Set()) {
+    const effect = choose(state, tier, target, skipped);
     const life = effects[effect] + (state.intensity === 'deep' ? 600 : 0);
     const layer = document.createElement('div');
     layer.className = 'cm-ambient';
     layer.dataset.effect = effect;
     layer.dataset.intensity = state.intensity;
     layer.dataset.night = String(state.night);
+    layer.dataset.idleTier = String(tier);
     layer.toggleAttribute('data-static', state.reduced);
     layer.toggleAttribute('data-coarse', state.coarse);
     layer.setAttribute('aria-hidden', 'true');
@@ -281,7 +334,7 @@
       if (effect === 'ink') inkAnchor(layer, target.title, textBox);
     }
     if (effect === 'shutter') layer.style.setProperty('--ambient-still', formatURL(shutterFrame));
-    if (photoEffects.has(effect)) visiblePhoto(layer);
+    if (photoEffects.has(effect) || intruderEffects.has(effect)) visiblePhoto(layer);
     const planes = ['backdrop', 'figure', 'light'].map(role => {
       const plane = document.createElement('div');
       plane.className = 'cm-ambient-plane';
@@ -299,6 +352,8 @@
     }
     layer.append(...planes, detail);
     body.append(layer);
+    const renderer = intruderEffects.has(effect) ? window.CMIdleIntruder : imprintEffects.has(effect) ? window.CMIdleImprint : null;
+    const scene = {...state, active: true, tier, life, target: target?.title};
     let artwork;
     if (effect === 'melt') artwork = window.CMTypeMelt.start(layer);
     else if (effect === 'glass') {
@@ -308,18 +363,20 @@
         refresh: () => { if (layer.hasAttribute('data-static')) fracture.render(1); }
       };
     } else if (glyphEffects.has(effect)) artwork = window.CMGlyphAnomalies.start(layer, effect, target.title);
-    if ((effect === 'melt' || effect === 'glass' || glyphEffects.has(effect)) && !artwork) {
+    else if (renderer) artwork = renderer.start(layer, effect, scene);
+    if ((effect === 'melt' || effect === 'glass' || glyphEffects.has(effect) || renderer) && !artwork) {
       layer.remove();
       skipped.add(effect);
-      begin(state, skipped);
+      begin(state, tier, target, skipped);
       return;
     }
 
     history.push(effect);
-    const until = performance.now() + life;
-    cooldown = until + restFor(state);
-    try { sessionStorage.setItem(historyKey, JSON.stringify({owner, order: history, until: performance.timeOrigin + cooldown})); } catch {}
-    active = {node: layer, title: source, artwork, timer: setTimeout(beginFade, life - fade)};
+    lastEffectEnd = performance.now() + life;
+    restRoll = Math.random();
+    const carry = lastEffectEnd + restFor(state, 0);
+    try { sessionStorage.setItem(historyKey, JSON.stringify({owner, order: history, until: performance.timeOrigin + carry})); } catch {}
+    active = {node: layer, title: source, artwork, scene, timer: setTimeout(beginFade, life - fade)};
     if (pointer) adjustEye(pointer.x, pointer.y);
     publish({...state, active: true});
   }
@@ -352,33 +409,36 @@
 
   function refresh() {
     const state = read();
+    const now = performance.now();
     const changedOwner = state.owner !== owner;
-    const changedEdition = latest?.night !== state.night || latest?.intensity !== state.intensity ||
-      latest?.reduced !== state.reduced || latest?.coarse !== state.coarse;
+    const changedScene = latest?.night !== state.night || latest?.intensity !== state.intensity;
+    const changedDisplay = latest?.reduced !== state.reduced || latest?.coarse !== state.coarse;
+    const changedPause = latest?.paused !== state.paused;
     if (changedOwner) {
       owner = state.owner;
-      cooldown = holdUntil = 0;
-      lastInput = performance.now();
+      pageCooldown = holdUntil = lastEffectEnd = 0;
+      lastInput = now;
       restoreOrder();
     }
-    if (changedOwner || changedEdition || latest?.paused !== state.paused) {
+    if (changedPause) lastInput = now;
+    if (changedOwner || changedScene || changedPause) {
       idleGap = idleFor(state);
       stopWake();
     }
     if (changedOwner || state.paused) clearActive();
-    else if (active && changedEdition) {
+    else if (active && (changedScene || changedDisplay)) {
       active.node.dataset.night = String(state.night);
       active.node.dataset.intensity = state.intensity;
       active.node.toggleAttribute('data-static', state.reduced);
       active.node.toggleAttribute('data-coarse', state.coarse);
-      active.artwork?.refresh?.();
+      Object.assign(active.scene, state);
+      active.artwork?.refresh?.(active.scene);
     }
-    if (state.paused !== latest?.paused) lastInput = performance.now();
     if (changedOwner || document.hidden || pageAway) watch(Boolean(owner) && !document.hidden && !pageAway);
     if (state.paused) {
       stopWake();
-      if (owner && !document.hidden && !pageAway && gamesInProgress()) wakeBy(performance.now() + 6500);
-    } else if (!active) wakeBy(deadline());
+      if (owner && !document.hidden && !pageAway && gamesInProgress()) wakeBy(now + 6500);
+    } else if (!active) wakeBy(nextWake(state, now));
     publish({...state, active: Boolean(active)});
     return state;
   }
@@ -386,9 +446,12 @@
   function wake() {
     stopWake();
     const state = refresh();
-    if (state.paused || active || performance.now() + 1 < deadline()) return;
+    const now = performance.now();
+    if (state.paused || active || now + 1 < deadline(state, now)) return;
     stopWake();
-    begin(state);
+    const target = visibleCopy('main [data-cm-ambient-target], main h1, main h2, .book-cover h1') ||
+      visibleCopy('main h3, main p:not([role], [aria-hidden], .kicker, .eyebrow), footer small, footer p');
+    begin(state, idleTier(now), target);
   }
 
   function input(interrupt) {
@@ -397,6 +460,10 @@
     if (interrupt && active) {
       clearActive();
       refresh();
+    } else if (active && active.scene.tier) {
+      active.scene.tier = 0;
+      active.node.dataset.idleTier = '0';
+      active.artwork?.refresh?.(active.scene);
     }
   }
 
@@ -429,16 +496,19 @@
     if (event.pointerType === 'pen') movePointer(event);
   }, {passive: true});
   document.addEventListener('pointerdown', event => {
+    if (!event.isTrusted) return;
     heldPointers.add(event.pointerId);
     input(true);
   }, {capture: true, passive: true});
   for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, event => {
+    if (!event.isTrusted) return;
     heldPointers.delete(event.pointerId);
     input(true);
     if (owner) refresh();
   }, {capture: true, passive: true});
-  for (const type of ['wheel', 'touchstart', 'touchmove']) document.addEventListener(type, () => input(true), {capture: true, passive: true});
-  for (const type of ['keydown', 'input', 'focusin', 'click']) document.addEventListener(type, () => input(true), true);
+  function physicalInput(event) { if (event.isTrusted) input(true); }
+  for (const type of ['wheel', 'touchstart', 'touchmove']) document.addEventListener(type, physicalInput, {capture: true, passive: true});
+  for (const type of ['keydown', 'input', 'focusin', 'click']) document.addEventListener(type, physicalInput, true);
   for (const type of ['focusin', 'focusout', 'close', 'selectionchange']) document.addEventListener(type, () => {
     if (owner) queueMicrotask(refresh);
   }, true);
@@ -476,9 +546,10 @@
     pointer = undefined;
     refresh();
   });
-  addEventListener('pageshow', () => {
+  addEventListener('pageshow', event => {
     pageAway = false;
     zoneDirty = true;
+    if (event.persisted && owner) restoreOrder();
     watch(Boolean(owner) && !document.hidden);
     refresh();
   });

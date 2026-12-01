@@ -1,0 +1,37 @@
+.cm-idle-intruder {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  contain: strict;
+  isolation: isolate;
+}
+
+.cm-idle-intruder--local {
+  z-index: 0;
+  opacity: .87;
+  transition: opacity 420ms ease;
+}
+
+body:has(.cm-ambient[data-idle-intruder][data-intensity="day"]) .cm-idle-intruder--local {
+  opacity: .8;
+}
+
+.cm-ambient[data-intensity="deep"] > .cm-idle-intruder,
+body:has(.cm-ambient[data-idle-intruder][data-intensity="deep"]) .cm-idle-intruder--local {
+  filter: contrast(1.05);
+  opacity: 1;
+}
+
+body:has(.cm-ambient[data-idle-intruder].is-leaving) .cm-idle-intruder--local {
+  opacity: 0;
+}
+
+.cm-ambient[data-static][data-idle-intruder] {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-ambient[data-idle-intruder] {
+    animation: none;
+  }
+}

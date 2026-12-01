@@ -482,6 +482,101 @@
 
 .cm-eye-projection[data-above] .cm-eye-hint { margin: 0 auto 5px; }
 
+.cm-eye-projection[data-voice-controls] { padding-block: 10px 0; }
+.cm-eye-projection[data-voice-controls][data-above] { padding-block: 0 10px; }
+
+.cm-voice-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  color: #e7f1ff;
+}
+
+.cm-acoustic :is(.cm-voice-entry, .cm-voice-capture)[hidden] {
+  display: none;
+}
+
+.cm-eye-projection .cm-voice-entry .cm-eye-hint {
+  box-sizing: border-box;
+  width: auto;
+  margin: 0;
+  padding-inline: 3px;
+  overflow: visible;
+  border-radius: 4px;
+  background: #111e34;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.cm-acoustic .cm-voice-trigger {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  padding: 1px 3px;
+  appearance: none;
+  border: 1px solid #58768f;
+  border-radius: 5px;
+  background: #13263c;
+  color: #e7f1ff;
+  font: 650 10px/1.15 "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.cm-voice-status {
+  display: block;
+  color: #aac5de;
+  font-weight: 500;
+}
+
+.cm-acoustic .cm-voice-trigger[aria-disabled="true"] { cursor: default; }
+
+.cm-acoustic .cm-voice-trigger[aria-disabled="false"]:hover {
+  background: #21415f;
+}
+
+.cm-acoustic .cm-voice-trigger:focus-visible {
+  outline: 2px solid #a5deff;
+  outline-offset: 1px;
+}
+
+.cm-voice-capture {
+  position: absolute;
+  z-index: 2;
+  inset: -2px -2px auto auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 4px;
+  border: 1px solid #ffb39d;
+  border-radius: 8px;
+  background: #672d32;
+  color: #fff3f0;
+  font: 650 9px/1 "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.cm-voice-capture::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffb39d;
+}
+
+.cm-voice-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .record-bar #reelCode,
 .archive-bar-inner > .archive-brand { margin-inline-end: auto; }
 

@@ -8,6 +8,7 @@
 
   const voiceBase = new URL('../assets/audio-fx/', document.currentScript.src);
   const receipts = 'dialog.cm-incident-l2[open], dialog.cm-incident-l3[open], #meal-receipt[open], .cm-incident-local';
+  const microphonePhases = new Set(['opening', 'listening', 'recording', 'playing']);
   const intervals = [
     {first: [23000, 37000], rest: [70000, 115000]},
     {first: [14000, 23000], rest: [39000, 65000]}
@@ -56,6 +57,7 @@
 
   function allowed(state) {
     return owner && !away && !document.hidden && state.playing && state.soundEnabled && state.volume > 0 &&
+      !microphonePhases.has(window.CMVoiceEcho?.read().phase) &&
       !document.body.matches('.receipt-archive, [data-cm-case-frozen], [data-cm-attendance-takeover]') &&
       !document.querySelector(receipts);
   }
@@ -272,7 +274,7 @@
     }
   }
 
-  for (const type of ['cm:audiochange', 'cmidentitychange', 'cmclockchange', 'cm:localreceipt', 'cm:mealreceipt',
+  for (const type of ['cm:audiochange', 'cm:voicechange', 'cmidentitychange', 'cmclockchange', 'cm:localreceipt', 'cm:mealreceipt',
     'cmcasefreeze', 'cm:homeaudio', 'visibilitychange']) document.addEventListener(type, refresh);
   // Second-level incident receipts reuse an already open choice dialog.
   new MutationObserver(records => {

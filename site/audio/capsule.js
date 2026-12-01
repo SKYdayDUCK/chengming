@@ -1,6 +1,99 @@
 (() => {
   'use strict';
 
+  const voicePhases = {
+    off: '已关闭',
+    consent: '待授权',
+    requesting: '等待授权',
+    restoring: '检查权限',
+    standby: '待命',
+    waiting: '等待下次',
+    opening: '准备采音',
+    listening: '正在监听',
+    recording: '正在录音',
+    pending: '等待倒放',
+    playing: '正在倒放'
+  };
+  const voiceIssues = {
+    insecure: '需要安全连接',
+    unsupported: '浏览器不支持',
+    denied: '授权被拒',
+    'no-device': '未找到麦克风',
+    unavailable: '麦克风不可用',
+    timeout: '授权超时'
+  };
+
+  function mountVoiceControls(host, eye) {
+    const voice = window.CMVoiceEcho;
+    if (!voice) return null;
+    const hint = eye.clock.querySelector('.cm-eye-hint');
+    eye.clock.insertAdjacentHTML('beforeend', `
+      <div class="cm-voice-entry" hidden>
+        <button class="cm-voice-trigger" type="button">
+          <span class="cm-voice-name">麦克风回声</span>
+          <span class="cm-voice-status" aria-hidden="true"></span>
+        </button>
+      </div>
+    `);
+    host.insertAdjacentHTML('beforeend', `
+      <span class="cm-voice-capture" aria-hidden="true" hidden></span>
+      <span class="cm-voice-announcement" role="status"></span>
+    `);
+    const entry = eye.clock.querySelector('.cm-voice-entry');
+    const trigger = entry.querySelector('.cm-voice-trigger');
+    const name = entry.querySelector('.cm-voice-name');
+    const status = entry.querySelector('.cm-voice-status');
+    const capture = host.querySelector('.cm-voice-capture');
+    const announcement = host.querySelector('.cm-voice-announcement');
+    const canStop = ({authorized, enabled, phase}) => authorized || (enabled && phase !== 'consent');
+
+    function render() {
+      const state = voice.read();
+      const {eligible, available, authorized, phase, error} = state;
+      if (!eligible) {
+        if (!entry.hidden) entry.before(hint);
+        entry.hidden = capture.hidden = true;
+        announcement.textContent = '';
+        eye.clock.removeAttribute('data-voice-controls');
+        host.removeAttribute('data-voice-phase');
+        return;
+      }
+
+      if (entry.hidden) {
+        entry.prepend(hint);
+        entry.hidden = false;
+        eye.clock.setAttribute('data-voice-controls', '');
+      }
+      host.dataset.voicePhase = phase;
+      const label = voiceIssues[error] || voicePhases[phase];
+      let action = '';
+      if (canStop(state)) action = '关闭';
+      else if (available) action = error ? '重试' : phase === 'consent' ? '授权' : '开启';
+      const authorization = authorized && !error ? '已授权' : '';
+      name.textContent = authorized ? '关闭麦克风回声' : '麦克风回声';
+      status.textContent = authorized
+        ? [phase === 'playing' ? '' : authorization, label].filter(Boolean).join(' · ')
+        : [label, action].filter(Boolean).join(' · ');
+      const accessibleLabel = [`${action}麦克风回声`, authorization, label].filter(Boolean).join('，');
+      trigger.setAttribute('aria-label', accessibleLabel);
+      trigger.setAttribute('aria-disabled', String(!action));
+      capture.hidden = phase !== 'listening' && phase !== 'recording';
+      capture.textContent = phase === 'recording' ? '录音' : '监听';
+      const announcementText = capture.hidden ? '' : `麦克风回声，${label}`;
+      if (announcement.textContent !== announcementText) announcement.textContent = announcementText;
+    }
+
+    trigger.addEventListener('click', () => {
+      const state = voice.read();
+      if (canStop(state)) voice.disable();
+      else if (state.available) voice.enable();
+    });
+    for (const event of ['cm:voicechange', 'cmidentitychange', 'visibilitychange']) {
+      document.addEventListener(event, render);
+    }
+    return {render, isControl: target => trigger.contains(target)};
+  }
+
   function mount() {
     const engine = window.ChengmingAudioEngine;
     const nav = document.querySelector(
@@ -23,12 +116,13 @@
     eye.slider.before(controls);
     controls.append(eye.slider, skip);
     const isEyeTarget = target => eye.button.contains(target) || eye.clock.contains(target);
-    const isVolumeTarget = target => isEyeTarget(target) && target !== skip;
+    const isVolumeTarget = target => isEyeTarget(target) && target !== skip && !voiceControls?.isControl(target);
     let state = engine.getState();
     let open = false, hovering = false, keyboardFocus = false, touchOpen = false;
     let dismissed = false, usingKeyboard = false, pointer = null;
     let timeout, leaveTimeout, changingFromClock = false;
     let startTime = 0, startVolume = 0;
+    const voiceControls = mountVoiceControls(host, eye);
     const percent = () => Math.round(state.volume * 100);
     const canCountDown = () => open && state.playing && pointer === null && !document.hidden &&
       (hovering || keyboardFocus || touchOpen);
@@ -202,6 +296,7 @@
     window.addEventListener('blur', dismiss);
     window.addEventListener('pagehide', dismiss);
     document.addEventListener('visibilitychange', () => { if (document.hidden) dismiss(); });
+    voiceControls?.render();
     paint();
   }
 
