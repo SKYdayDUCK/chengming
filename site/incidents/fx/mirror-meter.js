@@ -488,6 +488,37 @@
     }
   };
 
+  function lobbyTurnstile(g, variant) {
+    const safe = variant === 'turnstile';
+    const struck = variant === 'turnstile-strike';
+    mount(g, '门禁仪表 / 门翼联动', '1F / 旋转门 A', () => `
+      ${panel(47, 72, 323, 240)} ${panel(388, 72, 325, 240)}
+      ${label(65, 99, '门翼位置')} ${label(406, 99, '大厅通行记录')}
+      <circle cx="209" cy="197" r="79" fill="none" stroke="#607786" stroke-width="3"
+        stroke-dasharray="195 53" transform="rotate(13 209 197)"/>
+      <g data-part="wings" transform="translate(209 197)" stroke="${ice}" stroke-width="3">
+        <path d="M0 0v-76 M0 0l65.8 38 M0 0l-65.8 38"/><circle r="5" fill="#182a34"/>
+        <circle cy="-64" r="3" fill="${amber}" stroke="none"/>
+      </g>
+      ${label(416, 164, '入楼')} <g data-part="entry" transform="translate(466 136) scale(.8)"/>
+      ${label(564, 164, '离楼')} <g data-part="exit" transform="translate(614 136) scale(.8)"/>
+      ${label(417, 223, '安保通道　外 → 内', {size:12,fill:dim})}
+      <g data-part="lamps">${[0,1,2,3,4].map(i => `<rect x="${418 + i * 51}" y="239" width="41" height="8" rx="2"/>`).join('')}</g>
+      ${label(417, 288, '门磁闭锁')} ${label(62, 349, '', {extra:'data-part="status"'})}`);
+    const wings = get(g, 'wings'), entry = get(g, 'entry'), lamps = get(g, 'lamps').children;
+    const status = get(g, 'status');
+    digits(get(g, 'exit'), '00', ice);
+    return progress => {
+      const stopped = !safe && progress >= .45;
+      const angle = safe ? 360 * smooth(progress) : (struck ? 103 : 147) * Math.min(1, progress / .45);
+      attr(wings, 'transform', `translate(209 197) rotate(${pos(angle)})`);
+      digits(entry, safe && progress >= .95 ? '01' : '00', ice);
+      for (let i = 0; i < lamps.length; i++) attr(lamps[i], 'fill', stopped && progress >= .45 + i * .10 ? amber : '#283746');
+      status.textContent = stopped ? (struck ? '第三片门翼急停 / 安保清场' : '通道余宽一格 / 安保清场')
+        : safe && progress >= .95 ? '门翼回到入口 / 离楼记录 00' : '门翼转动';
+    };
+  }
+
   const D2 = {
     title: '进出计数与门磁脱钩', code: 'D2', duration: 1450, frames: [0, .53, 1],
     description: '门磁与人数分别回放。闭锁线维持水平，人数却单独跳变。',
@@ -495,21 +526,24 @@
     captions: ['门磁闭锁，区内计数为 02。', '闭锁信号没有抬起，人数却从 02 跳到 01。', '门磁没有记录开门，区域计数仍为 01。'],
     options: [
       { value: 'server', label: '核心机房 / 02 → 01' },
-      { value: 'turnstile', label: '旋转门 / 00 → 01', captions: ['旋转门闭锁，区域计数为 00。', '门磁依然闭锁，区域计数跳到 01。', '门磁无变化，后台显示多了一人。'] },
+      { value: 'turnstile', label: '旋转门 / 00 → 01', description: '门翼转过一圈回到大厅，入楼计数增加，离楼计数仍为零。', captions: ['入楼与离楼计数均为 00。', '准星随门翼转动，门磁闭锁。', '门翼复位，入楼 01，离楼 00。'] },
+      { value: 'turnstile-strike', label: '旋转门 / 拍打玻璃', description: '第三片门翼急停。安保通道灯由外向内亮起，门磁保持闭锁。', captions: ['门翼开始转动。', '第三片门翼在横档前急停。', '安保通道的灯全部亮起。'] },
+      { value: 'turnstile-force', label: '旋转门 / 硬挤卡门', description: '门翼把通道夹到一格宽。安保通道由外向内亮灯，离楼计数仍为零。', captions: ['门翼开始转动。', '可通行的宽度只剩一格。', '安保通道完成封锁。'] },
       { value: 'normal', label: '正常刷卡出门', captions: ['门磁闭锁，区内计数为 02。', '刷卡开门，人数从 02 变为 01。', '门磁复位，离场记录已产生。'] },
       { value: 'dining-clear', label: '餐区 / 三桌之隔', captions: ['靠窗桌已有一名食客。', '中间三张餐桌空着。', '靠出口落座，仍相隔三张空桌。'] },
       { value: 'dining-distance', label: '餐区 / 距离不足', captions: ['从出口侧端盘走近。', '桌距缩短为两张。', '仅一张空桌相隔。'] }
     ],
     mount(g, { variant, seed = 0 }) {
       if (variant === 'dining-clear' || variant === 'dining-distance') return diningDistance(g, variant === 'dining-distance');
+      if (variant?.startsWith('turnstile')) return lobbyTurnstile(g, variant);
       const normal = variant === 'normal';
       const corridor = variant === 'corridor';
-      const start = variant === 'turnstile' || corridor ? 0 : 2;
+      const start = corridor ? 0 : 2;
       const end = 1;
       const changeAt = 630 + seed * 40;
       const door = time => normal && time >= 350 && time < 970 ? 1 : 0;
       const count = time => time < changeAt ? start : end;
-      mount(g, '门禁仪表 / 进出回放', corridor ? '87F / 走廊 C' : start ? 'B2 / 气密门' : '1F / 旋转门', () => `
+      mount(g, '门禁仪表 / 进出回放', corridor ? '87F / 走廊 C' : 'B2 / 气密门', () => `
         ${panel(47, 72, 325, 240)} ${panel(388, 72, 325, 240)}
         ${label(64, 100, '门磁状态')} ${label(405, 100, '区域人数计数')}
         <circle data-part="door-led" cx="348" cy="94" r="4" fill="${ice}"/>

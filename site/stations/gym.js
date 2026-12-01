@@ -12,7 +12,7 @@ const lockerNumber=n=>String(n).padStart(2,'0');
 
 function newVisit(owner) {
   return {owner,area:'cardio',pace:6,phase:null,elapsed:{wash:0,exercise:0},rate:60,
-    cloth:false,locker:null,missing:false,left:false,enteredAt:null,
+    cloth:false,locker:null,missing:false,left:false,enteredAt:null,priorityUntil:null,
     poolSite:'orange',poolIn:false,poolAlone:false,trackEvent:null};
 }
 
@@ -87,7 +87,7 @@ function mountDemo(ui,state) {
   </svg><div class="sport-zones" role="group" aria-label="运动楼层分区">${Object.entries(areas).map(([id,[label]])=>`<button type="button" data-area="${id}">${label}</button>`).join('')}</div><p class="sport-guide" role="status"></p>${hired?'<div class="sport-step" data-area-actions></div>':''}</div>
   <div class="sport-instruments">${hired?`<div class="sport-speed"><label for="sport-pace">跑步机配速</label><div class="sport-dial"><output>6.0</output><span>km/h</span></div><input id="sport-pace" type="range" min="2" max="16" step=".1" value="6"><p role="status" data-pace-msg></p></div>
   <div class="sport-cycle"><h3>手环与离场闸机</h3><p data-gym-schedule tabindex="-1"></p><p id="sport-help" class="sport-help" role="status"></p>
-  <div class="sport-step"><button type="button" class="sport-primary" data-admit hidden>刷工牌领取手环</button></div>
+  <div class="sport-step"><button type="button" class="sport-primary" data-booking-admit hidden>刷工牌使用健身房预约</button><button type="button" class="sport-primary" data-admit hidden>刷工牌领取手环</button></div>
   <div class="sport-thermo"><label>水温 <input type="number" min="35" max="45" step="1" value="40"> ℃</label><label>计时速度 <select><option value="1">实时</option><option value="60">60 倍速</option></select></label></div>
   <div class="sport-track"><div><span>闭眼冲洗</span><output data-bath-count>00:00 / 10:00</output></div><progress max="600" value="0"></progress></div><div class="sport-track"><div><span>有效锻炼</span><output data-run-count>00:00 / 15:00</output></div><progress max="900" value="0"></progress></div>
   <div class="sport-step"><button type="button" data-phase="wash" aria-describedby="sport-help">开始闭眼冲洗</button><button type="button" data-phase="interrupt" hidden>隔间的响动</button><button type="button" data-phase="clothes" hidden>换上洁净衣物</button><button type="button" data-phase="skip" hidden>穿回原来的衣物</button><button type="button" class="sport-primary" data-phase="exercise" aria-describedby="sport-help">开始锻炼</button><button type="button" data-phase="leave" aria-describedby="sport-help">刷手环离场</button></div><p class="sport-result" role="status"></p></div>
@@ -136,6 +136,9 @@ function mountDemo(ui,state) {
   const limit={wash:600,exercise:900};
   const schedule=root.querySelector('[data-gym-schedule]'),help=root.querySelector('.sport-help');
   const admit=root.querySelector('[data-admit]');
+  const bookingAdmit=root.querySelector('[data-booking-admit]');
+  const personnel=window.CMPersonnel;
+  let booking=personnel?.bookingReady();
   const areaActions=root.querySelector('[data-area-actions]'),lockerActions=root.querySelector('[data-lock-actions]');
   const date=()=>CMClock.now();
   const shift=()=>CMClock.shift(date());
@@ -143,6 +146,10 @@ function mountDemo(ui,state) {
   const expired=()=>entered()&&(state.cutoffReached||+date()>=state.cutoff*1000);
   const active=()=>entered()&&!state.left&&!expired();
   const canEnter=()=>!shift().gymClosed&&(!entered()||state.left||(state.closureShown&&now()>=state.cutoff));
+  const priority=()=> {
+    const time=now();
+    return active()&&time>=state.enteredAt&&time*1000<state.priorityUntil;
+  };
   const washDone=()=>state.elapsed.wash>=limit.wash;
   const trainingDone=()=>state.elapsed.exercise>=limit.exercise;
   const needsClothes=()=>washDone()&&!state.cloth&&!state.skipClothes;
@@ -206,7 +213,7 @@ function mountDemo(ui,state) {
   }
   function update(){
     paint();
-    const next=[active(),shift().pool,state.phase,state.area,state.locker,state.missing,state.missingEvidence,
+    const next=[active(),priority(),shift().pool,state.phase,state.area,state.locker,state.missing,state.missingEvidence,
       state.poolIn,state.poolAlone,state.poolSite,trainingDone(),needsClothes()].join('/');
     if(next!==stamp){stamp=next;renderActions();}
   }
@@ -279,9 +286,12 @@ function mountDemo(ui,state) {
     pace.disabled=!canTune();
     temp.disabled=!canWash();rateControl.disabled=!inVisit;
     admit.hidden=!opening;
+    bookingAdmit.hidden=!opening||!booking;
+    admit.classList.toggle('sport-primary',bookingAdmit.hidden);
     setText(admit,opening&&state.locker!==null?'取回工牌并重新领取手环':'刷工牌领取手环');
     paintLockers();
-    setText(help,admissionHelp(inVisit,opening));
+    const priorityNote=priority()?'预约的巡检跑台已保留。':'';
+    setText(help,priorityNote+admissionHelp(inVisit,opening));
     setText(msg,state.message||'');
     result.hidden=!state.message;
     const time=date();
@@ -428,8 +438,8 @@ function mountDemo(ui,state) {
     if(focused)root.querySelector('[data-cm-case-focus="'+focused+'"]')?.focus({preventScroll:true});
   }
   function renderAreaActions(){
-    if(state.area==='cardio')action(areaActions,'核对玻璃倒影与跑带',trigger=>{
-      const atTreadmill=()=>ready()&&state.area==='cardio'&&!state.poolIn&&state.phase!=='wash';
+    if(state.area==='cardio'&&!priority())action(areaActions,'核对玻璃倒影与跑带',trigger=>{
+      const atTreadmill=()=>ready()&&!priority()&&state.area==='cardio'&&!state.poolIn&&state.phase!=='wash';
       const running=()=>state.phase==='exercise'&&state.exerciseArea==='cardio';
       if(!atTreadmill())return;
       const values={get running(){return running();},complete(key){
@@ -454,18 +464,25 @@ function mountDemo(ui,state) {
     if(state.area==='pool'&&!state.phase)poolControls();
   }
 
-  admit.onclick=()=>{
-    if(!canEnter())return tick();
-    const entry=date(),closing=new Date(entry);
+  function enter(entry, reservation) {
+    const closing=new Date(entry);
     closing.setHours(21,40,0,0);
     const enteredAt=entry.getTime()/1000;
     Object.assign(state,newVisit(owner),{enteredAt,cutoff:closing.getTime()/1000,
       rate:state.rate,pace:state.pace,temperature:state.temperature,exerciseArea:null,
-      cutoffReached:false,closureShown:false,missingEvidence:false,skipClothes:false});
+      cutoffReached:false,closureShown:false,missingEvidence:false,skipClothes:false,
+      priorityUntil:reservation?.end??null});
     selectArea(state.area);
-    setMessage('手环入场记录已建立。');
+    setMessage(reservation?'已核销健身房预约，手环入场记录已建立。':'手环入场记录已建立。');
     change();
     lockerButtons.find(button=>!button.disabled)?.focus();
+  }
+  admit.onclick=()=>{
+    if(!canEnter())return tick();
+    enter(date());
+  };
+  bookingAdmit.onclick=()=>{
+    personnel?.useBooking(()=>bookingAdmit.isConnected&&canEnter(),(reservation,entry)=>enter(entry,reservation));
   };
   lockerButtons.forEach(button=>button.onclick=()=>{
     const number=Number(button.dataset.locker);
@@ -586,13 +603,23 @@ function mountDemo(ui,state) {
     }
     saveVisit();
   }
+  function syncBooking(){
+    booking=personnel?.bookingReady();
+    bookingAdmit.hidden=!canEnter()||!booking;
+  }
+  function clockChange(){
+    syncBooking();
+    tick();
+  }
   tick();
   const interval=setInterval(tick,200);
-  document.addEventListener('cmclockchange',tick);
+  document.addEventListener('cmclockchange',clockChange);
+  document.addEventListener('cmcasestatechange',syncBooking);
   persistOnPageHide=pagehide;
   ui.onDispose(()=>{
     clearInterval(interval);
-    document.removeEventListener('cmclockchange',tick);
+    document.removeEventListener('cmclockchange',clockChange);
+    document.removeEventListener('cmcasestatechange',syncBooking);
     persistOnPageHide=null;
     if(openNode&&document.querySelector('dialog.cm-incident-choice[open]'))window.CMIncident?.close(openNode);
   });

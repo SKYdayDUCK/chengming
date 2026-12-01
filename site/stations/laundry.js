@@ -31,6 +31,7 @@ let visit;
   const mode=ui.textSlot(root.querySelector('[data-mode]'),machines.map(m=>m.program+' · '+m.temp+'°C'));
   const door=root.querySelector('[data-door]');
   const batch=i=>state.batches[i];
+  const ownBatch=i=>batch(i)?.owner===owner;
   const isExpired=i=>i!==3&&Boolean(batch(i)&&now()>=batch(i).expires);
   const activeDuration=i=>isExpired(i)?0:Math.max(0,Math.ceil(((batch(i)?.finish??seed)-now())/60));
   function phase(){
@@ -53,7 +54,8 @@ let visit;
   }
   function exit() {state.inside=false;state.reached=false;render();}
   function start(i) {
-    state.batches[i]={start:now(),finish:now()+16*60,expires:midnight(CMClock.now())};render();
+    const date=CMClock.now(), started=date.getTime()/1000;
+    state.batches[i]={owner,start:started,finish:started+16*60,expires:midnight(date)};render();
   }
   function expiredReceipt(i,trigger,present) {
     return receipt('LW-02','expire',trigger,{present,expired:true,eventKey:'LW-02:expire:'+i+':'+batch(i).expires});
@@ -77,7 +79,7 @@ let visit;
       return;
     }
     if(isExpired(i)) {
-      action('查看本批次失效记录',trigger=>expiredReceipt(i,trigger,true),'laundry-expired');
+      if(ownBatch(i)) action('查看本批次失效记录',trigger=>expiredReceipt(i,trigger,true),'laundry-expired');
       if(stage!=='overnight') act('LW-02','next','拉开机门取前一日衣物',()=>({expired:true}));
       return;
     }
@@ -159,7 +161,7 @@ let visit;
       const due='LW-06:overtime:'+state.entered;
       if(state.inside&&!remain&&!settled.has(due)&&receipt('LW-06','overtime',null,{present:false,overdue:true,eventKey:due})) settled.add(due);
       for(let i=0;i<machines.length;i++) {
-        if(!isExpired(i))continue;
+        if(!ownBatch(i)||!isExpired(i))continue;
         const key=i+':'+batch(i).expires;
         if(!settled.has(key)&&expiredReceipt(i,null,false))settled.add(key);
       }

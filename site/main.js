@@ -30,7 +30,7 @@ let empName = typeof saved?.name === 'string' ? saved.name.trim().slice(0,12) : 
 let employmentId = typeof saved?.employmentId === 'string' ? saved.employmentId : '';
 const save = () => {
   try { localStorage.setItem(LS, JSON.stringify({ infected, name: empName, employmentId })); }
-  catch { return; }
+  catch {}
   document.dispatchEvent(new Event('cmidentitychange'));
 };
 const displayName = () => empName || '新员工';
@@ -153,6 +153,8 @@ if (infected) {
   $('#enterMute').textContent = '静音进入';
 }
 applyName();
+gate.addEventListener('cancel', event => event.preventDefault());
+gate.showModal();
 $('#enterSound').addEventListener('click', () => enter(true));
 $('#enterMute').addEventListener('click', () => enter(false));
 
@@ -163,11 +165,21 @@ function enter(sound) {
   window.ChengmingAudioEngine.setEnabled(sound);
   audio.sync();
   gate.classList.add('gone');
+  gate.close();
   body.classList.remove('locked');
+  for (const region of [$('#nav'), main, $('#foot')]) region.inert = false;
   splitHero();
   initAlts();
   setTimeout(() => body.classList.add('loaded'), 300);
   $$('.reveal').forEach(el => io.observe(el));
+  const {hash} = location;
+  const section = ['#careers', '#night', '#rules', '#manifesto', '#people', '#products', '#security87'].includes(hash)
+    ? $(hash) || (hash === '#security87' ? $('.shift-slip') : null) : null;
+  const target = section || $('.hero-title');
+  target.tabIndex = -1;
+  target.focus({preventScroll: true});
+  section?.scrollIntoView();
+  document.dispatchEvent(new Event('cm:homeenter'));
 }
 
 /* ---------------- Hero 标题逐字入场 ---------------- */
@@ -392,24 +404,56 @@ function updTower() {
 
 /* ---------------- 申请表 ---------------- */
 const form = $('#applyForm');
+const nameInput = $('#nameInput');
 const applyButton = $('#applyBtn');
 const applyMessage = $('#applyMsg');
+const offerLink = $('.cm-offer-link');
+const initialLabel = applyButton.textContent;
+const initialMessage = applyMessage.textContent;
+const initialLink = offerLink.textContent;
 const confirmation = name => `${name}，已为您预配工位 A-17，请于报到后按规程佩戴实体工牌。`;
-const applyLabel = CM.reserveText(applyButton, [applyButton.textContent,'工位已预配'], true);
-const applyCopy = CM.reserveText(applyMessage, [
-  applyMessage.textContent, {text:confirmation('姓名'.repeat(6)),className:'apply-confirmation'}
-]);
+const registration = name => `${name}，您的 A-17 工位及实体工牌已生效。`;
+const applyLabel = CM.reserveText(applyButton, [initialLabel, '工位已预配', '入职登记已完成'], true);
+const applyCopy = CM.reserveText(applyMessage, [initialMessage, ...[confirmation, registration].map(copy => ({
+  text: copy('姓名'.repeat(6)), className: 'apply-confirmation'
+}))]);
+
+function renderApplication() {
+  const registered = infected || Boolean(empName);
+  nameInput.disabled = registered;
+  if (registered) nameInput.value = displayName();
+  applyButton.disabled = registered;
+  applyLabel.textContent = infected ? '入职登记已完成' : registered ? '工位已预配' : initialLabel;
+  applyMessage.classList.toggle('hired', registered);
+  applyCopy.classList.toggle('apply-confirmation', registered);
+  applyCopy.textContent = infected ? registration(displayName()) : registered ? confirmation(empName) : initialMessage;
+  offerLink.textContent = infected ? '前往本人资产移交页' : initialLink;
+}
+
+function syncApplication() {
+  const identity = CMEmployee.read();
+  if ((identity.kind === 'employee') !== infected || identity.name === empName) return;
+  empName = identity.name;
+  if (!empName) nameInput.value = '';
+  applyName();
+  renderApplication();
+}
+
+renderApplication();
+document.addEventListener('cmidentitychange', renderApplication);
+addEventListener('storage', event => { if (!event.key || event.key === LS) syncApplication(); });
+addEventListener('pageshow', syncApplication);
+addEventListener('focus', syncApplication);
 form.addEventListener('submit', e => {
   e.preventDefault();
-  const v = $('#nameInput').value.trim().slice(0, 12);
+  if (infected || empName || CMEmployee.read().kind !== 'visitor') {
+    syncApplication();
+    return;
+  }
+  const v = nameInput.value.trim().slice(0, 12);
   if (!v) return;
   empName = v; save(); applyName();
-  applyLabel.textContent = '工位已预配';
-  applyButton.disabled = true;
-  $('#nameInput').disabled = true;
-  applyMessage.classList.add('hired');
-  applyCopy.classList.add('apply-confirmation');
-  applyCopy.textContent = confirmation(v);
+  window.CMPortal?.showOnce('P02', 0, applyMessage, applyButton, {applicant: v});
   audio.burst(.3, .15, 300); audio.blip(1);
 });
 
@@ -769,8 +813,14 @@ async function runEnd() {
   }
 
   // 入职
+  if (window.CMEmployee?.owner()) {
+    location.reload();
+    return;
+  }
+  if (CMEmployee.read().kind === 'offer') syncApplication();
   employmentId = window.crypto?.randomUUID?.() || Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
   infected = true; save();
+  window.CMPapers?.inheritVisitor();
   body.classList.add('infected');
   state.stage = -1;
   badgeWrap.classList.add('show');
@@ -793,7 +843,7 @@ if (qs.has('y')) {
 document.addEventListener('cm:audiochange', audio.sync);
 $('#resetBtn').addEventListener('click', () => {
   CM.clear();
-  window.CMPapers?.clearStickers();
+  window.CMPapers?.clearSession();
   window.CMCaseState?.clear();
   try { localStorage.removeItem(LS); } catch (e) {}
   window.scrollTo(0, 0);

@@ -118,13 +118,29 @@
     byId('nextStop').onclick = () => select(position+1);
     select(0);
 
+    function floorNumber(label) {
+      const match = /^(?:b([1-9]\d*)|([1-9]\d*)(?:f|楼|层)?)$/.exec(label);
+      if (!match) return NaN;
+      return match[1] ? -Number(match[1]) : Number(match[2]);
+    }
+    function matchesFloor(item, lower, upper) {
+      return item.dataset.floors?.split(' ').some(range => {
+        const [start, end = start] = range.split(':').map(Number);
+        return start <= upper && end >= lower;
+      });
+    }
     function filter() {
-      const key = byId('findRoom').value.trim().toLowerCase();
+      const key = byId('findRoom').value.normalize('NFKC').trim().toLowerCase();
+      const floors = key.replace(/\s+/g, '').split(/[-–—−]/).map(floorNumber);
+      const isFloor = floors.length <= 2 && floors.every(Number.isSafeInteger);
+      const [first, last = first] = floors;
+      const lower = Math.min(first, last), upper = Math.max(first, last);
       let matches = 0;
       document.querySelectorAll('.matrix-group').forEach(group => {
         let count = 0;
         for (const item of group.querySelectorAll('[data-facility]')) {
-          item.hidden = !item.textContent.toLowerCase().includes(key);
+          item.hidden = isFloor ? !matchesFloor(item, lower, upper) :
+            !item.textContent.normalize('NFKC').toLowerCase().includes(key);
           if (!item.hidden) count++;
         }
         group.hidden = !count;

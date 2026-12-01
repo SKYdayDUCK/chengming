@@ -77,12 +77,6 @@
   });
   tower.addEventListener('pointerleave',() => tower.style.removeProperty('--refraction'));
 
-  const entryPoint = ['#careers','#night','#rules','#manifesto','#people','#products','#security87'].includes(location.hash)
-    ? document.querySelector(location.hash) : null;
-  if (entryPoint || location.hash === '#security87') for (const button of [id('enterSound'),id('enterMute')]) {
-    button.addEventListener('click',() => (entryPoint || document.querySelector('.shift-slip')).scrollIntoView(),{once:true});
-  }
-
   const chosen = id('selectedJob');
   for (const anchor of document.querySelectorAll('.job-entry')) {
     anchor.addEventListener('click',() => {

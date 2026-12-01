@@ -35,18 +35,81 @@
     return ledger.dateKey(date);
   }
 
+  const bookingRooms = {gym: '健身房', booth: '静音舱'};
+  const bookingTimes = ['08:00', '12:30', '17:00'];
+  const bookingMinutes = 30;
+  const bookingKey = month => `attendanceBooking:${month}`;
+  const bookingUseKey = month => `attendanceBookingUsed:${month}`;
+
+  function bookingMonth(data, date) {
+    const month = dateKey(date).slice(0, 7);
+    return isEmployee() && data.protection && data.flags.attendanceBookingCredit === month ? month : null;
+  }
+
+  function bookingLabel(booking) {
+    return `${bookingRooms[booking.room]} · ${dateKey(new Date(booking.start))} ${CMClock.timeLabel(new Date(booking.start))}–${CMClock.timeLabel(new Date(booking.end))}`;
+  }
+
+  function bookingReady(data = state(), date = now()) {
+    const month = bookingMonth(data, date);
+    if (!month || data.events[bookingUseKey(month)]) return null;
+    const booking = data.flags[bookingKey(month)];
+    if (!booking || booking.room !== room || +date < booking.start || +date >= booking.end) return null;
+    const shift = CMClock.shift(date);
+    return shift.night || (room === 'gym' && shift.gymClosed) ? null : booking;
+  }
+
+  function bookingTransaction(change) {
+    const owner = window.CMEmployee.owner();
+    const apply = () => owner && owner === window.CMEmployee.owner() && change();
+    return navigator.locks?.request('chengming-attendance-booking', apply) ?? apply();
+  }
+
+  function reserveBooking(place, day, time) {
+    return bookingTransaction(() => {
+      const date = now();
+      const data = state();
+      const month = bookingMonth(data, date);
+      if (!month || data.flags[bookingKey(month)] || data.events[bookingUseKey(month)]) {
+        return '本月的预约资格已使用或失效。';
+      }
+      const start = new Date(`${day}T${time}:00`);
+      if (!Object.hasOwn(bookingRooms, place) || !bookingTimes.includes(time) ||
+          !day.startsWith(month + '-') || +start <= +date || dateKey(start) !== day) {
+        return '请选择本月尚未开始的安全时段。';
+      }
+      const booking = {room: place, start: +start, end: +start + bookingMinutes * 60000};
+      return ledger.apply(bookingKey(month), {
+        title: '全勤安全时段已预约', location: bookingRooms[place],
+        flags: {[bookingKey(month)]: booking}
+      }) ? '' : '本月的预约资格已使用或失效。';
+    });
+  }
+
+  function useBooking(canEnter, enter) {
+    return bookingTransaction(() => {
+      const date = now();
+      const booking = bookingReady(state(), date);
+      if (!booking || !canEnter(date)) return false;
+      const key = bookingUseKey(dateKey(date).slice(0, 7));
+      if (!ledger.apply(key, {title: '全勤安全时段已使用', location: bookingRooms[room]})) return false;
+      enter(booking, date);
+      return true;
+    });
+  }
+
   function attendance(date = now(), data = state(), reference = now()) {
     const day = dateKey(date);
     const inAt = data.flags[`attendance:in:${day}`];
     const outAt = data.flags[`attendance:out:${day}`];
-    const afterShift = day < dateKey(reference) || (day === dateKey(reference) && reference.getHours() >= 18);
+    const closed = day < dateKey(reference);
     const assessed = Boolean(inAt || outAt);
     const hour = date.getHours();
     const canPunch = data.protection && date.getDay() > 0 && date.getDay() < 6;
     return {
       day, inAt, outAt,
-      inStatus: inAt ? (new Date(inAt).getHours() < 9 ? '正常' : '迟到') : afterShift && assessed ? '漏卡' : '未登记',
-      outStatus: outAt ? (new Date(outAt).getHours() >= 18 ? '正常' : '早退') : afterShift && assessed ? '漏卡' : '未登记',
+      inStatus: inAt ? (new Date(inAt).getHours() < 9 ? '正常' : '迟到') : closed && assessed ? '漏卡' : '未登记',
+      outStatus: outAt ? (new Date(outAt).getHours() >= 18 ? '正常' : '早退') : closed && assessed ? '漏卡' : '未登记',
       complete: Boolean(inAt && outAt && new Date(inAt).getHours() < 9 && new Date(outAt).getHours() >= 18),
       canIn: Boolean(canPunch && hour >= 6 && hour < 18 && !inAt && !outAt),
       canOut: Boolean(canPunch && hour >= 9 && !outAt)
@@ -55,33 +118,58 @@
 
   function punch(type, date = now()) {
     if (!isEmployee()) return false;
-    const existing = attendance(date);
+    const data = state();
+    const existing = attendance(date, data, date);
     if (!(type === 'in' ? existing.canIn : existing.canOut)) return false;
     const key = `attendance:${type}:${existing.day}`;
-    return ledger.apply(key, {flags: {[key]: date.getTime()}, at: date.getTime(), location: '研发办公层', title: type === 'in' ? '上班打卡' : '下班打卡'});
+    const punches = {[key]: date.getTime()};
+    if (type === 'out' && existing.inStatus === '正常' && date.getHours() >= 18) {
+      const effective = payEffectiveDate(data);
+      punches[`attendanceWage:${existing.day}`] = effective && existing.day >= effective ? reducedWagePerDay : wagePerDay;
+    }
+    return ledger.apply(key, {flags: punches, at: date.getTime(), location: '研发办公层', title: type === 'in' ? '上班打卡' : '下班打卡'});
   }
 
   const wagePerDay = 500;
+  const reducedWagePerDay = 400; // Lower bound of the P0 pay range.
   const wagePerPoint = 10;
   const conversionTypes = {
     wage: {node: 'G25-wage', label: '工资转普通积分', receipt: '工资已换普通积分', balance: 'wage', spent: 'convertedWages', rate: wagePerPoint, unit: '元', output: '普通积分'},
     ordinary: {node: 'G25-ordinary', label: '普通积分转专用积分', receipt: '普通积分已转专用积分', balance: 'ordinary', spent: 'convertedOrdinary', rate: 1, unit: '点普通积分', output: '专用积分'}
   };
 
+  const nextMonthStart = date => dateKey(new Date(date.getFullYear(), date.getMonth() + 1, 1));
+
+  function payEffectiveDate(data) {
+    let effective = data.flags.hrPayEffective;
+    // Older saves replaced the date at each interview, but kept the signed drafts.
+    for (const [key, event] of Object.entries(data.events)) {
+      if (!key.startsWith('G22:second-draft:') || !event.applied) continue;
+      const start = nextMonthStart(new Date(event.at));
+      if (!effective || start < effective) effective = start;
+    }
+    return effective;
+  }
+
   function pointBalances(data, date) {
     const wageSpent = data.flags.convertedWages || 0;
     const ordinarySpent = data.flags.convertedOrdinary || 0;
     const approvals = Object.values(data.events).filter(event => !event.rewound && event.leaveApproval).map(event => event.leaveApproval);
     let paidDays = 0;
+    let grossWages = 0;
     for (const [key, stamp] of Object.entries(data.flags)) {
       if (!key.startsWith('attendance:out:') || stamp > +date) continue;
       const day = key.slice(-10);
       const check = attendance(new Date(`${day}T12:00:00`), data, date);
-      if (check.complete && check.inAt < stamp && !approvals.some(leave => leave.start <= day && day <= leave.end)) paidDays++;
+      if (check.complete && check.inAt < stamp && !approvals.some(leave => leave.start <= day && day <= leave.end)) {
+        paidDays++;
+        // Legacy punches already earned the rate used when they were saved.
+        grossWages += data.flags[`attendanceWage:${day}`] ?? wagePerDay;
+      }
     }
     return {
       paidDays,
-      wage: Math.max(0, wagePerDay * paidDays + (data.flags.attendanceCash || 0) - wageSpent),
+      wage: Math.max(0, grossWages + (data.flags.attendanceCash || 0) - wageSpent),
       ordinary: Math.max(0, wageSpent / wagePerPoint + (data.flags.attendanceCredit || 0) - ordinarySpent),
       dedicated: data.points
     };
@@ -193,9 +281,9 @@
       .filter(date => date.getDay() > 0 && date.getDay() < 6 && dateKey(date) <= dateKey(reference));
     const entries = days.map(date => attendance(date, data, reference));
     const invalid = entries.some(item => [item.inStatus, item.outStatus].some(status => ['漏卡', '迟到', '早退'].includes(status)));
-    if (interruptions || invalid || data.flags[`attendanceLost:${key}`]) return {key, status: '未达全勤'};
-    if (dateKey(reference) <= end || !entries.every(item => item.complete)) return {key, status: '待核齐'};
-    return {key, status: '全勤'};
+    if (interruptions || invalid) return {key, status: '未达全勤'};
+    if (dateKey(reference) <= end) return {key, status: '待核齐'};
+    return {key, status: entries.every(item => item.complete) ? '全勤' : '未达全勤'};
   }
 
   function monthlyReward(ctx) {
@@ -264,7 +352,9 @@
           const live = state();
           if (live.interview?.id !== interview(ctx).id || live.flags.hrOutcome === live.interview.id) return false;
           const performanceFlag = `hrPerformance:${termIndex(ctx.date)}`;
-          const effective = dateKey(new Date(ctx.date.getFullYear(), ctx.date.getMonth() + 1, 1));
+          const scheduled = payEffectiveDate(live);
+          const nextMonth = nextMonthStart(ctx.date);
+          const effective = scheduled && scheduled < nextMonth ? scheduled : nextMonth;
           return {violation: 0, flags: {hrOutcome: live.interview.id, hrTransfer: live.interview.id, hrPayReview: true, hrPayEffective: effective, [performanceFlag]: (live.flags[performanceFlag] || 0) - 14}};
         }}
       ]
@@ -324,7 +414,7 @@
           const day = missedPunch(ctx).day;
           const latest = attendance(new Date(`${day}T12:00:00`), state(), ctx.date);
           if (latest.inStatus !== '漏卡' && latest.outStatus !== '漏卡') return false;
-          return {violation: 0, flags: {[`attendanceMiss:${day}`]: true, [`attendanceLost:${day.slice(0, 7)}`]: true}};
+          return {violation: 0, flags: {[`attendanceMiss:${day}`]: true}};
         }}
       ]
     },
@@ -372,7 +462,7 @@
 
   incident.register(nodes);
 
-  window.CMPersonnel = {canExit, attendance, clockIn: () => punch('in'), clockOut: () => punch('out')};
+  window.CMPersonnel = {canExit, attendance, clockIn: () => punch('in'), clockOut: () => punch('out'), bookingReady, useBooking};
 
   const staffRecords = document.getElementById('staffRecords');
   const consoleRoot = document.getElementById('stationConsole');
@@ -503,7 +593,7 @@
     }
   }
 
-  function conversionDesk(section, data, date, draft) {
+  function conversionDesk(section, data, date, draft, payEffective) {
     const balances = pointBalances(data, date);
     const lines = element('dl', '', 'personnel-balances');
     const totals = [
@@ -516,7 +606,8 @@
       cell.append(element('dt', label), element('dd', value));
       lines.append(cell);
     }
-    section.append(lines, element('p', `已核对 ${balances.paidDays} 个完整工作日。P0 工资每个完整工作日 500 元。`));
+    const rates = payEffective ? `调减自 ${payEffective} 生效，此后新核对的完整工作日按 ${reducedWagePerDay} 元结算。已入账工资按当日金额保留。` : '';
+    section.append(lines, element('p', `已核对 ${balances.paidDays} 个完整工作日。P0 常规日薪 ${wagePerDay} 元。${rates}`));
 
     const details = element('details', '', 'personnel-conversion');
     details.id = 'personnel-conversion';
@@ -572,7 +663,75 @@
     section.append(details);
   }
 
-  function serviceDesk(data, conversionDraft) {
+  function bookingDesk(section, data, date, draft) {
+    const month = bookingMonth(data, date);
+    if (!month) return;
+    const booking = data.flags[bookingKey(month)];
+    if (booking) {
+      const status = data.events[bookingUseKey(month)] ? '已到场使用' : +date >= booking.end ? '已过期' : '已预约';
+      section.append(element('p', `全勤优先预约${status} · ${bookingLabel(booking)}`));
+      if (status === '已预约') {
+        section.append(element('p', '请在所选时段到场刷工牌。'));
+        link(row(section), `前往${bookingRooms[booking.room]}预约入口 ↗`, `rooms/${booking.room}.html#stationConsole`);
+      }
+      return;
+    }
+
+    const daysEnd = dateKey(new Date(date.getFullYear(), date.getMonth() + 1, 0));
+    const firstDay = new Date(date);
+    const nextTime = bookingTimes.find(time => new Date(`${dateKey(date)}T${time}:00`) > date);
+    if (!nextTime) firstDay.setDate(firstDay.getDate() + 1);
+    if (dateKey(firstDay) > daysEnd) {
+      section.append(element('p', '本月的安全时段已全部结束。'));
+      return;
+    }
+
+    const details = element('details', '', 'personnel-conversion');
+    details.id = 'personnel-booking';
+    details.open = draft?.open || false;
+    const summary = element('summary', '预约安全时段');
+    summary.dataset.personnelAction = 'booking-open';
+    const form = element('form');
+    form.append(element('p', '本月可优先预约健身房或静音舱安全时段一次。时段为 30 分钟，确认预约即用掉本月资格。'));
+    function field(name, text, tag) {
+      const input = element(tag);
+      input.id = `personnel-booking-${name}`;
+      input.dataset.personnelAction = `booking-${name}`;
+      const label = element('label', text);
+      label.htmlFor = input.id;
+      form.append(label, input);
+      return input;
+    }
+    const place = field('room', '预约场所', 'select');
+    for (const [key, label] of Object.entries(bookingRooms)) place.add(new Option(label, key));
+    place.value = draft?.room || 'gym';
+    const day = field('day', '预约日期', 'input');
+    day.type = 'date';
+    day.required = true;
+    day.min = dateKey(firstDay);
+    day.max = daysEnd;
+    day.value = draft?.day || day.min;
+    const time = field('time', '预约开始时间', 'select');
+    for (const slot of bookingTimes) time.add(new Option(slot, slot));
+    time.value = draft?.time || nextTime || bookingTimes[0];
+    const feedback = element('p', draft?.feedback, 'personnel-conversion-feedback');
+    feedback.setAttribute('role', 'status');
+    form.append(feedback);
+    const submit = element('button', '确认优先预约');
+    submit.dataset.personnelAction = 'booking-submit';
+    row(form).append(submit);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      submit.disabled = true;
+      const message = await reserveBooking(place.value, day.value, time.value);
+      feedback.textContent = message || '';
+      submit.disabled = false;
+    });
+    details.append(summary, form);
+    section.append(details);
+  }
+
+  function serviceDesk(data, conversionDraft, bookingDraft) {
     if (data.protection) {
       const tasks = panel('personnel-tasks', '团队任务与审核回放', '持本人工作任务回执核对正式安排。管理联以审计影印形式留存。');
       const taskActions = row(tasks);
@@ -588,8 +747,9 @@
     }
 
     const date = now();
+    const payEffective = payEffectiveDate(data);
     const waiver = panel('personnel-exemptions', '积分兑换与本人核销', `可用豁免权 ${data.waiver} 次`);
-    conversionDesk(waiver, data, date, conversionDraft);
+    conversionDesk(waiver, data, date, conversionDraft, payEffective);
     action(row(waiver), 'G25-exchange', '查看 2,000 积分兑换凭证');
     const entries = recordEntries(data);
     if (entries.length) {
@@ -606,8 +766,9 @@
     const latest = data.flags.latestAssessment;
     const today = attendance(date, data, date);
     const month = monthStatus(data, date.getFullYear(), date.getMonth(), date);
-    const payEffective = data.flags.hrPayEffective;
-    const payStatus = payEffective ? (today.day >= payEffective ? `调减已生效 · ${payEffective}` : `调减将于 ${payEffective} 生效`) : '常规核算';
+    const payStatus = payEffective
+      ? `${today.day >= payEffective ? '调减已生效' : '调减将生效'} · ${payEffective} · ${reducedWagePerDay} 元/日`
+      : `常规核算 · ${wagePerDay} 元/日`;
     const performance = panel('personnel-performance', '考勤福利与半年考核', latest ? `${termLabel(latest.term)} · ${latest.grade} 档，业务 ${latest.business} 分，行为 ${latest.behavior} 分。` : '六月、十二月发布半年考核。业务业绩占 70%，合规与组织行为占 30%。');
     const status = element('ul', '', 'personnel-ledger');
     status.append(
@@ -617,9 +778,9 @@
       element('li', `全勤普通积分累计发放 ${data.flags.attendanceCredit || 0} 点`),
       element('li', `薪档 ${payStatus} · 编制 ${data.protection ? '在册' : '保护已失效'}`)
     );
-    if (data.flags.attendanceBookingCredit === month.key) status.append(element('li', '本月可优先预约健身房或静音舱安全时段一次。'));
     if (data.flags.catInterviewDue) status.append(element('li', `人事咨询预留 ${new Date(data.flags.catInterviewDue).toLocaleString('zh-CN')}`));
     performance.append(status);
+    bookingDesk(performance, data, date, bookingDraft);
     const controls = row(performance);
     action(controls, 'G26', '查看半年考核清单');
     action(controls, 'G26-month', '查看月度全勤核算单');
@@ -637,6 +798,13 @@
     const previousHeading = hadFocus && active.closest('.personnel-panel')?.querySelector('h2').id;
     const owner = window.CMEmployee?.owner();
     const previous = owner && owner === deskOwner && desk.querySelector('#personnel-conversion');
+    const previousBooking = owner && owner === deskOwner && desk.querySelector('#personnel-booking');
+    const bookingDraft = previousBooking && {
+      open: previousBooking.open, room: previousBooking.querySelector('#personnel-booking-room').value,
+      day: previousBooking.querySelector('#personnel-booking-day').value,
+      time: previousBooking.querySelector('#personnel-booking-time').value,
+      feedback: previousBooking.querySelector('[role="status"]').textContent
+    };
     const draft = previous ? {
       open: previous.open, amount: previous.querySelector('input').value,
       error: previous.querySelector('.personnel-conversion-feedback').textContent
@@ -648,7 +816,7 @@
     const data = state();
     if (onStaff) interviewDesk(data);
     stampDesk(data);
-    if (onStaff) serviceDesk(data, draft);
+    if (onStaff) serviceDesk(data, draft, bookingDraft);
     if (room === 'server' && data.flags.hrTransfer) {
       const transfer = panel('personnel-transfer', '机房 · 调岗派工单', '门线尚未核准亮灯。');
       action(row(transfer), 'G22-transfer', '查看隔间接班派工单');

@@ -126,11 +126,13 @@
   };
   window.CMStations = window.CMStations || {};
   window.CMStations.exhibit = function(ui) {
-    const root=ui.root, hired=ui.hired, closed=hired&&ui.night;
+    const root=ui.root, hired=ui.hired;
+    const isClosed=()=>hired&&!CMClock.shift(ui.date).exhibitOpen;
+    let closed=isClosed();
     const stage=document.createElement('div');
     stage.className='ce-station'+(hired?' ce-internal':'')+(closed?' ce-closed':'');
     const floorInitial=closed?13:36;
-    stage.innerHTML=(closed?'<div class="ce-closed-strip" role="status">展厅已闭馆 · 严禁独自入内 <small>12 W</small></div>':'')+
+    stage.innerHTML=(hired?'<div class="ce-closed-strip" role="status"'+(closed?'':' hidden')+'>展厅已闭馆 · 严禁独自入内 <small>12 W</small></div>':'')+
       `<div class="ce-layout">
         <article class="ce-model-panel">
           <header><p class="ce-index">MODEL · 1:100</p><h2>1:100 总部动态沙盘 · 垂直剖面</h2><p>拖动楼层标尺，检视标准层照度与结构分布</p></header>
@@ -164,6 +166,7 @@
     root.append(stage);
     const el=s=>stage.querySelector(s);
     const floor=el('[data-floor]'), modelSurface=el('[data-model]'), screen=el('.ce-model-screen');
+    const closure=el('.ce-closed-strip'), lux=el('[data-lux]');
     const year=el('[data-year]'), dial=el('[data-dial]'), angle=el('[data-angle]');
     const useReadout=ui.textSlot(el('[data-room-use]'),[1,3,6,20,28,36,87].map(floorUse));
     const yearReadout=hired?[...readouts.slice(0,3),statuses.log]:readouts;
@@ -181,12 +184,23 @@
       const logVisible=year.value==='2021';
       ui.setAudioTrack(logVisible&&(preferLog||!wasAligned)?7:wasAligned?5:0);
     }
+    function paintLux() {
+      lux.textContent=(closed?0:Math.round(220+illumination*194+Number(floor.value)*.72))+' lx';
+    }
+    function updateSchedule() {
+      const next=isClosed();
+      if(next===closed)return;
+      closed=next;
+      stage.classList.toggle('ce-closed',closed);
+      closure.hidden=!closed;
+      paintLux();
+    }
     function relight(x=.5,y=.5) {
       illumination=Math.max(0,Math.min(1,.7*x+.3*(1-y)));
       screen.style.setProperty('--lamp-x',(x*100).toFixed(1)+'%');
       screen.style.setProperty('--lamp-y',(y*100).toFixed(1)+'%');
       screen.style.setProperty('--shaft',(0.34+illumination*.60).toFixed(2));
-      el('[data-lux]').textContent=(closed?0:Math.round(220+illumination*194+Number(floor.value)*.72))+' lx';
+      paintLux();
     }
     function stopGap() {
       clearTimeout(gapTimer);gapTimer=0;
@@ -200,7 +214,7 @@
       el('[data-floor-label]').textContent=String(level).padStart(2,'0')+'F';
       floor.setAttribute('aria-valuetext',level+' 层，'+floorUse(level));
       useReadout.textContent=floorUse(level);
-      el('[data-lux]').textContent=(closed?0:Math.round(220+illumination*194+level*.72))+' lx';
+      paintLux();
       const cavity=modelSurface.querySelector('[data-void]');
       if (cavity) {
         const start=()=>{if(gapTimer)return;gapTimer=setTimeout(()=>{
@@ -324,7 +338,13 @@
     const visibility=()=>{if(document.hidden)leave();};
     window.addEventListener('blur',leave);
     document.addEventListener('visibilitychange',visibility);
-    ui.onDispose(()=>{disposed=true;leave();window.removeEventListener('blur',leave);document.removeEventListener('visibilitychange',visibility);});
+    if(hired) document.addEventListener('cmclockchange',updateSchedule);
+    ui.onDispose(()=>{
+      disposed=true;leave();
+      window.removeEventListener('blur',leave);
+      document.removeEventListener('visibilitychange',visibility);
+      document.removeEventListener('cmclockchange',updateSchedule);
+    });
     floorChange();relight();changeYear(2019);setAngle();
   };
 })();

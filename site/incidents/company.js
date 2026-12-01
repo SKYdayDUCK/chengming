@@ -22,8 +22,7 @@
     ({label, level, title, text, fx, ...detail});
 
   function go(path) {
-    const target = new URL(path, root).href;
-    location.assign(state.beginInterview(target) || target);
+    state.navigateTo(new URL(path, root).href);
   }
 
   incident.register([

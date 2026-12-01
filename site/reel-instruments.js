@@ -35,13 +35,21 @@
     function paint() {
       const delta=accumulated+(start===undefined?0:performance.now()-start);
       const day=Math.min(3,Math.floor(delta/step));
-      if(day===lastDay)return;
-      lastDay=day;
-      const value=new Date(epoch+day*86400000).toISOString().slice(0,10);
-      counter.dateTime=value;
-      counter.textContent=value.replaceAll('-','.');
-      days.textContent='主楼工作日 +'+day;
-      if(day===3){stop();toggle.textContent='重放三日';toggle.setAttribute('aria-pressed','false');}
+      if(day!==lastDay) {
+        lastDay=day;
+        const value=new Date(epoch+day*86400000).toISOString().slice(0,10);
+        counter.dateTime=value;
+        counter.textContent=value.replaceAll('-','.');
+        days.textContent='主楼工作日 +'+day;
+      }
+      if(day===3){stop();paused=true;}
+      const manual=reduced.matches;
+      if (day === 3) toggle.textContent = '重放三日';
+      else if (manual) toggle.textContent = '查看下一工作日';
+      else if (!paused) toggle.textContent = '暂停推演';
+      else toggle.textContent = accumulated ? '继续推演' : '播放三日';
+      if(manual || day===3)toggle.removeAttribute('aria-pressed');
+      else toggle.setAttribute('aria-pressed',String(!paused));
     }
     function stop() {
       if(start!==undefined)accumulated+=performance.now()-start;
@@ -49,7 +57,7 @@
     }
     function run() {
       stop();
-      if(!document.hidden&&!paused&&canUse('a-04')&&lastDay<3) {
+      if(!reduced.matches&&!document.hidden&&!paused&&canUse('a-04')&&lastDay<3) {
         start=performance.now();
         tick=setInterval(paint,200);
       }
@@ -57,23 +65,29 @@
     }
     function reset() {
       stop(); accumulated=0; lastDay=-1; paused=true;
-      toggle.textContent='播放三日'; toggle.setAttribute('aria-pressed','false');run();
+      paint();
     }
     function select(index) {
       if (index !== 0 || !canUse('a-04')) return;
       reset();
       if(reduced.matches){accumulated=3*step;paint();return;}
-      paused=false; toggle.textContent='暂停推演'; toggle.setAttribute('aria-pressed','true'); run();
+      paused=false; run();
     }
     toggle.addEventListener('click',()=>{
       if(!canUse('a-04'))return;
+      if(reduced.matches) {
+        accumulated=(lastDay+1)%4*step;
+        paint();
+        return;
+      }
       if(lastDay===3){select(0);return;}
-      paused=!paused;toggle.setAttribute('aria-pressed',String(!paused));
-      toggle.textContent=paused?'继续推演':'暂停推演';run();
+      paused=!paused;run();
     });
+    function motionChanged() {stop();paused=true;paint();}
+    reduced.addEventListener('change',motionChanged);
     document.addEventListener('visibilitychange',run);
     reset();
-    return {select,reset,destroy(){stop();document.removeEventListener('visibilitychange',run);}};
+    return {select,reset,destroy(){stop();document.removeEventListener('visibilitychange',run);reduced.removeEventListener('change',motionChanged);}};
   }
 
   function teaStudy() {

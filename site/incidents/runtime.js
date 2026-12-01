@@ -185,6 +185,7 @@
         (node.actions || []).forEach((action, index) => {
           if (!allowed(action.when, ctx)) return;
           const el = button(text(action.label, ctx), () => {
+            if (session !== record || record.level) return;
             const live = record.options.liveContext?.();
             if (live === false || activeOwner() !== record.owner) {
               finish({reason: 'cancel'});
@@ -264,18 +265,22 @@
       location: text(action.location, ctx) || ctx.location || text(node.location, ctx) || document.title.split('|')[0].trim(),
       at: prior?.at ?? ctx.date.getTime(),
     };
-    const receipt = {action, ctx, eventKey, meta, prior, selected};
+    const contactId = crypto.getRandomValues(new Uint32Array(3)).join('-');
+    const receipt = {action, ctx, eventKey, meta, prior, selected, contactId};
+    const immediate = action.level !== 2 || ctx.present === false;
+    const committed = immediate && commit(record, receipt);
+    if (committed === null) return false;
 
     if (ctx.present === false) {
       if (record.choice) finish({reason: null});
-      commit(record, receipt, action.level === 2 ? 'signed' : 'resolved');
+      notify(record, receipt, action.level === 2 ? 'signed' : 'resolved', Boolean(committed));
       if (record.choice) onClose(record, 'resolved', receipt);
       return true;
     }
     if (action.level === 1) {
       const marks = window.CM?.read().marks.length;
       if (record.choice) finish({reason: null});
-      commit(record, receipt, 'resolved');
+      notify(record, receipt, 'resolved', Boolean(committed));
       localReceipt(record, receipt);
       if (window.CM?.read().marks.length > marks) signalArchive();
       if (record.choice) onClose(record, 'resolved', receipt);
@@ -287,24 +292,23 @@
     showReceipt(record);
     if (record.level === 3) {
       freeze(record, true);
-      commit(record, receipt, 'resolved');
+      notify(record, receipt, 'resolved', Boolean(committed));
     }
     return true;
   }
 
   function notify(record, receipt, result, committed) {
-    const {action, ctx, eventKey} = receipt;
-    action.after?.(ctx, {id: record.node.id, eventKey, level: action.level, result, committed});
+    const {action, ctx, eventKey, contactId} = receipt;
+    action.after?.(ctx, {id: record.node.id, eventKey, level: action.level, owner: record.owner, result, committed, contactId});
   }
 
-  function commit(record, receipt, result) {
-    const {action, ctx, eventKey, meta} = receipt;
+  function commit(record, receipt) {
+    const {action, ctx, eventKey, meta, contactId} = receipt;
     const change = text(action.change, ctx);
     const defaults = action.level === 2 ? {violation: 1} : {};
     const reversible = action.level === 3 && action.reversible !== false;
-    const committed = Boolean(record.owner && record.owner === activeOwner() && change !== false &&
-      state()?.apply(eventKey, {...defaults, ...change, reversible, ...meta}));
-    notify(record, receipt, result, committed);
+    if (!record.owner || record.owner !== activeOwner() || change === false) return false;
+    return state()?.apply(eventKey, {...defaults, ...change, reversible, ...meta, contactId, contactAt: ctx.date.getTime()});
   }
 
   function play(host, receipt) {
@@ -400,8 +404,10 @@
 
   function acknowledge(record) {
     if (session !== record || record.level !== 2 || record.owner !== activeOwner()) return;
+    const committed = commit(record, record.receipt);
+    if (committed === null) return;
     finish({reason: null});
-    commit(record, record.receipt, 'signed');
+    notify(record, record.receipt, 'signed', Boolean(committed));
     onClose(record, 'signed');
   }
 

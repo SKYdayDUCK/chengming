@@ -97,7 +97,9 @@
     });
   }
 
-  const teaViolation = trip => `${trip.entryId || trip.id}:threshold-violation`;
+  const teaEntry = trip => trip.entryId || trip.id;
+  const teaViolation = trip => `${teaEntry(trip)}:threshold-violation`;
+  const teaReceiptKey = (trip, result) => `${result === 'waived' ? teaEntry(trip) : trip.id}:${result}`;
 
   function settleTea(trip, submit) {
     const key = teaViolation(trip);
@@ -106,16 +108,38 @@
       violation: 1, at: trip.enteredAt, title: '未标注楼层越界 · 总则第十条', location: teaPoint
     });
     if (submit && now() <= trip.deadline && state.canRedeem(key)) state.redeem(key);
-    const waived = state.read().events[key]?.waived;
+    const {events} = state.read();
+    const waived = events[key]?.waived;
     const result = waived ? 'waived' : 'failed';
-    state.apply(`${trip.id}:${result}`, {
-      clearFlag: 'r03-trip', title: waived ? '核销成于门槛外' : '第三秒之后', location: teaPoint
+    const receiptKey = teaReceiptKey(trip, result);
+    const archived = Boolean(events[receiptKey]);
+    const closed = state.apply(archived ? `${trip.id}:returned` : receiptKey, {
+      clearFlag: 'r03-trip',
+      title: archived ? '返层轿门记录' : waived ? '核销成于门槛外' : '第三秒之后',
+      location: teaPoint
     });
-    return result;
+    return closed ? result : '';
+  }
+
+  function showTeaReceipt(trip, trigger, result) {
+    if (!result) return;
+    incidents.resolve('H07', result === 'waived' ? 3 : 4, {
+      trigger, eventKey: teaReceiptKey(trip, result), teaResult: result, teaId: trip.id,
+      teaViolationKey: teaViolation(trip),
+      restore: () => {
+        if (!teaGate() || teaTrip()) return;
+        teaPhase({ id: `H07:${unique()}`, enteredAt: trip.enteredAt, entryId: teaEntry(trip) }, 'cab');
+        return trigger;
+      }
+    });
   }
 
   function resumeTea(trigger, trip = teaTrip()) {
     if (!teaGate() || trip?.phase !== 'crossed' || decision?.id === trip.id) return;
+    if (state.read().events[teaViolation(trip)]?.waived) {
+      showTeaReceipt(trip, trigger, settleTea(trip, false));
+      return;
+    }
     const owner = scope();
     const deadline = performance.now() + Math.max(0, Math.min(3000, trip.deadline - now()));
     const dialog = element('dialog', '', 'cm-incident-dialog');
@@ -158,14 +182,7 @@
       const authorized = owner === scope() && teaGate();
       const result = authorized ? settleTea(trip, redeem) : '';
       dispose();
-      if (result) incidents.resolve('H07', result === 'waived' ? 3 : 4, {
-        trigger, eventKey: `${trip.id}:${result}`, teaResult: result, teaId: trip.id, teaViolationKey: teaViolation(trip),
-        restore: result === 'failed' ? () => {
-          if (!teaGate() || teaTrip()) return;
-          teaPhase({ id: `H07:${unique()}`, enteredAt: trip.enteredAt, entryId: trip.entryId || trip.id }, 'cab');
-          return trigger;
-        } : undefined
-      });
+      showTeaReceipt(trip, trigger, result);
     }
 
     function paint() {

@@ -1,5 +1,6 @@
 ﻿(() => {
   const mealLabels = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐', late: '夜宵' };
+  const regularMealGrace = 10 * 60 * 1000;
   const permittedLateMeals = ['白粥', '清汤细面'];
   const lateVariants = [...permittedLateMeals, '百粥', '白弼', '清汤細面', '青汤细面', '清汤细靣'];
   const lateSuffixes = ['面', '饭', '汤', '拼盘', '果切', '布丁', '羹', '汁', '菜', '锅', '炖', '小炒', '粉', '煲', '拌'];
@@ -80,6 +81,7 @@
     if (!end) return null;
     const time = new Date(date);
     time.setHours(...end.split(':').map(Number), 0, 0);
+    if (meal.key === 'late' && time < date) time.setDate(time.getDate() + 1);
     return time.getTime();
   }
 
@@ -97,13 +99,19 @@
   const schedule = CMClock.mealOptions.filter(meal => mealLabels[meal.key])
     .sort((a, b) => serviceHours(a).localeCompare(serviceHours(b)));
   let employeeVisit;
-  let pendingReturn;
+  const pendingReturns = new Map();
   let seating;
+  const returnKey = (owner, windowId) => JSON.stringify([owner, windowId]);
+  function keepReturn(visit) {
+    if (visit?.windowId && (visit.tray.hasMealReceipt || visit.tray.step === 3)) {
+      pendingReturns.set(returnKey(visit.owner, visit.windowId), visit);
+    }
+  }
   // A station remount can occur at shift change while the same meal is in progress.
   // A document opened by browser navigation starts fresh unless it has a return ticket.
   window.addEventListener('pagehide', () => {
     employeeVisit = null;
-    pendingReturn = null;
+    pendingReturns.clear();
     seating = null;
   });
 
@@ -188,16 +196,13 @@
   window.CMStations.canteen = function canteen(ui) {
     const owner = ui.hired ? CMEmployee.owner() : '';
     const returned = ui.hired && window.CMEnding?.resume();
-    if (!ui.hired) {
-      employeeVisit = null;
-      pendingReturn = null;
+    if (!ui.hired || employeeVisit?.owner !== owner) {
+      keepReturn(employeeVisit);
+      employeeVisit = ui.hired ? newVisit(owner) : null;
       seating = null;
     }
-    if (returned?.schema === 1 && returned.owner === owner) pendingReturn = returned;
-    if (ui.hired && employeeVisit?.owner !== owner) {
-      employeeVisit = newVisit(owner);
-      seating = null;
-      if (pendingReturn && pendingReturn.owner !== owner) pendingReturn = null;
+    if (returned?.schema === 1 && returned.owner === owner) {
+      pendingReturns.set(returnKey(owner, returned.windowId), returned);
     }
     let visit = ui.hired ? employeeVisit : newVisit(owner);
     const floors = ui.hired ? ['29', '28', '4', '3', '2', '1', 'B1'] : ['4', '3', '2', '1', 'B1'];
@@ -515,11 +520,11 @@
       meal = nextMeal;
       let restored = false;
       if (ui.hired) {
-        const returned = pendingReturn?.windowId === nextId && pendingReturn.owner === visit.owner ? pendingReturn : null;
+        const key = returnKey(visit.owner, nextId);
+        const returned = pendingReturns.get(key);
         if (returned || visit.windowId !== nextId) {
-          if (returned) pendingReturn = null;
-          // Keep a tray with a receipt available if the clock returns to its service window.
-          if (visit.tray.hasMealReceipt || visit.tray.step === 3) pendingReturn = visit;
+          if (visit.windowId !== nextId) keepReturn(visit);
+          if (returned) pendingReturns.delete(key);
           visit = employeeVisit = returned || {
             ...visit, windowId: nextId, floor: Number(visit.floor) >= 3 ? 'B1' : visit.floor,
             tray: newTray(), ticketScroll: 0, bonusRoll: false,
@@ -551,7 +556,7 @@
       const owner = CMEmployee.owner();
       if (identity.kind === 'employee' && owner === visit.owner) return true;
       window.CMMealReceipt?.close();
-      pendingReturn = null;
+      keepReturn(visit);
       seating = null;
       if (identity.kind !== 'employee') {
         employeeVisit = null;
@@ -580,6 +585,7 @@
         if (open && meal.key !== 'late') window.CMIncident?.resolve('CA-01', 4,
           diningContext(trigger, 'badge', 'CA-01/' + floor + '/badge', { floorLabel: floorLabel(floor) }));
       }
+      if (ui.hired && floor !== visit.floor) leaveSeat(trigger, false);
       accessMessage = '';
       deniedFloor = undefined;
       visit.floor = floor;
@@ -619,16 +625,19 @@
       const seated = seating?.owner === visit.owner;
       panel.hidden = !seated;
       if (!seated) return;
-      const remaining = Math.ceil((seating.bell + 600000 - Number(date)) / 60000);
-      const closing = Number(date) >= seating.bell;
-      const overdue = closing && remaining <= 0;
+      const closing = Number(date) >= seating.closesAt;
+      const remaining = Math.ceil((seating.closesAt + regularMealGrace - Number(date)) / 60000);
+      const overdue = !seating.late && closing && remaining <= 0;
       const attention = at('[data-scene="overdue"]');
       at('[data-scene="seats"]').hidden = closing;
       attention.hidden = !overdue;
-      const message = overdue ? '结束铃已响满十分钟。当前桌位尚未销号。'
-        : closing ? '正餐结束铃已响。距离清场还剩 ' + remaining + ' 分钟。' : '';
+      const message = !closing ? '' : seating.late ? 'B1 夜宵已收档，请送回餐盘并离席。'
+        : overdue ? '结束铃已响满十分钟。当前桌位尚未销号。'
+        : '正餐结束铃已响。距离清场还剩 ' + remaining + ' 分钟。';
       const countdown = at('.dining-countdown');
       if (countdown.textContent !== message) countdown.textContent = message;
+      if (closing && seating.late && document.querySelector('dialog.cm-incident-choice[open]') &&
+          window.CMIncident?.close('CA-03')) at('[data-scene="leave"]').focus({ preventScroll: true });
       if (!overdue || seating.noticePresented || document.querySelector('dialog[open]')) return;
       seating.noticePresented = window.CMIncident?.resolve('CA-08', 1,
         seatContext(attention, 'CA-08/overdue', {overdue: true}));
@@ -637,7 +646,7 @@
     function leaveSeat(trigger, show = true) {
       if (!seating || seating.owner !== visit.owner) return;
       renderSeating();
-      if (Number(CMClock.now()) < seating.bell + 600000) {
+      if (!seating.late && Number(CMClock.now()) < seating.closesAt + regularMealGrace) {
         window.CMIncident?.resolve('CA-08', 0, seatContext(trigger, 'CA-08/leave', { present: show, overdue: false }));
       }
       seating = null;
@@ -671,13 +680,14 @@
             if (machine.isConnected && open && deniedFloor === floor) showFloor(floor, true);
           }
         }));
-      } else if (action === 'seats' && seating?.owner === visit.owner && Number(CMClock.now()) < seating.bell) {
+      } else if (action === 'seats' && seating?.owner === visit.owner && Number(CMClock.now()) < seating.closesAt) {
         withCase.open('CA-03', diningContext(trigger, 'seats', 'CA-03', {
-          available: () => seating?.owner === visit.owner && Number(CMClock.now()) < seating.bell
+          available: () => seating?.owner === visit.owner && Number(CMClock.now()) < seating.closesAt
         }));
       } else if (action === 'leave') {
         leaveSeat(trigger);
-      } else if (action === 'overdue' && seating?.owner === visit.owner && Number(CMClock.now()) >= seating.bell + 600000) {
+      } else if (action === 'overdue' && seating?.owner === visit.owner && !seating.late &&
+          Number(CMClock.now()) >= seating.closesAt + regularMealGrace) {
         withCase.resolve('CA-08', 1, seatContext(trigger, 'CA-08/overdue', { overdue: true }));
       } else if (action === 'archive' && open && meal.key === 'late') {
         withCase.open('CA-07', diningContext(trigger, 'archive', 'CA-07', {
@@ -775,8 +785,8 @@
         return;
       }
       if (action === 'seat' && step === 3) {
-        seating = { owner: visit.owner, windowId: visit.windowId,
-          bell: meal.key === 'late' ? Infinity : closingTime(meal, CMClock.now()) };
+        seating = { owner: visit.owner, windowId: visit.windowId, late: meal.key === 'late',
+          closesAt: closingTime(meal, CMClock.now()) };
         button.hidden = true;
         renderSeating();
         at('[data-scene="seats"]').focus({ preventScroll: true });
@@ -868,7 +878,6 @@
       if (!button || !syncEmployee()) return;
       if (button.dataset.level) {
         refreshService();
-        if (button.dataset.level !== visit.floor) leaveSeat(button, false);
         showFloor(button.dataset.level, false, button);
       } else if (button.dataset.weigh) {
         operateScale(button.dataset.weigh);

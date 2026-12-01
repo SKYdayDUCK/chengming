@@ -1,9 +1,10 @@
 (() => {
   'use strict';
-  const prefix = 'chengming_paper_v1.';
-  const snapshotPrefix = 'chengming_sticker_copy_v1.';
-  const memory = new Set();
-  const copies = new Map();
+  const prefix = 'chengming_paper_v2:';
+  const snapshotPrefix = 'chengming_sticker_copy_v2:';
+  const legacyPrefixes = ['chengming_paper_v1.', 'chengming_sticker_copy_v1.'];
+  const visitor = 'visitor';
+  const memory = new Map();
   const particleScript = new URL('rule-particles.js', document.currentScript.src);
   let particlesRequested = false;
 
@@ -21,50 +22,121 @@
     'hidden-pipe': ['离线巡检防潮附袋', '灰黄防潮纸袋底边留有浅层水渍印痕，蜡绳封口保持完好。'],
     'hidden-time': ['考勤审计归档袋', '厚牛皮档案袋以棉线缠绕两枚纸扣，袋底压有一道陈旧折痕。']
   };
+  const hiddenArchives = {
+    'hidden-glass': 'w-17',
+    'hidden-tea': 'r-03',
+    'hidden-pipe': 'b-07',
+    'hidden-time': 'a-04'
+  };
 
+  const owner = () => window.CMEmployee?.owner() || visitor;
+  const keyFor = (base, scope, id = '') => base + encodeURIComponent(scope) + ':' + id;
+  const publicEnvelope = id => Object.hasOwn(envelopes, id) && !id.startsWith('hidden-');
+
+  function read(key) {
+    if (memory.has(key)) return memory.get(key);
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+  function write(key, value) {
+    try {
+      localStorage.setItem(key, value);
+      memory.delete(key);
+      return true;
+    } catch {
+      memory.set(key, value);
+      return false;
+    }
+  }
+  function remove(key) {
+    memory.delete(key);
+    try { localStorage.removeItem(key); } catch {}
+  }
+  function keysStartingWith(start) {
+    let stored = [];
+    try { stored = Object.keys(localStorage).filter(key => key.startsWith(start)); } catch {}
+    return new Set([...stored, ...[...memory.keys()].filter(key => key.startsWith(start))]);
+  }
   function owns(id) {
-    try { return localStorage.getItem(prefix + id) === '1' || memory.has(id); }
-    catch { return memory.has(id); }
+    return read(keyFor(prefix, owner(), id)) === '1';
   }
   const changed = () => document.dispatchEvent(new Event('cmpaperschange'));
   const collected = () => document.dispatchEvent(new Event('cmpaperscollect'));
-  function snapshot(id) {
-    try { return JSON.parse(localStorage.getItem(snapshotPrefix + id)) || copies.get(id); }
-    catch { return copies.get(id); }
+  function snapshot(key) {
+    try { return JSON.parse(read(key)); } catch { return null; }
   }
-  function datedCopies(id) {
-    const saved = snapshot(id);
+  function datedCopies(key) {
+    const saved = snapshot(key);
     if (!Array.isArray(saved)) return [];
     return saved[0]?.text ? [{day:'',rows:saved}] : saved;
   }
   function keep(id, rows) {
+    const scope = owner();
+    if (scope === visitor && !publicEnvelope(id)) return;
+    const key = keyFor(prefix, scope, id);
     const versioned = id.startsWith('sticker-') && rows?.length;
-    const known = owns(id);
+    const known = read(key) === '1';
     if (versioned) {
-      const editions = datedCopies(id);
+      const copyKey = keyFor(snapshotPrefix, scope, id);
+      const editions = datedCopies(copyKey);
       const signature = JSON.stringify(rows);
       if (!editions.some(edition => JSON.stringify(edition.rows) === signature)) {
         const date = window.CMClock?.now() || new Date();
         const stamp = [date.getFullYear(),date.getMonth()+1,date.getDate()].map(value => String(value).padStart(2,'0')).join('-');
-        const next = [...editions,{day:stamp,rows}];
-        copies.set(id,next);
-        try { localStorage.setItem(snapshotPrefix + id,JSON.stringify(next)); } catch {}
+        write(copyKey, JSON.stringify([...editions,{day:stamp,rows}]));
         if (known) {changed();collected();}
       }
     }
     if (known) return;
-    try { localStorage.setItem(prefix + id, '1'); }
-    catch { memory.add(id); }
+    write(key, '1');
     changed();collected();
   }
   function clearStickers() {
-    for (const id of memory) if (id.startsWith('sticker-')) memory.delete(id);
-    copies.clear();
-    try {
-      const keys=Object.keys(localStorage).filter(key => key.startsWith(prefix+'sticker-') || key.startsWith(snapshotPrefix));
-      for (const key of keys) localStorage.removeItem(key);
-    } catch {}
+    const scope = owner();
+    for (const key of keysStartingWith(keyFor(prefix, scope, 'sticker-'))) remove(key);
+    for (const key of keysStartingWith(keyFor(snapshotPrefix, scope))) remove(key);
     changed();
+  }
+  function clearSession() {
+    const scope = owner();
+    const starts = new Set([
+      keyFor(prefix, scope), keyFor(snapshotPrefix, scope),
+      keyFor(prefix, visitor), keyFor(snapshotPrefix, visitor), ...legacyPrefixes
+    ]);
+    for (const start of starts) {
+      for (const key of keysStartingWith(start)) remove(key);
+    }
+    changed();
+  }
+  function inheritVisitor() {
+    const scope = owner();
+    if (scope === visitor) return;
+    for (const id of Object.keys(envelopes).filter(publicEnvelope)) {
+      const source = keyFor(prefix, visitor, id);
+      if (read(source) !== '1') continue;
+      const key = keyFor(prefix, scope, id);
+      if (read(key) === '1' || write(key, '1')) remove(source);
+    }
+    changed();
+  }
+  function migrateLegacy() {
+    // Legacy keys have no owner. A hidden paper needs a matching verification
+    // from the current badge before it can move into that employee's archive.
+    const scope = owner();
+    const verified = window.CM?.read().visits ?? [];
+    for (const [index, start] of legacyPrefixes.entries()) {
+      for (const source of keysStartingWith(start)) {
+        const id = source.slice(start.length);
+        const canMigrate = scope === visitor ? index === 0 && publicEnvelope(id) :
+          !id.startsWith('hidden-') || verified.includes(hiddenArchives[id]);
+        if (!canMigrate) {
+          remove(source);
+          continue;
+        }
+        const key = keyFor(index === 0 ? prefix : snapshotPrefix, scope, id);
+        const value = read(source);
+        if (value === null || read(key) !== null || write(key, value)) remove(source);
+      }
+    }
   }
   function hasPages() {
     return Object.keys(envelopes).some(owns);
@@ -73,11 +145,10 @@
   function envelope(id) { return envelopes[id]; }
 
   function active(id, date) {
-    // Draft editions and visitors cannot resolve internal copy, even if a
-    // fragment key survived a previous employee session.
+    // Only the employee edition can resolve internal copy.
     if (!isEmployee() || !window.CMClock) return [];
     if (id.startsWith('sticker-') && owns(id)) {
-      const editions = datedCopies(id);
+      const editions = datedCopies(keyFor(snapshotPrefix, owner(), id));
       const rows = editions.flatMap(({day,rows}) => rows.map(row => ({...row,text:day ? `${day} 抄录　${row.text}` : row.text})));
       if (rows.length) return rows;
     }
@@ -122,7 +193,8 @@
     const label=entry.querySelector('b');
     if(label) label.textContent=isEmployee()?'员工守则':'侧边合规手册';
   }
-  window.CMPapers={owns,keep,clearStickers,hasPages,isEmployee,envelope,active,list,numbered,onChange};
+  migrateLegacy();
+  window.CMPapers={owns,keep,clearStickers,clearSession,inheritVisitor,hasPages,isEmployee,envelope,active,list,numbered,onChange};
   onChange(refreshService);
   refreshService();
 })();

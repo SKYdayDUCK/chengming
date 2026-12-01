@@ -16,12 +16,14 @@ window.CMStations.booth = function (ui) {
     <dl class="bt-spec"><div><dt>舱内 CO₂</dt><dd><output class="bt-co2">450</output> <small>ppm</small></dd></div><div><dt>使用剩余时间</dt><dd><output class="bt-timer">30:00</output></dd></div></dl>
     <div class="bt-keys">
       <button type="button" class="bt-exit">推门离开</button>
+      <button type="button" class="bt-booking" hidden>刷工牌使用静音舱预约</button>
       <button type="button" class="bt-vent">开启应急通风</button>
       <button type="button" class="bt-figure">查看舱外玻璃</button>
       <button type="button" class="bt-respond" hidden>与舱外身影互动</button>
       <button type="button" class="bt-admit" hidden>确认开门让身影进入</button>
       <button type="button" class="bt-force" hidden>强拉贴有停用标识的外门</button>
     </div>
+    <p class="bt-booking-notice" role="status" hidden></p>
     <div class="bt-keys bt-usage">
       <label>下轮入舱人数 <input type="number" class="bt-members" min="1" max="4" value="1"></label>
       <button type="button" class="bt-glaze" aria-pressed="false">电子雾化玻璃</button>
@@ -65,11 +67,27 @@ window.CMStations.booth = function (ui) {
   }
   const vent=q('.bt-vent'),exit=q('.bt-exit'),watch=q('.bt-figure'),glaze=q('.bt-glaze');
   const cover=q('.bt-cover'),force=q('.bt-force'),admit=q('.bt-admit'),memberInput=q('.bt-members');
+  const bookingEntry=q('.bt-booking'),bookingNotice=q('.bt-booking-notice');
+  const personnel=window.CMPersonnel;
+  let booking=personnel?.bookingReady(), reservation;
+  if(booking)closed=false;
   const call=q('.bt-call');
   const emit=(id,variant,host=station,detail)=>window.CMMid?.emit(id,variant,host,detail);
   let round=night?'inside':'outside', hazard='', activeSince=0, watchUntil=0;
   let departurePending=false, stopped=false, callStatus='off', covered=false;
   const format=seconds=>String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+  function priority(date=CMClock.now()) {
+    return closed&&reservation&&+date>=reservation.start&&+date<reservation.end;
+  }
+  function bookingStatus() {
+    bookingEntry.hidden=!booking;
+    bookingEntry.disabled=closed||stopped;
+    const text=priority()?('预约安全舱使用中，请于 '+CMClock.timeLabel(new Date(reservation.end))+' 前离舱。')
+      :booking&&stopped?'本舱已停用，预约无法在此使用。'
+      :booking&&closed?'请先离开当前舱位，再使用预约。':'';
+    if(bookingNotice.textContent!==text)bookingNotice.textContent=text;
+    bookingNotice.hidden=!text;
+  }
   function paint() {
     const mist=closed && hazard==='inside';
     const figure=closed && (hazard==='outside' || hazard==='ventilating');
@@ -81,8 +99,8 @@ window.CMStations.booth = function (ui) {
     q('.bt-cup').classList.toggle('bt-crumpled',mist);
     vent.disabled=watch.disabled=glaze.disabled=cover.disabled=!closed;
     vent.textContent=figure?'开启应急通风并低头避视':'开启应急通风';
-    exit.textContent=!closed?'重新进入静音舱':mist?'立即推门离开':'推门离开';
-    exit.disabled=hazard==='ventilating';
+    exit.textContent=closed?(mist?'立即推门离开':'推门离开'):(stopped?'静音舱已停用':'重新进入静音舱');
+    exit.disabled=hazard==='ventilating'||(!closed&&stopped);
     watch.setAttribute('aria-pressed',String(figure));
     q('.bt-respond').hidden=hazard!=='outside';
     admit.hidden=hazard!=='outside' || !departurePending;
@@ -92,11 +110,12 @@ window.CMStations.booth = function (ui) {
     q('.bt-call-end').hidden=callStatus!=='connected';
     q('.bt-third').hidden=q('.bt-hangup').hidden=q('.bt-ask').hidden=callStatus!=='third';
     call.dataset.line=callStatus;
+    bookingStatus();
     setSound();
   }
   function leave(message) {
     closed=false;
-    hazard=''; callStatus='off'; departurePending=false; covered=false; frosted=false;
+    hazard=''; callStatus='off'; departurePending=false; covered=false; frosted=false; reservation=null;
     glaze.setAttribute('aria-pressed','false');
     cover.setAttribute('aria-pressed','false');
     cover.textContent='以衣物遮住玻璃';
@@ -104,12 +123,15 @@ window.CMStations.booth = function (ui) {
     response.textContent=message;
     paint();tick();
   }
-  function enter() {
+  function enter(slot) {
+    if(stopped) return;
     closed=true;
+    reservation=slot;
     since=performance.now();
     round=round==='inside'?'outside':'inside';
-    response.textContent='舱门已关闭，新风流线正常。';
+    response.textContent=slot?'已核销静音舱预约，舱门关闭，新风流线正常。':'舱门已关闭，新风流线正常。';
     paint();tick();
+    if(slot)exit.focus({preventScroll:true});
     if (Number(memberInput.value)>modelSize) emit('BO-04','capacity',q('.bt-usage'),{trigger:exit});
   }
   function tick(){
@@ -121,7 +143,7 @@ window.CMStations.booth = function (ui) {
       return;
     }
     if (document.querySelector('.cm-incident-dialog[open]')) return;
-    if (round==='inside' && !hazard && age>=12000 && callStatus==='off') {
+    if (round==='inside' && !priority() && !hazard && age>=12000 && callStatus==='off') {
       hazard='inside';activeSince=time;
       response.textContent='顶部新风骤停。玻璃从内侧起雾，空纸杯瘪陷，走廊空无一人。';
       paint();
@@ -155,6 +177,7 @@ window.CMStations.booth = function (ui) {
   };
   watch.onclick=()=>{
     if (!closed) return;
+    if (priority()) {response.textContent='预约舱新风运转正常，走廊空无一人。';return;}
     if (hazard==='outside' || hazard==='ventilating') {response.textContent=warned;return;}
     if (round==='inside' || hazard==='withdrawn' || callStatus!=='off') {response.textContent=hazard==='withdrawn'?'走廊空无一人。':round==='inside'?'走廊空无一人。':'通话输入占用座席。';return;}
     hazard='outside';
@@ -174,6 +197,16 @@ window.CMStations.booth = function (ui) {
     } else if (callStatus==='third') response.textContent='三号输入仍在通话中。听筒尚未挂断。';
     else leave('舱门已打开，舱内无人。');
   };
+  bookingEntry.onclick=()=>{
+    personnel?.useBooking(()=>{
+      if(!bookingEntry.isConnected||closed||stopped)return false;
+      const members=Number(memberInput.value);
+      if(Number.isInteger(members)&&members>=1&&members<=modelSize)return true;
+      response.textContent='入舱人数须符合所选舱型，预约仍可在本时段内使用。';
+      memberInput.focus();
+      return false;
+    },enter);
+  };
   q('.bt-respond').onclick=()=>{if(hazard==='outside') emit('BO-02','respond',station);};
   admit.onclick=()=>{if(hazard==='outside' && departurePending) emit('BO-02','admit',station);};
   force.onclick=()=>{if(!closed && stopped) emit('BO-01','force',station);};
@@ -183,6 +216,9 @@ window.CMStations.booth = function (ui) {
   };
   q('.bt-call-end').onclick=()=>{
     if(!closed || callStatus!=='connected') return;
+    if(priority()) {
+      callStatus='off';response.textContent='两路通话均已断开。';paint();return;
+    }
     callStatus='third';response.textContent='原定两路通话已结束，三号输入仍在拾音。';paint();
   };
   q('.bt-hangup').onclick=()=>{
@@ -204,6 +240,17 @@ window.CMStations.booth = function (ui) {
     cover.textContent=covered?'取下遮窗衣物':'以衣物遮住玻璃';
     if(covered) emit('BO-04','cover',q('.bt-usage'),{trigger:cover});
   };
+  function syncBooking(){
+    booking=personnel?.bookingReady();
+    bookingStatus();
+  }
+  document.addEventListener('cmclockchange',syncBooking);
+  document.addEventListener('cmcasestatechange',syncBooking);
   paint();
-  tick();const timer=setInterval(tick,250);ui.onDispose(()=>clearInterval(timer));
+  tick();const timer=setInterval(tick,250);
+  ui.onDispose(()=>{
+    clearInterval(timer);
+    document.removeEventListener('cmclockchange',syncBooking);
+    document.removeEventListener('cmcasestatechange',syncBooking);
+  });
 };

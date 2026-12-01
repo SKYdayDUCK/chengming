@@ -18,6 +18,35 @@ html[data-case-pollution="tracking"]::after {
   font-size: clamp(.9rem, 1.55vw, 1.3rem);
 }
 
+.cm-case-storage-error {
+  max-width: min(26rem, calc(100% - 2rem));
+  padding: 1.25rem;
+  border: 1px solid #80776d;
+  border-radius: 8px;
+  background: #f7f5ef;
+  color: #241e18;
+}
+
+.cm-case-storage-error::backdrop {
+  background: #17161388;
+}
+
+.cm-case-storage-error p {
+  margin: 0 0 1rem;
+}
+
+.cm-case-storage-error form {
+  display: flex;
+  justify-content: flex-end;
+  gap: .65rem;
+}
+
+.cm-case-storage-error button {
+  padding: .35rem .7rem;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+}
+
 #caseActivityRows {
   display: grid;
   gap: 9px;

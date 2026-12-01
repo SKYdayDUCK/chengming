@@ -3,9 +3,13 @@
 
   const action = (label, level, title, text, fx, options) =>
     ({ label, level, title, text, fx, variant:fx==='A4'?'stamp':undefined, ...options });
-  const stampUniform = (_, receipt) => window.CMCaseState.apply(receipt.eventKey+':uniform',{
-    pollution:'stain',source:'早期洗护批次残留',title:'旧洗护品沾染工服'
-  });
+  function stampUniform(ctx, receipt) {
+    if (!receipt.committed || receipt.owner !== window.CMEmployee.owner()) return;
+    window.CMCaseState.apply(receipt.eventKey+':uniform',{
+      pollution:'stain',source:'早期洗护批次残留',title:'旧洗护品沾染工服',
+      contactId:receipt.contactId,contactAt:ctx.date.getTime()
+    });
+  }
   const clips=window.CMClips||={};
   const svgText=(x,y,copy,extra='')=>'<text x="'+x+'" y="'+y+'" '+extra+'>'+copy+'</text>';
   const instrument=(header,subhead,body)=>

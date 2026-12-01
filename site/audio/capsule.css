@@ -448,9 +448,7 @@
 
 @media (max-width: 1150px) {
   #nav :is(.nav-right, .nav-actions), .corp-header .bar-end { gap: 8px; }
-  #nav .nav-actions > .cm-instrument,
-  #nav .nav-right:has(.cm-acoustic) > :is(#navInstrument, .cm-instrument),
-  .corp-header .bar-end > .cm-instrument { display: none; }
+  #nav .nav-right:has(.cm-acoustic) > #navInstrument { display: none; }
 }
 
 @media (max-width: 1040px) {

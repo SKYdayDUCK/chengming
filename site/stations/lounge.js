@@ -5,7 +5,7 @@ let visit;
   const residence=window.CMResidence, now=()=>CMClock.now().getTime()/1000;
   const owner=CMEmployee.owner?.() ?? CMEmployee.read().name;
   if(!hired||visit?.owner!==owner) visit=null;
-  const visitState=visit||{owner,arrived:now(),outerSince:now(),outerElapsed:0,workReason:false,selected:hired?'pod':'sofa',gap:2,podSince:null,
+  const visitState=visit||{owner,arrived:now(),outerSince:now(),outerWorkElapsed:0,workReason:false,selected:hired?'pod':'sofa',gap:2,podSince:null,
     trapped:false,knocks:0,releaseAt:null,cardOut:false};
   if(hired) visit=visitState;
   root.innerHTML=`<section class="rest-section"><header><div><span>综合休息室</span><h2>${hired?'午休舱控制台':'休憩分区'}</h2></div><output data-pod-time></output></header>
@@ -30,7 +30,8 @@ let visit;
   const shift=()=>CMClock.shift(CMClock.now());
   const inside=()=>state.podSince!==null;
   const podOverdue=()=>inside()&&now()-state.podSince>=2400;
-  const restOverdue=()=>!inside()&&shift().work&&!shift().lunch&&!state.workReason&&state.outerElapsed+now()-state.outerSince>=900;
+  const outerWorkTime=end=>CMClock.workOutsideLunchSeconds(state.outerSince,end);
+  const restOverdue=()=>!inside()&&!state.workReason&&state.outerWorkElapsed+outerWorkTime(now())>=900;
   const remaining=()=>Math.max(0,Math.ceil(state.releaseAt-now()));
   const unlocked=()=>state.releaseAt!==null&&!remaining();
   function updateTime(){timeLabel.textContent=shift().lunch?'午休舱开放中':'午休舱关闭';}
@@ -56,7 +57,7 @@ let visit;
   function action(id,key,label,values=()=>({})) {btn(label,trigger=>receipt(id,key,trigger,values()),id+'-'+key);}
   function choice(id,label,values=()=>({})) {btn(label,trigger=>residence.open(id,context(trigger,values())),id);}
   function enter(trapped) {
-    state.podSince=now();state.outerElapsed+=Math.max(0,now()-state.outerSince);state.trapped=trapped;state.knocks=0;state.releaseAt=null;render();
+    state.podSince=now();state.outerWorkElapsed+=outerWorkTime(state.podSince);state.trapped=trapped;state.knocks=0;state.releaseAt=null;render();
   }
   function exit() {
     state.podSince=null;state.outerSince=now();state.trapped=false;state.gap=Math.max(state.gap,1);state.releaseAt=null;render();

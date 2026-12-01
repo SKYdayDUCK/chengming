@@ -164,14 +164,6 @@
   }
 
   function home() {
-    const form = byId('applyForm');
-    form.addEventListener('submit', () => {
-      const identity = window.CMEmployee?.read();
-      const submitted = byId('nameInput').value.trim().slice(0, 12);
-      if (identity?.kind === 'offer' && submitted === identity.name) {
-        showOnce('P02', 0, byId('applyMsg'), byId('applyBtn'), {applicant: identity.name});
-      }
-    });
     const foot = byId('foot');
     const attendance = control('核对编制状态', button => resolve('P01', 0, foot, button));
     attendance.hidden = !employee();

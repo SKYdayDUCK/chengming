@@ -150,7 +150,7 @@
 .personnel-conversion form { margin-top: .65rem; }
 .personnel-conversion label { display: block; margin-bottom: .28rem; }
 
-.personnel-conversion input {
+.personnel-conversion :is(input, select) {
   box-sizing: border-box;
   width: min(100%, 15rem);
   padding: .42rem .55rem;
@@ -159,6 +159,8 @@
   color: var(--personnel-ink);
   font: inherit;
 }
+
+#personnel-booking label:not(:first-of-type) { margin-top: .5rem; }
 
 .personnel-conversion .personnel-conversion-feedback:not(:empty) { margin: .35rem 0 0; }
 .personnel-conversion-feedback:empty { margin: 0; }

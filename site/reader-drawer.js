@@ -56,6 +56,7 @@
     }
   }
   async function open(chapter,trigger,push) {
+    if (document.body.classList.contains('locked')) return;
     if (push && backPending) {
       queuedOpen = {chapter,trigger};
       return;
@@ -120,6 +121,7 @@
   });
   tab.addEventListener('click',() => open('',tab,true));
   document.addEventListener('keydown',e => {
+    if (document.body.classList.contains('locked')) return;
     if (e.isComposing || e.repeat || e.ctrlKey || e.metaKey || e.shiftKey || !e.altKey || e.code !== 'KeyM') return;
     if (e.target.matches?.('input,textarea,select,[contenteditable=true]')) return;
     e.preventDefault();
@@ -141,7 +143,9 @@
     else if (e.state?.cmReader) open(e.state.cmReader.chapter || '',null,false);
     else close(true);
   });
-  window.addEventListener('pageshow',() => {
+  function restoreReader() {
     if (history.state?.cmReader) open(history.state.cmReader.chapter || '',null,false);
-  });
+  }
+  window.addEventListener('pageshow',restoreReader);
+  document.addEventListener('cm:homeenter',restoreReader);
 })();

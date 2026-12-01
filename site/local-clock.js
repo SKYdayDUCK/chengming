@@ -5,6 +5,7 @@
   const at = (hours, minutes = 0) => hours * 60 + minutes;
   const minuteOf = date => at(date.getHours(), date.getMinutes());
   const now = () => new Date();
+  const isWeekday = date => date.getDay() >= 1 && date.getDay() <= 5;
   const timeLabel = (date = now()) =>
     [date.getHours(), date.getMinutes()].map(value => String(value).padStart(2, '0')).join(':');
 
@@ -55,7 +56,7 @@
 
   function localShift(date) {
     const m = minuteOf(date);
-    const weekday = date.getDay() >= 1 && date.getDay() <= 5;
+    const weekday = isWeekday(date);
     const between = (start, end) => inWindow(m, start, end);
     const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
     return {
@@ -80,6 +81,26 @@
       // 月末总结会排在当月最后一个本地日，包含季末和年末。
       meetingSetup: lastDay - date.getDate() >= 1 && lastDay - date.getDate() <= 3
     };
+  }
+
+  function workOutsideLunchSeconds(startSeconds, endSeconds) {
+    if (endSeconds <= startSeconds) return 0;
+    const [workStart, workEnd] = operations.weekdayShift;
+    const [lunchStart, lunchEnd] = operations.lunchBreak;
+    const periods = [[workStart, Math.min(workEnd, lunchStart)], [Math.max(workStart, lunchEnd), workEnd]];
+    const day = new Date(startSeconds * 1000);
+    day.setHours(0, 0, 0, 0);
+    let seconds = 0;
+    const boundary = minute => new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minute).getTime() / 1000;
+    while (day.getTime() / 1000 < endSeconds) {
+      if (isWeekday(day)) {
+        for (const [from, to] of periods) {
+          seconds += Math.max(0, Math.min(endSeconds, boundary(to)) - Math.max(startSeconds, boundary(from)));
+        }
+      }
+      day.setDate(day.getDate() + 1);
+    }
+    return seconds;
   }
 
   // 服务牌与墙上的条款使用同一次排班判定。没有钟点依据的值守场所交给房间介绍。
@@ -247,7 +268,7 @@
   }
 
   const isScheduled = (id, number) => typeof schedules[id]?.[number] === 'function';
-  window.CMClock = { now, timeLabel, meal, mealOptions, service, serviceOptions, shift:localShift, activeLines, isScheduled, isNight, refresh };
+  window.CMClock = { now, timeLabel, meal, mealOptions, service, serviceOptions, shift:localShift, workOutsideLunchSeconds, activeLines, isScheduled, isNight, refresh };
   refresh();
   window.setInterval(refresh, 1000);
   window.addEventListener('focus', refresh);

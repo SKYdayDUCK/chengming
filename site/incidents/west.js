@@ -20,9 +20,9 @@
     node('LO-01','旋转门 A','旋转门 A',context=>readyToLeave(context)
       ? '旋转门逐格核过五签与注销孔。门翼向街面转动，玻璃外传来街上的声音。'
       : '玻璃映出旧灰白挂绳。门扇转完一圈时，通道仍指向大厅。',[
-      action('顺着门扇走回大厅',1,'仍在大厅','门翼完整转了一圈。入楼计数增加一次，离楼计数仍为 00。', 'D2',{when:context => !readyToLeave(context),after:context=>context.returned?.()}),
-      action('拍打玻璃催动门扇',3,'门内清场','第三片门翼在横档前急停。安保通道的灯由外向内亮起，门磁保持闭锁。','D2',{variant:'strike',when:context => !readyToLeave(context)}),
-      action('硬挤卡住的门扇',3,'门内清场','门扇把通道夹到一格宽，安保通道的灯由外向内亮起。门磁保持闭锁。','D2',{variant:'force',when:context => !readyToLeave(context)}),
+      action('顺着门扇走回大厅',1,'仍在大厅','门翼完整转了一圈。入楼计数增加一次，离楼计数仍为 00。', 'D2',{variant:'turnstile',when:context => !readyToLeave(context),after:context=>context.returned?.()}),
+      action('拍打玻璃催动门扇',3,'门内清场','第三片门翼在横档前急停。安保通道的灯由外向内亮起，门磁保持闭锁。','D2',{variant:'turnstile-strike',when:context => !readyToLeave(context)}),
+      action('硬挤卡住的门扇',3,'门内清场','门扇把通道夹到一格宽，安保通道的灯由外向内亮起。门磁保持闭锁。','D2',{variant:'turnstile-force',when:context => !readyToLeave(context)}),
       action('持注销工牌走出旋转门',3,'五方签字注销完成','五枚签章齐全。机械孔穿过工牌右上角，室内 5200 K 白光退去，门外是上海的自然天光。','SP-04',{
         when:readyToLeave, variant:'departed', change:{flag:'exitLeft',protection:false}
       })

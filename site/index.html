@@ -34,11 +34,11 @@
 <svg id="ghost" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2l7.5 19 2.6-7.7L21 10.6z" fill="#000" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
 
 <!-- 进入页 -->
-<div id="gate">
+<dialog id="gate" aria-labelledby="gateTitle" aria-describedby="gateSub">
   <div class="gate-inner">
     <div class="logo-orb big"></div>
     <p class="gate-eyebrow">CHENGMING TECHNOLOGY · 2026 CORPORATE PORTAL</p>
-    <h1 class="gate-title" id="gateTitle">澄明科技</h1>
+    <h1 class="gate-title" id="gateTitle" tabindex="-1" autofocus>澄明科技</h1>
     <p class="gate-sub" id="gateSub">智慧楼宇与办公空间管理系统</p>
     <div class="gate-btns">
       <button class="btn primary" id="enterSound">开启环境声效 · 进入官网</button>
@@ -46,10 +46,10 @@
     </div>
     <p class="gate-fine">建议使用桌面端及耳机浏览，以体验完整动态交互与空间声景</p>
   </div>
-</div>
+</dialog>
 
 <!-- 导航 -->
-<header id="nav">
+<header id="nav" inert>
   <a class="brand" href="#hero" aria-label="返回澄明科技首页">
     <span class="logo-orb"></span>
     <span class="brand-name" data-alt="澄明内网" data-t="0.55">澄明科技</span>
@@ -69,7 +69,7 @@
   </div>
 </header>
 
-<main id="main">
+<main id="main" inert>
 
 <!-- ========== 1. HERO ========== -->
 <section id="hero" data-c="0" data-orb="1" data-dark="0">
@@ -265,7 +265,7 @@
       <input id="nameInput" maxlength="12" placeholder="请输入与身份证件一致的真实姓名" required>
       <button class="btn primary" type="submit" id="applyBtn">提交入职登记</button>
     </div>
-    <p class="apply-msg" id="applyMsg">提交即代表同意遵守澄明科技园区管理规章与员工守则，相关细则随季度战略动态修订，自内网邮件发布满一小时起生效。</p>
+    <p class="apply-msg" id="applyMsg" role="status">提交即代表同意遵守澄明科技园区管理规章与员工守则，相关细则随季度战略动态修订，自内网邮件发布满一小时起生效。</p>
     <a class="cm-offer-link" href="showroom.html">查收本人录用通知与入职指引</a>
   </form>
 </section>
@@ -336,7 +336,7 @@
 
 </main>
 
-<footer id="foot">
+<footer id="foot" inert>
   <div class="foot-brand"><span class="logo-orb"></span><b data-alt="澄明内网" data-t="0.55">澄明科技</b></div>
   <p data-alt="© 2014-2026 澄明科技 · 内部在册终端 · 未完成五方注销前编制持续有效" data-t="0.85">© 2026 澄明科技有限公司 · 沪ICP备 20140870 号 · 隐私声明 · 联系我们</p>
   <button id="resetBtn" class="reset">重置本地访客会话</button>

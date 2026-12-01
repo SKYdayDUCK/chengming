@@ -227,7 +227,7 @@ window.CMStations.store = function (ui) {
       get mirror(){return hasMirror();},
       get stain(){return stain();},
       get hasStain(){return Boolean(stain());},
-      get uniformStep(){return uniformStep;},
+      get uniformStep(){return uniformOwner===stain()?.eventKey ? uniformStep : 0;},
       get changeRemaining(){return uniformTime();},
       get uniformExpiryFiled(){return uniformExpiry();},
       perform

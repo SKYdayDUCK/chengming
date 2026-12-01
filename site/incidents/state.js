@@ -8,7 +8,7 @@
   const site = new URL('../', document.currentScript.src);
   const hr = new URL('staff.html#hr-interview', site);
   let interviewReturn = '';
-  const memory = new Map();
+  let storageError;
   const now = () => window.CMClock?.now() || new Date();
   const stamp = () => now().getTime();
   const integer = value => Number.isSafeInteger(value) ? value : 0;
@@ -29,28 +29,33 @@
     };
   }
 
-  function stored(key = scope('state')) {
-    if (!key) return empty();
-    let entry;
-    try { entry = memory.has(key) ? memory.get(key) : localStorage.getItem(key); } catch {}
-    if (!entry) return empty();
+  function readStorage(area, key) {
     try {
-      const data = JSON.parse(entry);
-      const defaults = empty();
-      return {
-        ...defaults, ...data,
-        pollution: { ...defaults.pollution, ...data.pollution },
-        events: Object.assign(Object.create(null), data.events),
-        flags: Object.assign(Object.create(null), data.flags),
-        effects: Object.assign(Object.create(null), data.effects),
-        fieldOwners: {
-          protection: data.fieldOwners?.protection || null,
-          flags: Object.assign(Object.create(null), data.fieldOwners?.flags)
-        }
-      };
+      return JSON.parse(window[area].getItem(key));
     } catch {
-      return empty();
+      return null;
     }
+  }
+
+  function stored(key = scope('state')) {
+    const defaults = empty();
+    if (!key) return defaults;
+    const local = readStorage('localStorage', key);
+    const session = readStorage('sessionStorage', key);
+    // A newer tab copy is present when the last write could not fit in local storage.
+    const data = session && integer(session.revision) >= integer(local?.revision) ? session : local;
+    if (!data) return defaults;
+    return {
+      ...defaults, ...data,
+      pollution: { ...defaults.pollution, ...data.pollution },
+      events: Object.assign(Object.create(null), data.events),
+      flags: Object.assign(Object.create(null), data.flags),
+      effects: Object.assign(Object.create(null), data.effects),
+      fieldOwners: {
+        protection: data.fieldOwners?.protection || null,
+        flags: Object.assign(Object.create(null), data.fieldOwners?.flags)
+      }
+    };
   }
 
   function counted(state) {
@@ -92,14 +97,39 @@
     document.dispatchEvent(new CustomEvent('cmcasestatechange', { detail: state }));
   }
 
-  function commit(key, state) {
+  function reportStorageError(retry) {
+    if (!storageError) {
+      storageError = document.createElement('dialog');
+      storageError.className = 'cm-case-storage-error';
+      storageError.setAttribute('aria-label', '记录保存失败');
+      storageError.setAttribute('aria-describedby', 'cm-case-storage-error-message');
+      storageError.innerHTML = '<p id="cm-case-storage-error-message">未能保存这次操作。请检查浏览器的存储空间和权限，再重试。</p><form method="dialog"><button>关闭</button><button type="button">重试</button></form>';
+    }
+    const retryButton = storageError.querySelector('button[type="button"]');
+    retryButton.hidden = !retry;
+    retryButton.onclick = retry && (() => {
+      storageError.close();
+      retry();
+    });
+    if (!storageError.open) {
+      document.body.append(storageError);
+      storageError.showModal();
+    }
+  }
+
+  function commit(key, state, retry) {
     if (key !== scope('state')) return false;
-    const data = JSON.stringify(state);
+    const data = JSON.stringify({...state, revision: integer(state.revision) + 1});
     try {
       localStorage.setItem(key, data);
-      memory.delete(key);
+      try { sessionStorage.removeItem(key); } catch {}
     } catch {
-      memory.set(key, data);
+      try {
+        sessionStorage.setItem(key, data);
+      } catch {
+        reportStorageError(retry);
+        return null;
+      }
     }
     publish();
     return true;
@@ -166,19 +196,46 @@
     return commit(key, state);
   }
 
+  function applyPollution(state, event, eventKey, change, contactId) {
+    const type = change.pollution;
+    if (!types.has(type)) return;
+    const current = state.pollution[type];
+    if (contactId) (event.contacts ||= []).push(contactId);
+    else if (current) return;
+    const mark = {
+      eventKey: contactId ? `${eventKey}:contact:${contactId}` : eventKey,
+      source: change.source || change.title || eventKey,
+      at: Number.isFinite(change.contactAt) ? change.contactAt : event.at
+    };
+    // A new contact invalidates older cleanup without extending an existing deadline.
+    if (type === 'stain') mark.deadline = Math.min(mark.at + stainTimeout, current?.deadline ?? Infinity);
+    state.pollution[type] = mark;
+  }
+
   function apply(eventKey, change = {}) {
     const key = scope('state');
     if (!key || typeof eventKey !== 'string' || !eventKey) return false;
     const state = stored(key);
+    if (types.has(change.clear) && change.clearEvent &&
+        state.pollution[change.clear]?.eventKey !== change.clearEvent) return false;
     const previous = state.events[eventKey];
-    if (previous && (!previous.rewound || !change.reversible || previous.waived)) return false;
+    const contactId = types.has(change.pollution) && typeof change.contactId === 'string' ? change.contactId : '';
+    const replay = previous?.rewound && change.reversible && !previous.waived;
+    if (contactId && previous?.contacts?.includes(contactId)) return false;
+    if (previous && !replay && !contactId) return false;
     const event = previous || receipt(state, eventKey, change);
-    const beforeLeave = state.leave;
-    const leaveChange = integer(change.leave);
-    if (leaveChange < 0 || !previous) state.leave = Math.max(0, Math.min(state.leave + leaveChange, 2));
-    const leaveDelta = state.leave - beforeLeave;
-    project(state, event, eventKey, change, leaveDelta);
-    if (previous) return commit(key, state);
+    let leaveDelta = 0;
+    if (!previous || replay) {
+      const beforeLeave = state.leave;
+      const leaveChange = integer(change.leave);
+      if (leaveChange < 0 || !previous) state.leave = Math.max(0, Math.min(state.leave + leaveChange, 2));
+      leaveDelta = state.leave - beforeLeave;
+      project(state, event, eventKey, change, leaveDelta);
+    }
+    if (previous) {
+      if (contactId) applyPollution(state, event, eventKey, change, contactId);
+      return commit(key, state);
+    }
     event.applied = true;
     event.violation = Boolean(change.violation || change.strikes);
     event.points = Math.max(-state.points, integer(change.points));
@@ -193,17 +250,8 @@
       state.effects[effect.id] = effect.until;
       event.effect = effect;
     }
-    if (types.has(change.clear) && state.pollution[change.clear] &&
-        (!change.clearEvent || change.clearEvent === state.pollution[change.clear].eventKey)) {
-      state.pollution[change.clear] = null;
-    }
-    if (types.has(change.pollution) && !state.pollution[change.pollution]) {
-      const mark = {
-        eventKey, source: change.source || change.title || eventKey, at: event.at
-      };
-      if (change.pollution === 'stain') mark.deadline = mark.at + stainTimeout;
-      state.pollution[change.pollution] = mark;
-    }
+    if (types.has(change.clear)) state.pollution[change.clear] = null;
+    applyPollution(state, event, eventKey, change, contactId);
     if (state.pollution.stain && integer(change.stainTravelMs) > 0 &&
         (!change.stainEvent || change.stainEvent === state.pollution.stain.eventKey)) {
       state.pollution.stain.deadline -= change.stainTravelMs;
@@ -341,7 +389,7 @@
       id: state.interviews, at: stamp(), destination: target.href,
       events: open.map(([id]) => id)
     };
-    return commit(key, state) ? hr.href : '';
+    return commit(key, state, () => navigateTo(target.href)) ? hr.href : null;
   }
 
   function finishInterview() {
@@ -368,15 +416,15 @@
     const key = scope('state');
     if (!key) return;
     const ownerPrefix = key.slice(0, -'state'.length);
-    for (const item of memory.keys()) {
-      if (item.startsWith(ownerPrefix)) memory.delete(item);
+    for (const area of ['localStorage', 'sessionStorage']) {
+      try {
+        const storage = window[area];
+        for (let index = storage.length - 1; index >= 0; index--) {
+          const item = storage.key(index);
+          if (item?.startsWith(ownerPrefix)) storage.removeItem(item);
+        }
+      } catch {}
     }
-    try {
-      for (let index = localStorage.length - 1; index >= 0; index--) {
-        const item = localStorage.key(index);
-        if (item?.startsWith(ownerPrefix)) localStorage.removeItem(item);
-      }
-    } catch {}
     publish();
   }
 
@@ -388,23 +436,28 @@
     return fromRoom || toRoom ? beginInterview(target.href) : '';
   }
 
+  function navigateTo(href) {
+    const detour = detourToInterview(href);
+    if (detour !== null) location.assign(detour || href);
+  }
+
   function guardAnchor(event) {
     if (event.defaultPrevented || event.button > 0 ||
         event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
     const link = event.target?.closest?.('a[href]');
     if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
     const detour = detourToInterview(link.href);
-    if (!detour) return;
+    if (detour === '') return;
     event.preventDefault();
-    location.assign(detour);
+    if (detour) location.assign(detour);
   }
 
   window.CMCaseState = {
     read, apply, rewind, scope, clear, hasWaiver, hasEffect, canRedeem, redeem, exchange, price,
-    dateKey, requestLeave, settleLeave, beginInterview, finishInterview, encounterChance
+    dateKey, requestLeave, settleLeave, navigateTo, finishInterview, encounterChance
   };
-  document.addEventListener('click', guardAnchor, true);
-  // The anchor handler also covers browsers that lack the Navigation API.
+  // Run after page interactions such as links that open the handbook drawer.
+  window.addEventListener('click', guardAnchor);
   window.navigation?.addEventListener('navigate', event => {
     // Finish the saved trip before newer records can trigger another interview.
     if (event.navigationType === 'replace' && event.destination.url === interviewReturn) {
@@ -413,9 +466,9 @@
     }
     if (!event.cancelable || event.hashChange || event.downloadRequest || event.navigationType === 'reload') return;
     const detour = detourToInterview(event.destination.url);
-    if (!detour) return;
+    if (detour === '') return;
     event.preventDefault();
-    queueMicrotask(() => location.assign(detour));
+    if (detour) queueMicrotask(() => location.assign(detour));
   });
   document.addEventListener('cmidentitychange', publish);
   window.addEventListener('pageshow', publish);
