@@ -7,6 +7,7 @@
   const stainTimeout = 15 * 60000;
   const site = new URL('../', document.currentScript.src);
   const hr = new URL('staff.html#hr-interview', site);
+  let interviewReturn = '';
   const memory = new Map();
   const now = () => window.CMClock?.now() || new Date();
   const stamp = () => now().getTime();
@@ -331,7 +332,7 @@
     const target = destination(href);
     if (!key || !target) return '';
     const state = stored(key);
-    if (state.interview) return hr.href;
+    if (state.interview) return '';
     const open = Object.entries(state.events).filter(([, event]) =>
       event.violation && !event.waived && event.reviewed == null);
     if (open.length < 3) return '';
@@ -358,7 +359,9 @@
     });
     event.applied = true;
     state.interview = null;
-    return commit(key, state) && target ? target.href : '';
+    if (!commit(key, state) || !target) return '';
+    interviewReturn = target.href;
+    return interviewReturn;
   }
 
   function clear() {
@@ -382,7 +385,7 @@
     if (!target || (target.pathname === location.pathname && target.search === location.search)) return '';
     const fromRoom = Boolean(document.body.dataset.room);
     const toRoom = target.pathname.slice(site.pathname.length).startsWith('rooms/');
-    return fromRoom || toRoom || stored().interview ? beginInterview(target.href) : '';
+    return fromRoom || toRoom ? beginInterview(target.href) : '';
   }
 
   function guardAnchor(event) {
@@ -403,6 +406,11 @@
   document.addEventListener('click', guardAnchor, true);
   // The anchor handler also covers browsers that lack the Navigation API.
   window.navigation?.addEventListener('navigate', event => {
+    // Finish the saved trip before newer records can trigger another interview.
+    if (event.navigationType === 'replace' && event.destination.url === interviewReturn) {
+      interviewReturn = '';
+      return;
+    }
     if (!event.cancelable || event.hashChange || event.downloadRequest || event.navigationType === 'reload') return;
     const detour = detourToInterview(event.destination.url);
     if (!detour) return;

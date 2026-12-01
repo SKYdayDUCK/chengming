@@ -204,6 +204,7 @@
     text('casePollution', tracking ? (stain ? '污渍及追踪' : '异常气息追踪') : stain ? '沾染污渍' : '正常');
     text('caseProtection', (state.protection ? '在册保护生效。' : '在册保护已解除。') +
       '本期组织行为分扣减 ' + state.behaviorDeduction + '%。');
+    byId('caseInterviewLink').hidden = !state.interview;
     byId('caseLeaveLink').hidden = !state.protection;
     const contacts = [];
     if (stain) {

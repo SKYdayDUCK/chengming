@@ -662,8 +662,14 @@
   }
 
   function scrollToRoute() {
-    if (!location.hash.startsWith('#personnel-') && location.hash !== '#hr-interview') return;
-    const section = document.getElementById(location.hash.slice(1));
+    const hash = location.hash;
+    if (!hash.startsWith('#personnel-') && hash !== '#hr-interview') return;
+    const section = document.getElementById(hash.slice(1));
+    if (onStaff && hash === '#hr-interview' && !section && !state().interview) {
+      const staff = new URL(location.href);
+      staff.hash = '';
+      history.replaceState(history.state, '', staff);
+    }
     if (!section || section.closest('[hidden]')) return;
     section.scrollIntoView({block: 'start'});
     section.querySelector('h2').focus({preventScroll: true});
@@ -674,27 +680,18 @@
     if (renderFrame) return;
     renderFrame = requestAnimationFrame(() => {
       renderFrame = null;
+      const atInterview = onStaff && location.hash === '#hr-interview';
+      const hadInterview = atInterview && Boolean(document.getElementById('hr-interview'));
       render();
+      if (atInterview && hadInterview !== Boolean(document.getElementById('hr-interview'))) scrollToRoute();
     });
   }
-
-  if (onStaff) document.addEventListener('click', event => {
-    if (!state().interview || event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const target = event.target.closest('a[href]');
-    if (!target || target.target && target.target !== '_self' || target.hasAttribute('download')) return;
-    const staff = new URL(location.href);
-    const next = new URL(target.href);
-    if (!next.href.startsWith(new URL('rooms/', staff).href)) return;
-    event.preventDefault();
-    location.hash = 'hr-interview';
-    scrollToRoute();
-  }, true);
 
   document.addEventListener('cmcasestatechange', requestRender);
   document.addEventListener('cmclockchange', requestRender);
   window.addEventListener('pageshow', requestRender);
   window.addEventListener('storage', requestRender);
-  window.addEventListener('hashchange', scrollToRoute);
+  window.addEventListener('hashchange', () => requestAnimationFrame(scrollToRoute));
   render();
   requestAnimationFrame(scrollToRoute);
 })();
