@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const METER_MARKS = 25;
+  const METER_MARKS = 50;
   const CLOCK_MARKS = 50;
   const CLOCK_MAJOR_INTERVAL = 5;
   const BAND_COUNT = 4;

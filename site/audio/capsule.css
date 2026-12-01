@@ -102,7 +102,7 @@
 .cm-eye-ring-mark::before {
   left: 50%;
   bottom: calc(50% + var(--cm-eye-globe-size) / 2 + 2px);
-  width: 3.36px;
+  width: 1.42px;
   height: calc(1px + 5px * var(--cm-bar-progress, 0));
   transform: translateX(-50%);
   background: linear-gradient(to top, #194e91, #89d9ff);
