@@ -191,7 +191,7 @@
       const reach = clamp(distance / 620, 0, 1);
       const bearing = Math.atan2(dy, dx);
       let direction = randomBetween(0, Math.PI * 2);
-      let glance = randomBetween(.38, .88) * (1.4 + reach * 2.4) * .8;
+      let glance = randomBetween(.38, .88) * (1.4 + reach * 2.4) * .72;
       if (distance > 14 && glancesUntilRelease > 0) {
         direction = bearing + randomBetween(-.72, .72);
         glancesUntilRelease -= 1;
